@@ -194,7 +194,8 @@ function CalendarWidget() {
   );
 }
 
-/* Clima real con Open-Meteo (sin clave). Ciudad elegida por el usuario; no se usa geolocalización. */
+/* Clima real: el servidor consulta MET Norway (CC BY 4.0) y busca ciudades en OpenStreetMap (sin autocompletar:
+   se busca al pulsar Enter). Ciudad elegida por el usuario; no se usa geolocalización. Sin cuenta, no hay clima. */
 const WMO = (c) => c === 0 ? ["Despejado", "wb_sunny", "#ff8a00"] : c <= 2 ? ["Parcialmente nublado", "partly_cloudy_day", "#f4a62a"] : c === 3 ? ["Nublado", "cloud", "#8a929c"]
   : c <= 48 ? ["Niebla", "foggy", "#8a929c"] : c <= 57 ? ["Llovizna", "rainy_light", "#4a90e2"] : c <= 67 ? ["Lluvia", "rainy", "#2f6fed"] : c <= 77 ? ["Nieve", "weather_snowy", "#7fb6e6"]
   : c <= 82 ? ["Chubascos", "rainy_heavy", "#2f6fed"] : c <= 86 ? ["Nevadas", "weather_snowy", "#7fb6e6"] : ["Tormenta", "thunderstorm", "#8e5cf6"];
@@ -205,33 +206,32 @@ function WeatherWidget({ id }) {
   const [editing, setEditing] = useSw(false), [q, setQ] = useSw(""), [opts, setOpts] = useSw([]);
   useEw(() => {
     let live = true; setErr(null);
-    const load = () => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)
+    const load = () => fetch(`/api/clima?lat=${city.lat}&lon=${city.lon}`, { headers: { "x-sotos": "1" } })
       .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))).then(d => live && setData(d)).catch(() => live && setErr("Sin conexión"));
     load(); const t = setInterval(load, 15 * 60_000);
     try { localStorage.setItem(key, JSON.stringify(city)); } catch {}
     return () => { live = false; clearInterval(t); };
   }, [city.lat, city.lon]);
-  useEw(() => {
-    if (!editing || q.trim().length < 2) { setOpts([]); return; }
-    const t = setTimeout(() => fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.trim())}&count=5&language=es`)
-      .then(r => r.json()).then(d => setOpts(d.results || [])).catch(() => setOpts([])), 300);
-    return () => clearTimeout(t);
-  }, [q, editing]);
+  const [searching, setSearching] = useSw(false);
+  const buscar = () => { if (q.trim().length < 2) return; setSearching(true); fetch(`/api/clima/buscar?q=${encodeURIComponent(q.trim())}`, { headers: { "x-sotos": "1" } })
+    .then(r => r.json()).then(d => setOpts((d.results || []).map((o, i) => ({ ...o, id: i })))).catch(() => setOpts([])).finally(() => setSearching(false)); };
   if (editing) return (
     <div className="wg-body" style={{ gap: 6 }}>
-      <input className="wg-input" autoFocus placeholder="Buscar ciudad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Escape" && setEditing(false)} />
-      {opts.map(o => <button key={o.id} className="wg-opt" onClick={() => { setCity({ name: o.name, lat: o.latitude, lon: o.longitude }); setEditing(false); setQ(""); }}>
-        {o.name}<span className="faint"> · {[o.admin1, o.country].filter(Boolean).join(", ")}</span></button>)}
+      <input className="wg-input" autoFocus placeholder="Ciudad y Enter…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Escape") setEditing(false); if (e.key === "Enter") buscar(); }} />
+      {searching && <span className="faint" style={{ fontSize: 12 }}>Buscando…</span>}
+      {opts.map(o => <button key={o.id} className="wg-opt" onClick={() => { setCity({ name: o.name, lat: o.lat, lon: o.lon }); setEditing(false); setQ(""); }}>
+        {o.name}<span className="faint"> · {[o.admin, o.country].filter(Boolean).join(", ")}</span></button>)}
       <button className="wg-opt faint" onClick={() => setEditing(false)}>Cancelar</button>
     </div>
   );
-  const cur = data?.current; const [desc, icon, col] = cur ? WMO(cur.weather_code) : ["", "cloud_off", "#8a929c"];
+  const cur = data && data.temp != null ? data : null; const [desc, icon, col] = cur ? WMO(cur.code) : ["", "cloud_off", "#8a929c"];
   return (
     <div className="wg-body" style={{ alignItems: "center", justifyContent: "center", textAlign: "center", cursor: "pointer" }} title="Clic para cambiar de ciudad" onClick={() => setEditing(true)}>
-      <Ic name={cur && !cur.is_day && cur.weather_code <= 2 ? "bedtime" : icon} size={46} style={{ color: col }} />
-      <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>{cur ? Math.round(cur.temperature_2m) + "°" : "—"}</div>
+      <Ic name={cur && !cur.day && cur.code <= 2 ? "bedtime" : icon} size={46} style={{ color: col }} />
+      <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>{cur ? Math.round(cur.temp) + "°" : "—"}</div>
       <div className="faint" style={{ fontSize: 12.5 }}>{city.name}{desc ? " · " + desc : ""}</div>
-      <div className="faint" style={{ fontSize: 11.5, marginTop: 2 }}>{err || (data ? `Máx ${Math.round(data.daily.temperature_2m_max[0])}° · Mín ${Math.round(data.daily.temperature_2m_min[0])}°` : "Cargando…")}</div>
+      <div className="faint" style={{ fontSize: 11.5, marginTop: 2 }}>{err || (cur ? `Máx ${Math.round(cur.max)}° · Mín ${Math.round(cur.min)}°` : "Cargando…")}</div>
+      <div className="faint" style={{ fontSize: 9.5, marginTop: 2, opacity: .7 }}>{cur ? "Datos: MET Norway" : ""}</div>
     </div>
   );
 }

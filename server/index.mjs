@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleProxy, pxTicket } from "./px.mjs";
+import { handleClima } from "./clima.mjs";
 
 // si algo se escapa, queda escrito en errores.log de la carpeta de datos (en Docker, el volumen: sobrevive a reinicios)
 // y el servidor sigue en pie; cada arranque también se anota, para ver si Sotos se reinicia y cuándo
@@ -147,6 +148,7 @@ async function handleApi(req, res) {
     case "immich": return handleImmich(req, res, rest);
     case "install": return handleSetup(req, res, rest);
     case "services": return handleServices(req, res, rest, requireUser(req));
+    case "clima": return handleClima(req, res, rest); // widget del clima (MET Norway + OpenStreetMap)
     case "px": if (rest[0] === "ticket" && req.method === "POST") return json(res, 200, { ticket: pxTicket(requireUser(req).id) }); break; // pase del Navegador (solo con sesión)
   }
   return json(res, 404, { error: "No encontrado" });

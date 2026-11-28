@@ -53,7 +53,7 @@ export const APPS_CASA = [
     desc: "Brillo, contraste, color, filtros, recorte, giro y viñeta, con historial y guardado de una copia.", permissions: ["files.read", "files.write"], opens: ["jpg", "jpeg", "png", "webp"] },
   // ---- con internet (permiso «net»): Sotos hace la petición solo a estos sitios ----
   { id: "clima", name: "Clima", icon: "partly_cloudy_day", color: "#2f7fa8", cat: "Internet", size: { w: 1000, h: 720 },
-    desc: "Pronóstico por horas y por días de cualquier ciudad, con Open-Meteo.", permissions: ["net", "storage"], hosts: ["api.open-meteo.com", "geocoding-api.open-meteo.com"] },
+    desc: "Pronóstico por horas y por días de cualquier ciudad, con datos de MET Norway y OpenStreetMap.", permissions: ["net", "storage"], hosts: ["api.met.no", "nominatim.openstreetmap.org"] },
   { id: "monedas", name: "Monedas", icon: "currency_exchange", color: "#3d7a3f", cat: "Internet", size: { w: 900, h: 680 },
     desc: "Convierte entre más de 150 monedas con la tasa del día y su historia.", permissions: ["net", "storage"], hosts: ["open.er-api.com", "api.frankfurter.dev"] },
   { id: "wiki", name: "Enciclopedia", icon: "travel_explore", color: "#4a4a4a", cat: "Internet", size: { w: 1040, h: 760 },

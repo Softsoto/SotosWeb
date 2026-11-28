@@ -124,7 +124,20 @@ function Conversation({ chat, onBack }) {
   );
 }
 
+/* WhatsApp aquí usa un cliente NO oficial (Baileys): Meta puede bloquear el número sin aviso, y su biblioteca de cifrado
+   (libsignal) es GPL-3.0. Por eso viene apagado (el administrador instala el servicio) y cada persona lo acepta una vez. */
 export function NativeWhatsApp() {
+  const KEY = "sotos_wa_aviso_" + (vfs.getState().user?.id || "local");
+  const [ok, setOk] = useState(() => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } });
+  if (ok) return <NativeWhatsAppInner />;
+  return <div className="app" style={{ display: "grid", placeItems: "center", padding: 24 }}><div style={{ maxWidth: 480, display: "grid", gap: 12, lineHeight: 1.5 }}>
+    <b style={{ fontSize: 17 }}>WhatsApp no oficial</b>
+    <span>Esta función se conecta a WhatsApp con un cliente <b>no oficial</b>. Meta lo prohíbe en sus términos y <b>puede bloquear tu número de forma permanente</b>, sin aviso. Úsalo con un número que no te importe arriesgar.</span>
+    <span className="faint" style={{ fontSize: 13 }}>Para un negocio, lo correcto es la API oficial de WhatsApp Business (Meta). La biblioteca de cifrado que usa este cliente es software libre GPL-3.0 y se instala aparte en tu servidor.</span>
+    <div style={{ display: "flex", gap: 8 }}><button className="tb-btn primary" onClick={() => { try { localStorage.setItem(KEY, "1"); } catch {} setOk(true); }}>Entiendo el riesgo, continuar</button></div>
+  </div></div>;
+}
+function NativeWhatsAppInner() {
   const [st, setSt] = useState({ state: "loading" }), [chats, setChats] = useState(null), [sel, setSel] = useState(null), [q, setQ] = useState(""), [busy, setBusy] = useState(false), [newChat, setNewChat] = useState(null);
   const loadChats = useCallback(() => api("GET", "wa/chats").then(r => setChats(Array.isArray(r?.chats) ? r.chats : [])).catch(() => {}), []);
   // estado inicial con una petición normal; los cambios en vivo llegan por la conexión que Sotos ya tiene

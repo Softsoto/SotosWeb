@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clima</title>
-<!-- Sotos — Clima (Open-Meteo, por el permiso «net» del SDK) · © 2026 Sebastian Sotomontes -->
+<!-- Sotos — Clima (MET Norway CC BY 4.0 y OpenStreetMap ODbL, por el permiso «net» del SDK; uso comercial permitido) · © 2026 Sebastian Sotomontes -->
 <link rel="stylesheet" href="../comun/apps.css">
 <style>
   .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
@@ -30,7 +30,7 @@
 </head>
 <body>
 <div class="ap">
-  <div class="ap-bar"><h1>Clima</h1><div class="search"><input class="ap-in" id="q" placeholder="Buscar ciudad…" style="width:240px" autocomplete="off"><div class="sug ap-card" id="sug" hidden></div></div><span class="sp"></span><button class="ap-btn" id="ref">Actualizar</button></div>
+  <div class="ap-bar"><h1>Clima</h1><div class="search"><input class="ap-in" id="q" placeholder="Ciudad y Enter…" style="width:240px" autocomplete="off"><div class="sug ap-card" id="sug" hidden></div></div><span class="sp"></span><button class="ap-btn" id="ref">Actualizar</button></div>
   <div class="body"><div class="cities" id="cities"></div><div class="main" id="main"><div class="ap-empty">Cargando…</div></div></div>
 </div>
 <script src="/sdk/sotos-sdk.js"></script>
@@ -46,6 +46,43 @@ const icon = (code, day = 1, s = 40) => { const k = (WMO[code] || ["", "nube"])[
     tormenta: cloud(-4, "#c4ccd4") + `<path d="M22 28l-4 7h5l-3 7 8-10h-5l3-4z" fill="#f2b84b"/>` }[k];
   return `<svg width="${s}" height="${s}" viewBox="0 0 44 44" aria-label="${(WMO[code] || [""])[0]}">${body}</svg>`; };
 let cities = [], cur = 0;
+/* ---- MET Norway: símbolos → códigos de los íconos, hora local de la ciudad, sensación térmica y sol ---- */
+const MET = { clearsky: 0, fair: 1, partlycloudy: 2, cloudy: 3, fog: 45, lightrain: 61, rain: 63, heavyrain: 65, lightrainshowers: 80, rainshowers: 81, heavyrainshowers: 82, lightsleet: 66, sleet: 67, heavysleet: 67, lightsleetshowers: 66, sleetshowers: 67, heavysleetshowers: 67, lightsnow: 71, snow: 73, heavysnow: 75, lightsnowshowers: 85, snowshowers: 85, heavysnowshowers: 86 };
+const metCode = (s) => { s = String(s || "").replace(/_(day|night|polartwilight)$/, ""); return /thunder/.test(s) ? (/heavy/.test(s) ? 99 : 95) : (MET[s] ?? 3); };
+// hora estándar por país (sin horario de verano); si no está, por la longitud
+const TZ = { co: -5, pe: -5, ec: -5, pa: -5, cu: -5, jm: -5, ve: -4, bo: -4, cl: -4, py: -4, do: -4, pr: -4, ar: -3, uy: -3, br: -3, cr: -6, gt: -6, hn: -6, sv: -6, ni: -6, mx: -6, es: 1, fr: 1, de: 1, it: 1, nl: 1, be: 1, ch: 1, at: 1, pl: 1, se: 1, no: 1, dk: 1, cz: 1, hu: 1, pt: 0, gb: 0, ie: 0, is: 0, fi: 2, gr: 2, ro: 2, ua: 2, za: 2, eg: 2, il: 2, tr: 3, ru: 3, sa: 3, ke: 3, ae: 4, in: 5.5, th: 7, vn: 7, id: 7, cn: 8, sg: 8, ph: 8, my: 8, jp: 9, kr: 9, nz: 12, ma: 1, ng: 1 };
+const offsetH = (c) => TZ[c.cc] ?? Math.round(c.lon / 15);
+const naive = (ms) => new Date(ms).toISOString().slice(0, 16); // «hora local» como texto sin zona (lo que ya usa la app)
+function sol(lat, lon, ymd, off) { // ecuación solar de NOAA (simplificada): salida y puesta en hora local de la ciudad
+  const d = new Date(ymd + "T12:00:00Z"), n = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5), g = 2 * Math.PI / 365 * (n - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g), r = lat * Math.PI / 180;
+  const cosH = (Math.cos(90.833 * Math.PI / 180) / (Math.cos(r) * Math.cos(dec))) - Math.tan(r) * Math.tan(dec); if (cosH > 1 || cosH < -1) return [null, null];
+  const ha = Math.acos(cosH) * 180 / Math.PI, base = Date.parse(ymd + "T00:00:00Z"), m = (x) => naive(base + (x + off * 60) * 60000);
+  return [m(720 - 4 * (lon + ha) - eq), m(720 - 4 * (lon - ha) - eq)];
+}
+function sensacion(T, vKmh, rh) {
+  if (T <= 10 && vKmh > 4.8) return 13.12 + 0.6215 * T - 11.37 * vKmh ** 0.16 + 0.3965 * T * vKmh ** 0.16; // viento frío
+  if (T >= 27 && rh >= 40) { const F = T * 9 / 5 + 32, H = -42.379 + 2.04901523 * F + 10.14333127 * rh - .22475541 * F * rh - .00683783 * F * F - .05481717 * rh * rh + .00122874 * F * F * rh + .00085282 * F * rh * rh - .00000199 * F * F * rh * rh; return (H - 32) * 5 / 9; } // índice de calor
+  return T;
+}
+function convertir(d, c) {
+  const off = offsetH(c), loc = (iso) => Date.parse(iso) + off * 3600e3, ts = d.properties.timeseries, now = ts[0], det = now.data.instant.details;
+  const sym = (x) => x.data.next_1_hours?.summary?.symbol_code || x.data.next_6_hours?.summary?.symbol_code || x.data.next_12_hours?.summary?.symbol_code;
+  const wind = det.wind_speed * 3.6;
+  const current = { time: naive(loc(now.time)), temperature_2m: det.air_temperature, relative_humidity_2m: Math.round(det.relative_humidity), apparent_temperature: sensacion(det.air_temperature, wind, det.relative_humidity),
+    weather_code: metCode(sym(now)), wind_speed_10m: wind, precipitation: now.data.next_1_hours?.details?.precipitation_amount ?? 0, is_day: /_night$/.test(sym(now) || "") ? 0 : 1 };
+  const hourly = { time: [], temperature_2m: [], precipitation_probability: [], weather_code: [], is_day: [] };
+  ts.filter(x => x.data.next_1_hours).slice(0, 48).forEach(x => { hourly.time.push(naive(loc(x.time))); hourly.temperature_2m.push(x.data.instant.details.air_temperature); hourly.precipitation_probability.push(x.data.next_1_hours.details?.precipitation_amount ?? 0); hourly.weather_code.push(metCode(sym(x))); hourly.is_day.push(/_night$/.test(sym(x) || "") ? 0 : 1); });
+  const days = new Map();
+  ts.forEach(x => { const k = naive(loc(x.time)).slice(0, 10), h = +naive(loc(x.time)).slice(11, 13); if (!days.has(k)) days.set(k, { t: [], mm: 0, uv: 0, code: null, dist: 99 }); const D = days.get(k), dd = x.data.instant.details;
+    D.t.push(dd.air_temperature); D.uv = Math.max(D.uv, dd.ultraviolet_index_clear_sky || 0);
+    D.mm += x.data.next_1_hours ? (x.data.next_1_hours.details?.precipitation_amount || 0) : (h % 6 === 0 && x.data.next_6_hours ? (x.data.next_6_hours.details?.precipitation_amount || 0) : 0);
+    const s6 = x.data.next_6_hours?.summary?.symbol_code; if (s6 && Math.abs(h - 12) < D.dist) { D.dist = Math.abs(h - 12); D.code = metCode(s6); } });
+  const daily = { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [], sunrise: [], sunset: [], uv_index_max: [] };
+  [...days].slice(0, 7).forEach(([k, D]) => { const [sr, ss] = sol(c.lat, c.lon, k, off); daily.time.push(k); daily.weather_code.push(D.code ?? current.weather_code); daily.temperature_2m_max.push(Math.max(...D.t)); daily.temperature_2m_min.push(Math.min(...D.t)); daily.precipitation_probability_max.push(Math.round(D.mm * 10) / 10); daily.sunrise.push(sr); daily.sunset.push(ss); daily.uv_index_max.push(D.uv); });
+  return { current, hourly, daily };
+}
 async function get(url) { const r = await sotos.net.fetch(url); if (!r.ok) throw new Error("El servicio respondió " + r.status); return r.json(); }
 function renderCities() { $("#cities").innerHTML = cities.map((c, i) => `<div class="city ${i === cur ? "on" : ""}" data-i="${i}"><span>${ap.esc(c.name)}<small>${ap.esc([c.admin, c.country].filter(Boolean).join(", "))}</small></span>${cities.length > 1 ? `<button class="x" data-del="${i}" title="Quitar">✕</button>` : ""}</div>`).join(""); }
 $("#cities").onclick = (e) => { const d = e.target.closest("[data-del]"); if (d) { e.stopPropagation(); cities.splice(+d.dataset.del, 1); cur = 0; save(); renderCities(); load(); return; } const c = e.target.closest(".city"); if (c) { cur = +c.dataset.i; renderCities(); load(); } };
@@ -53,7 +90,7 @@ const save = () => ap.store.set("ciudades", { cities, cur });
 async function load() {
   const c = cities[cur]; if (!c) return; $("#main").innerHTML = `<div class="ap-empty">Consultando el pronóstico de ${ap.esc(c.name)}…</div>`;
   try {
-    const w = await get(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max&timezone=auto&forecast_days=7`);
+    const w = convertir(await get(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${(+c.lat).toFixed(2)}&lon=${(+c.lon).toFixed(2)}`), c);
     render(c, w);
   } catch (e) { $("#main").innerHTML = `<div class="ap-empty"><div><b>No se pudo consultar el clima</b><p class="ap-muted">${ap.esc(e.message)}</p><button class="ap-btn" onclick="load()">Reintentar</button></div></div>`; }
 }
@@ -64,28 +101,30 @@ function render(c, w) {
   const lo = Math.min(...H.map(x => x.temp)) - 1, hi = Math.max(...H.map(x => x.temp)) + 1, W = 760, Ht = 150, X = (k) => 20 + k * (W - 40) / 23, Y = (t) => 20 + (hi - t) / (hi - lo) * (Ht - 60);
   const path = H.map((x, k) => (k ? "L" : "M") + X(k).toFixed(1) + " " + Y(x.temp).toFixed(1)).join(" ");
   const dlo = Math.min(...d.temperature_2m_min), dhi = Math.max(...d.temperature_2m_max);
-  const hm = (s) => new Date(s).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  const hm = (s) => s ? new Date(s).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : "—";
   $("#main").innerHTML = `
     <div class="now" style="--sky1:${sky[0]};--sky2:${sky[1]}">${icon(n.weather_code, day, 86)}<div><h2>${ap.esc(c.name)}</h2><div class="d">${desc} · sensación ${Math.round(n.apparent_temperature)}°</div>
       <div class="facts" style="margin-top:8px"><span>Humedad ${n.relative_humidity_2m} %</span><span>Viento ${Math.round(n.wind_speed_10m)} km/h</span><span>Lluvia ${n.precipitation} mm</span><span>UV máx. ${Math.round(d.uv_index_max[0])}</span><span>Sale el sol ${hm(d.sunrise[0])}</span><span>Se oculta ${hm(d.sunset[0])}</span></div></div>
       <div class="t">${Math.round(n.temperature_2m)}<small>°C</small></div></div>
     <div class="ap-card card"><h3>Próximas 24 horas</h3><svg viewBox="0 0 ${W} ${Ht}" width="100%" preserveAspectRatio="none" style="height:${Ht}px">
       <path d="${path} L ${X(23)} ${Ht - 40} L ${X(0)} ${Ht - 40} Z" fill="color-mix(in srgb, var(--accent) 12%, transparent)"/><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-      ${H.map((x, k) => k % 3 ? "" : `<text x="${X(k)}" y="${Y(x.temp) - 8}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${Math.round(x.temp)}°</text><text x="${X(k)}" y="${Ht - 22}" text-anchor="middle">${x.t.getHours()}h</text><text x="${X(k)}" y="${Ht - 6}" text-anchor="middle" style="fill:#4a90c8">${x.p ?? 0}%</text>`).join("")}</svg></div>
+      ${H.map((x, k) => k % 3 ? "" : `<text x="${X(k)}" y="${Y(x.temp) - 8}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${Math.round(x.temp)}°</text><text x="${X(k)}" y="${Ht - 22}" text-anchor="middle">${x.t.getHours()}h</text><text x="${X(k)}" y="${Ht - 6}" text-anchor="middle" style="fill:#4a90c8">${x.p ? String(x.p).replace(".", ",") + " mm" : ""}</text>`).join("")}</svg></div>
     <div class="ap-card card"><h3>Siete días</h3><div class="days">${d.time.map((t, k) => `<div class="day"><b>${k ? new Date(t + "T12:00").toLocaleDateString("es", { weekday: "long" }) : "Hoy"}</b>${icon(d.weather_code[k], 1, 30)}
       <div style="display:flex;align-items:center;gap:8px"><span class="ap-faint" style="width:30px;text-align:right">${Math.round(d.temperature_2m_min[k])}°</span><div class="range" style="flex:1"><i style="left:${(d.temperature_2m_min[k] - dlo) / (dhi - dlo) * 100}%;right:${(dhi - d.temperature_2m_max[k]) / (dhi - dlo) * 100}%"></i></div><b style="width:30px">${Math.round(d.temperature_2m_max[k])}°</b></div>
-      <span class="ap-faint">&#128167; ${d.precipitation_probability_max[k] ?? 0}%</span></div>`).join("")}</div></div>
-    <div class="src">Datos de Open-Meteo.com (CC BY 4.0). Sotos los consulta por la app con el permiso «internet», solo a los sitios declarados.</div>`;
+      <span class="ap-faint">&#128167; ${String(d.precipitation_probability_max[k] ?? 0).replace(".", ",")} mm</span></div>`).join("")}</div></div>
+    <div class="src">Pronóstico: MET Norway (Instituto Meteorológico de Noruega, CC BY 4.0) · Ciudades: © colaboradores de OpenStreetMap (ODbL). Horas en la hora estándar de la ciudad. Sotos los consulta por la app con el permiso «internet», solo a los sitios declarados.</div>`;
 }
-/* buscador de ciudades */
-let st; $("#q").oninput = (e) => { clearTimeout(st); const q = e.target.value.trim(); if (q.length < 2) { $("#sug").hidden = true; return; } st = setTimeout(async () => {
-  try { const r = await get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=es&format=json`);
-    const res = r.results || []; $("#sug").hidden = false; $("#sug").innerHTML = res.length ? res.map((x, i) => `<div data-k="${i}">${ap.esc(x.name)} <span class="ap-faint">${ap.esc([x.admin1, x.country].filter(Boolean).join(", "))}</span></div>`).join("") : '<div class="ap-faint">Sin resultados</div>';
-    $("#sug").querySelectorAll("[data-k]").forEach(el => el.onclick = () => { const x = res[+el.dataset.k]; cities.push({ name: x.name, admin: x.admin1 || "", country: x.country || "", lat: x.latitude, lon: x.longitude }); cur = cities.length - 1; save(); renderCities(); load(); $("#sug").hidden = true; $("#q").value = ""; });
-  } catch (err) { ap.toast(err.message); } }, 300); };
+/* buscador de ciudades: OpenStreetMap (Nominatim), al pulsar Enter: su política no permite autocompletar */
+$("#q").onkeydown = async (e) => { if (e.key !== "Enter") return; const q = e.target.value.trim(); if (q.length < 2) return;
+  $("#sug").hidden = false; $("#sug").innerHTML = '<div class="ap-faint">Buscando…</div>';
+  try { const res = (await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=es&featureType=settlement&q=${encodeURIComponent(q)}`))
+      .map(x => ({ name: x.address?.city || x.address?.town || x.address?.village || x.name, admin1: x.address?.state || "", country: x.address?.country || "", cc: x.address?.country_code || "", latitude: +x.lat, longitude: +x.lon }));
+    $("#sug").innerHTML = res.length ? res.map((x, i) => `<div data-k="${i}">${ap.esc(x.name)} <span class="ap-faint">${ap.esc([x.admin1, x.country].filter(Boolean).join(", "))}</span></div>`).join("") : '<div class="ap-faint">Sin resultados</div>';
+    $("#sug").querySelectorAll("[data-k]").forEach(el => el.onclick = () => { const x = res[+el.dataset.k]; cities.push({ name: x.name, admin: x.admin1, country: x.country, cc: x.cc, lat: x.latitude, lon: x.longitude }); cur = cities.length - 1; save(); renderCities(); load(); $("#sug").hidden = true; $("#q").value = ""; });
+  } catch (err) { $("#sug").hidden = true; ap.toast(err.message); } };
 document.addEventListener("mousedown", (e) => { if (!e.target.closest(".search")) $("#sug").hidden = true; });
 $("#ref").onclick = load;
-(async () => { await ap.ready; const s = await ap.store.get("ciudades"); if (s?.cities?.length) { cities = s.cities; cur = Math.min(s.cur || 0, cities.length - 1); } else cities = [{ name: "Bogotá", admin: "Bogotá D.C.", country: "Colombia", lat: 4.6097, lon: -74.0817 }]; renderCities(); load(); })();
+(async () => { await ap.ready; const s = await ap.store.get("ciudades"); if (s?.cities?.length) { cities = s.cities; cur = Math.min(s.cur || 0, cities.length - 1); } else cities = [{ name: "Bogotá", admin: "Bogotá D.C.", country: "Colombia", cc: "co", lat: 4.6097, lon: -74.0817 }]; renderCities(); load(); })();
 </script>
 </body>
 </html>
