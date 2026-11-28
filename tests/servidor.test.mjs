@@ -25,7 +25,9 @@ const chunked = (cookie, id, bytes) => new Promise((ok, bad) => {
   const pump = () => { while (sent < bytes) { const n = Math.min(piece.length, bytes - sent); sent += n; if (!req.write(piece.subarray(0, n))) return req.once("drain", pump); } req.end(); };
   pump();
 });
-const admin = jar(), ana = jar(), ADMIN = { email: "admin@ci.test", pw: "Admin-ci-2026" };
+const admin = jar(), ana = jar(), bea = jar(), caro = jar(), ADMIN = { email: "admin@ci.test", pw: "Admin-ci-2026" };
+const sotv = (size) => 16 + size + 16 * Math.max(1, Math.ceil(size / 1048576)); // longitud exacta de un archivo cifrado de la bóveda
+const putBlob = (cookie, id, bytes) => fetch(B + "/api/fs/blob/" + id, { method: "PUT", headers: { "x-sotos": "1", cookie }, body: Buffer.alloc(bytes, 5) }).then(r => r.status, e => /ECONNRESET|EPIPE/.test(e.cause?.code || "") ? 507 : e.message);
 
 before(async () => {
   await start();
@@ -41,6 +43,10 @@ before(async () => {
   assert.equal((await admin.call("POST", "auth/login", { email: ADMIN.email, password: ADMIN.pw })).s, 200);
   assert.equal((await admin.call("POST", "admin/users", { email: "ana@ci.test", name: "Ana", password: "Ana-ci-2026x", quotaMb: 1 })).s, 201);
   assert.equal((await ana.call("POST", "auth/login", { email: "ana@ci.test", password: "Ana-ci-2026x" })).s, 200);
+  for (const [j, e] of [[bea, "bea"], [caro, "caro"]]) {
+    assert.equal((await admin.call("POST", "admin/users", { email: e + "@ci.test", name: e, password: e + "-ci-2026x", quotaMb: 1 })).s, 201);
+    assert.equal((await j.call("POST", "auth/login", { email: e + "@ci.test", password: e + "-ci-2026x" })).s, 200);
+  }
 });
 after(async () => { if (errores.trim()) console.error("--- errores del servidor ---\n" + errores.slice(-3000)); await stop(); try { fs.rmSync(DATA, { recursive: true, force: true }); } catch {} });
 
@@ -94,13 +100,50 @@ test("bóveda de extremo a extremo: el servidor solo guarda bytes opacos y respe
   let r = await ana.call("POST", "vault/e2e/setup", { salt, verifier: ver }); assert.equal(r.s, 200); const tok = r.j.token;
   assert.equal((await ana.call("POST", "vault/e2e/unlock", { verifier: "cd".repeat(32) })).s, 403, "verificador equivocado");
   const st = await ana.call("GET", "vault"); assert.equal(st.j.version, 2); assert.equal(st.j.salt, salt); assert.equal(st.j.adminCanSee, false);
-  const put = (bytes, lids = "[]") => fetch(B + `/api/vault/e2e/files?meta=${encodeURIComponent(Buffer.from("opaco").toString("base64"))}&lids=${encodeURIComponent(lids)}&size=${bytes}`, { method: "PUT", headers: { "x-sotos": "1", cookie: ana.cookie, "x-vault": tok }, body: Buffer.alloc(bytes, 9) });
+  const put = (bytes, lids = "[]") => fetch(B + `/api/vault/e2e/files?meta=${encodeURIComponent(Buffer.from("opaco").toString("base64"))}&lids=${encodeURIComponent(lids)}&size=${bytes}`, { method: "PUT", headers: { "x-sotos": "1", cookie: ana.cookie, "x-vault": tok }, body: Buffer.alloc(sotv(bytes), 9) });
   assert.equal((await put(1000)).status, 200, "un archivo pequeño entra");
   const big = await put(2 * 1048576).then(x => x.status, e => /ECONNRESET|EPIPE/.test(e.cause?.code || "") ? 507 : e.message); assert.equal(big, 507, "la bóveda también cuenta en la cuota (1 MB)");
   assert.equal((await put(10, "no-es-json")).status, 400, "huellas malformadas: 400, no 500");
   const l = await fetch(B + "/api/vault/e2e/files", { headers: { "x-sotos": "1", cookie: ana.cookie, "x-vault": tok } }).then(x => x.json());
   assert.equal(l.items.length, 1); assert.equal(l.items[0].meta, Buffer.from("opaco").toString("base64"), "el servidor solo devuelve lo cifrado que recibió");
   assert.equal((await admin.call("GET", "admin/users")).s, 200);
+});
+test("cuota con reservas (Q-01..Q-03): subir sin enlazar, copiar y mentir el tamaño no sirven para pasarse", async () => {
+  // Q-02: lo subido y aún no enlazado al árbol cuenta
+  assert.equal(await putBlob(bea.cookie, "reserva01", 400 * 1024), 200);
+  assert.equal(await putBlob(bea.cookie, "reserva02", 400 * 1024), 200);
+  assert.equal(await putBlob(bea.cookie, "reserva03", 400 * 1024), 507, "tres subidas sin operación no caben en 1 MiB");
+  assert.equal(await chunked(bea.cookie, "reserva03", 400 * 1024), 507, "Q-01: tampoco sin Content-Length");
+  // un reintento del mismo contenido no cuenta dos veces
+  assert.equal(await putBlob(bea.cookie, "reserva02", 400 * 1024), 200, "reintento idempotente");
+  assert.equal(await putBlob(bea.cookie, "reserva04", 100 * 1024), 200, "el reintento no duplicó la reserva");
+  // al enlazarlo, el tamaño sale del disco aunque el navegador diga otra cosa
+  const st0 = await bea.call("GET", "fs/state"), root = st0.j.state.root.id;
+  let r = await bea.call("POST", "fs/ops", { ops: [{ t: "create", parent: root, node: { id: "reserva01", name: "a.bin", type: "file", size: 1, ctime: 1, mtime: 1 } }] }); assert.equal(r.s, 200);
+  const st1 = await bea.call("GET", "fs/state"); assert.equal(st1.j.used, 400 * 1024, "el árbol cuenta los bytes reales, no el tamaño declarado");
+  // copiar un archivo grande no se salta la cuota
+  r = await bea.call("POST", "fs/ops", { ops: [{ t: "copy", dest: root, items: [{ node: { id: "copia00001", name: "b.bin", type: "file", size: 0, ctime: 1, mtime: 1 } }], blobs: [{ from: "reserva01", to: "copia00001" }] }] });
+  assert.equal(r.s, 507, "copiar también pide espacio, aunque la copia diga medir 0");
+  // reemplazar el árbol con tamaños 0 no borra el consumo
+  const node = st1.j.state.root.children.find(n => n.id === "reserva01"); node.size = 0;
+  r = await bea.call("POST", "fs/ops", { ops: [{ t: "replace", root: st1.j.state.root, trash: [] }] }); assert.equal(r.s, 200);
+  assert.equal((await bea.call("GET", "fs/state")).j.used, 400 * 1024, "replace con tamaños falsos no cambia el consumo");
+});
+test("bóveda E2E (V-01..V-03): longitud cifrada exacta y reservas atómicas", async () => {
+  const salt = Buffer.alloc(16, 4).toString("base64"); const tok = (await caro.call("POST", "vault/e2e/setup", { salt, verifier: "ef".repeat(32) })).j.token;
+  const meta = encodeURIComponent(Buffer.from("x").toString("base64"));
+  const put = (size, bodyLen) => fetch(B + `/api/vault/e2e/files?meta=${meta}&lids=%5B%5D&size=${size}`, { method: "PUT", headers: { "x-sotos": "1", cookie: caro.cookie, "x-vault": tok }, body: Buffer.alloc(bodyLen, 1) }).then(x => x.status, e => /ECONNRESET|EPIPE/.test(e.cause?.code || "") ? "corte" : e.message);
+  assert.equal(await put(0, 500), 400, "size=0 con contenido");
+  assert.equal(await put(100, sotv(100) + 1), 400, "size menor que el cifrado");
+  assert.equal(await put(100, sotv(100) - 1), 400, "size mayor que el cifrado");
+  assert.equal(await put(-5, 10), 400, "size negativo"); assert.equal(await put("1e3", sotv(1000)), 400, "size no entero");
+  assert.equal(await put(0, 32), 200, "archivo vacío (una etiqueta)"); assert.equal(await put(0, 0), 200, "marca de carpeta");
+  assert.equal(await put(1000, sotv(1000)), 200, "longitud exacta");
+  const items = (await fetch(B + "/api/vault/e2e/files", { headers: { "x-sotos": "1", cookie: caro.cookie, "x-vault": tok } }).then(x => x.json())).items;
+  assert.deepEqual(items.map(i => i.size).sort((a, b) => a - b), [0, 0, 1000], "se guarda el tamaño lógico validado");
+  // V-02: dos subidas a la vez en el último espacio: solo una recibe la reserva
+  const [a, b] = await Promise.all([put(600 * 1024, sotv(600 * 1024)), put(600 * 1024, sotv(600 * 1024))]);
+  assert.deepEqual([a, b].sort(), [200, 507].sort(), `una sola cabe (${a}, ${b})`);
 });
 test("navegador virtual: solo el administrador", async () => {
   const r = await ana.call("GET", "neko"); assert.equal(r.s, 200); assert.equal(r.j.enabled, false);
@@ -143,4 +186,6 @@ test("límites de intentos: siguen después de reiniciar el servidor", async () 
   await new Promise(r => setTimeout(r, 5600)); // se guardan cada 5 s
   await stop(); await start();
   const r = await bad.call("POST", "auth/login", { email: "ana@ci.test", password: "Ana-ci-2026x" }); assert.equal(r.s, 429, "el bloqueo sobrevivió al reinicio");
+  // Q-04: las reservas también sobreviven al reinicio (bea sigue sin espacio para otra subida grande)
+  assert.equal(await putBlob(bea.cookie, "reserva05", 400 * 1024), 507, "reservas persistentes tras reiniciar");
 });

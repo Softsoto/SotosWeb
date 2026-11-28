@@ -51,6 +51,28 @@ test("firma de las actualizaciones: solo la lista firmada con la clave de Sotos"
   assert.throws(() => verifiedSum(conGit, sig2, "git:v9.9.8", publicKey, 40), /lista firmada/);
 });
 
+test("cuota: reservas, cuarentena y limpieza tras un corte", async () => {
+  const { db, BLOB_DIR } = await import("../server/db.mjs");
+  const cuota = await import("../server/cuota.mjs");
+  const uid = "usuarioprueba", dir = path.join(BLOB_DIR, uid); fs.mkdirSync(dir, { recursive: true });
+  assert.equal(cuota.begin(uid, "blob000001", 1000, 600), true); assert.equal(cuota.begin(uid, "blob000001", 1000, 10), "busy", "dos subidas del mismo contenido");
+  assert.equal(cuota.begin(uid, "blob000002", 1000, 500), false, "no cabe con la otra reserva");
+  assert.equal(cuota.grow(uid, "blob000001", 1000, 500), false); assert.equal(cuota.grow(uid, "blob000001", 1000, 300), true);
+  cuota.finish(uid, "blob000001", 700); assert.equal(cuota.usage(uid), 700);
+  fs.writeFileSync(path.join(dir, "blob000001"), "x".repeat(700)); fs.writeFileSync(path.join(dir, "blob000003.part-1-abc"), "corte");
+  db.prepare("UPDATE upload_reservations SET expires_at = 0").run();
+  let o = cuota.sweep(() => false, { startup: true }); assert.equal(o.parts, 1, "temporal de una subida cortada"); assert.equal(o.quarantined, 1);
+  assert.ok(!fs.existsSync(path.join(dir, "blob000001")) && fs.existsSync(path.join(dir, ".cuarentena", "blob000001")), "sin enlazar: a cuarentena");
+  assert.equal(cuota.usage(uid), 700, "la cuarentena sigue contando");
+  assert.equal(cuota.rescue(uid, "blob000001"), true, "si una operación lo usa, vuelve"); fs.renameSync(path.join(dir, "blob000001"), path.join(dir, ".cuarentena", "blob000001"));
+  db.prepare("UPDATE upload_reservations SET expires_at = 0").run(); o = cuota.sweep(() => false);
+  assert.equal(o.purged, 1); assert.equal(cuota.usage(uid), 0); assert.ok(!fs.existsSync(path.join(dir, ".cuarentena", "blob000001")));
+});
+test("bóveda: longitud SOTV exacta", async () => {
+  const { sotvLength } = await import("../server/vault.mjs");
+  assert.deepEqual([0, 1, 1048575, 1048576, 1048577].map(sotvLength), [32, 33, 1048607, 1048608, 1048625]);
+});
+
 test("manifiesto del SDK: permisos y sitios", () => {
   const base = { id: "mi-app", name: "Mi app", version: "1.0.0", entry: "index.html" };
   assert.deepEqual(validateManifest({ ...base, permissions: ["storage", "microphone"] }).permissions, ["storage", "microphone"]);
