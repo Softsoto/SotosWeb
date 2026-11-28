@@ -458,7 +458,7 @@ try { for (const z of Intl.supportedValuesOf("timeZone")) $("timeZone").add(new 
 $("timeZone").value = Intl.DateTimeFormat().resolvedOptions().timeZone;
 for (let h = 0; h < 24; h++) $("backupHour").add(new Option(String(h).padStart(2, "0") + ":00", String(h))); $("backupHour").add(new Option("—", "off")); $("backupHour").value = "3";
 $("lang").value = lang;
-fetch("/api/install/status", { cache: "no-store" }).then(r => r.json()).then(s => { if (s.installed) location.href = "/"; local = s.local; $("codeBox").hidden = local; if (local) loadReqs(); }).catch(() => {});
+fetch("/api/install/status", { cache: "no-store" }).then(r => r.json()).then(s => { if (s.installed) location.href = "/"; local = s.local; if (s.code) { code = s.code; const ci = document.querySelector("#codeBox input"); if (ci) ci.value = s.code; } $("codeBox").hidden = !!s.code; if (s.code) loadReqs(); }).catch(() => {});
 translate(); show(0);
 </script>
 </body>

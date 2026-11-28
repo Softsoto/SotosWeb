@@ -144,7 +144,9 @@ export async function handleDav(req, res) {
         return send(res, 200, req.method === "HEAD" ? "" : `<!doctype html><meta charset="utf-8"><title>Sotos</title><h1>${xml(parts.join("/") || "Sotos")}</h1><ul>${list}</ul>`, { ...base, "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'" });
       }
       const p = blobPath(u.id, at.node.id); const size = fs.existsSync(p) ? fs.statSync(p).size : 0;
-      const h = { ...base, "content-type": MIME[extOf(at.node.name)] || "application/octet-stream", "accept-ranges": "bytes", "last-modified": httpDate(at.node.mtime), etag: `"${at.node.id}-${(at.node.mtime || 0).toString(36)}-${size.toString(36)}"` };
+      const h = { ...base, "content-type": MIME[extOf(at.node.name)] || "application/octet-stream", "accept-ranges": "bytes", "last-modified": httpDate(at.node.mtime), etag: `"${at.node.id}-${(at.node.mtime || 0).toString(36)}-${size.toString(36)}"`,
+        // un .svg o .html abierto en el navegador no corre scripts en el origen de Sotos (igual que en los enlaces compartidos)
+        "x-content-type-options": "nosniff", ...(extOf(at.node.name) === "pdf" ? {} : { "content-security-policy": "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'" }) };
       const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
       if (m && size) {
         let s = m[1] === "" ? size - Number(m[2]) : Number(m[1]), e = m[1] === "" || m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);

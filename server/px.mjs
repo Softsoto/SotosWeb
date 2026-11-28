@@ -11,7 +11,9 @@
    - jar de cookies por visitante (cookie sotos_px_sid)
    - bloquea hosts privados (protección SSRF)
    ============================================================ */
-import { lookup } from "node:dns/promises";
+import { buscarSeguro, fetchSeguro } from "./red.mjs";
+import { secret } from "./db.mjs";
+import { rateLimit } from "./http.mjs";
 import net from "node:net";
 import crypto from "node:crypto";
 
@@ -19,32 +21,21 @@ const PREFIX = "/px/";
 const MAX_BYTES = 40 * 1024 * 1024;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
-/* ---------------- SSRF guard ---------------- */
-function isPrivateIp(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-      || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v = ip.toLowerCase();
-  if (v.startsWith("::ffff:")) return isPrivateIp(v.slice(7));
-  return v === "::1" || v === "::" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80");
-}
-const hostCache = new Map();
-async function hostAllowed(host) {
-  if (hostCache.has(host)) return hostCache.get(host);
-  let ok = false;
-  try {
-    if (/^localhost$|\.localhost$|\.local$|\.internal$/i.test(host)) ok = false;
-    else {
-      const addrs = net.isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-      ok = addrs.length > 0 && addrs.every(a => !isPrivateIp(a.address));
-    }
-  } catch { ok = false; }
-  hostCache.set(host, ok); setTimeout(() => hostCache.delete(host), 5 * 60_000);
-  return ok;
-}
+/* ---------------- SSRF guard (filtro único en red.mjs; la conexión va a la IP ya revisada) ---------------- */
+async function hostAllowed(host) { try { await buscarSeguro(host); return true; } catch { return false; } }
 
+/* ---------------- solo con sesión de Sotos ----------------
+   El escritorio (con sesión) pide un pase firmado: POST /api/px/ticket. La primera carga entra por
+   /px/__t/<pase>/<url>; el proxy lo valida, lo guarda en una cookie de su propio origen y redirige.
+   Sin pase válido no abre nada: nadie puede usar el dominio de Sotos como proxy abierto (phishing, abuso). */
+const TICKET_MS = 12 * 3600_000;
+const sign = (s) => crypto.createHmac("sha256", secret("px_ticket")).update(s).digest("base64url");
+export function pxTicket(uid) { const p = `${uid}.${Date.now() + TICKET_MS}`; return Buffer.from(p).toString("base64url") + "." + sign(p); }
+function checkTicket(tok) {
+  const [b, mac] = String(tok || "").split("."); if (!b || !mac) return null; let p; try { p = Buffer.from(b, "base64url").toString(); } catch { return null; }
+  const want = sign(p); if (want.length !== mac.length || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(mac))) return null;
+  const [uid, exp] = p.split("."); return Number(exp) > Date.now() ? uid : null;
+}
 /* ---------------- cookie jar ---------------- */
 const jars = new Map(); // sid -> Map(domain -> Map(name -> {value, path, expires}))
 function jarFor(sid) { if (!jars.has(sid)) jars.set(sid, new Map()); return jars.get(sid); }
@@ -193,6 +184,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 export async function handleProxy(req, res) {
   let raw = req.url;
+  // entrada con pase: /px/__t/<pase>/<url> → cookie del proxy y redirección a /px/<url>
+  const tm = /^\/px\/__t\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/(.*)$/s.exec(raw);
+  let uid = null;
+  if (tm) { uid = checkTicket(tm[1]); if (!uid) return errorPage(res, 401, "Pase vencido", "Vuelve a abrir la página desde el Navegador de Sotos.");
+    if (req.headers["sec-fetch-mode"] === "navigate") { res.appendHeader("set-cookie", `sotos_px_ok=${tm[1]}; Path=/; HttpOnly; Max-Age=${TICKET_MS / 1000}; ${ckAttrs(req)}`); res.writeHead(302, { location: PREFIX + tm[2], "cache-control": "no-store" }); return res.end(); }
+    raw = PREFIX + tm[2]; } // fetch desde el escritorio (guardar imagen): sin cookies, el pase va en la dirección
+  else uid = checkTicket(/(?:^|;\s*)sotos_px_ok=([A-Za-z0-9_.-]+)/.exec(req.headers.cookie || "")?.[1]);
+  if (!uid) return errorPage(res, 401, "Inicia sesión en Sotos", "El Navegador de Sotos solo abre páginas para personas con sesión iniciada. Ábrelo desde tu escritorio.");
+  try { rateLimit("px:" + uid, 6000, 600_000); } catch { return errorPage(res, 429, "Demasiadas peticiones", "Espera unos minutos."); }
   // petición "huérfana" con ruta raíz (/static/x.js) => reubicar al último origen
   if (!raw.startsWith(PREFIX)) {
     const origin = lastOriginOf(req);
@@ -222,7 +222,7 @@ export async function handleProxy(req, res) {
   let upstream;
   try {
     const body = ["GET", "HEAD"].includes(req.method) ? undefined : await readBody(req);
-    upstream = await fetch(target, { method: req.method, headers, body, redirect: "manual", signal: AbortSignal.timeout(25_000) });
+    upstream = await fetchSeguro(target, { method: req.method, headers, body, signal: AbortSignal.timeout(25_000), timeout: 25_000 });
   } catch (e) {
     return errorPage(res, 502, "No se pudo abrir la página", esc(target.host) + " no respondió (" + esc(e.cause?.code || e.name) + ").");
   }

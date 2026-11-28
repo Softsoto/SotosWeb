@@ -174,7 +174,7 @@ function Compose({ init, onClose, onSent, account, accounts }) {
 function MessageView({ m, acc, onReply, onForward, onDelete, onFlag, flagged }) {
   const [remote, setRemote] = useState(false);
   const frame = useRef(null);
-  const html = m.html ? `<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{font:14px/1.55 system-ui,sans-serif;color:#222;margin:14px;word-break:break-word}img{max-width:100%;height:auto}</style>${remote ? m.html : m.html.replace(/(<img\b[^>]*?\s)src=(["'])https?:[^"']*\2/gi, "$1data-blocked=$2$2 src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\"")}` : null;
+  const html = m.html ? `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: cid: blob:${remote ? " https: http:" : ""}; media-src 'none'"><base target="_blank"><style>body{font:14px/1.55 system-ui,sans-serif;color:#222;margin:14px;word-break:break-word}img{max-width:100%;height:auto}</style>${remote ? m.html : m.html.replace(/(<img\b[^>]*?\s)src=(["'])https?:[^"']*\2/gi, "$1data-blocked=$2$2 src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\"")}` : null;
   const hasRemote = m.html && /<img\b[^>]*\ssrc=["']https?:/i.test(m.html);
   return (
     <div className="mail-view">

@@ -19,27 +19,18 @@ import { requireUser } from "./auth.mjs";
 import { loadState, blobPath, applyOps, notify } from "./fs.mjs";
 import { typeOf, newId, quotaOf, MAX_FILE } from "./dav.mjs";
 import { addNotification } from "./social.mjs";
+import { ipBloqueada, buscarSeguro, fetchSeguro } from "./red.mjs";
 
 const jobs = new Map(); // id → trabajo
 const MAX_ACTIVE = 3;
 
-/** ¿la dirección IP es interna? (loopback, privada, enlace local, CGNAT, multicast…) */
-export function isPrivateIp(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v = ip.toLowerCase();
-  if (v.startsWith("::ffff:")) return isPrivateIp(v.slice(7));
-  return v === "::" || v === "::1" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb") || v.startsWith("ff");
-}
+/** ¿la dirección IP es interna? (filtro único del servidor, en red.mjs) */
+export const isPrivateIp = ipBloqueada;
 async function checkUrl(raw) {
   let u; try { u = new URL(String(raw).trim()); } catch { throw Object.assign(new Error("Escribe un enlace completo (https://…)"), { status: 400 }); }
   if (!["http:", "https:"].includes(u.protocol)) throw Object.assign(new Error("Solo enlaces http o https"), { status: 400 });
   if (u.username || u.password) throw Object.assign(new Error("El enlace no puede llevar usuario y contraseña"), { status: 400 });
-  const host = u.hostname.replace(/^\[|\]$/g, "");
-  const addrs = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true }).catch(() => { throw Object.assign(new Error("No se encontró ese sitio"), { status: 400 }); });
-  if (!addrs.length || addrs.some(a => isPrivateIp(a.address))) throw Object.assign(new Error("Por seguridad no se descargan direcciones internas (localhost o tu red local)"), { status: 400 });
+  await buscarSeguro(u.hostname).catch(e => { throw Object.assign(new Error(e.code === "dns" ? "No se encontró ese sitio" : "Por seguridad no se descargan direcciones internas (localhost o tu red local)"), { status: 400 }); });
   return u;
 }
 const nameFrom = (u, r) => {
@@ -56,7 +47,7 @@ async function run(j) {
   try {
     let url = await checkUrl(j.url), r;
     for (let hop = 0; ; hop++) { // redirecciones a mano: cada salto se vuelve a comprobar
-      r = await fetch(url, { redirect: "manual", signal: ac.signal, headers: { "user-agent": "Sotos-descargas/1" } });
+      r = await fetchSeguro(url, { signal: ac.signal, timeout: 60_000, headers: { "user-agent": "Sotos-descargas/1" } }); // conecta a la IP ya revisada (sin DNS rebinding)
       if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { if (hop >= 5) throw new Error("Demasiadas redirecciones"); url = await checkUrl(new URL(r.headers.get("location"), url)); continue; }
       break;
     }

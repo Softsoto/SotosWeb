@@ -90,7 +90,7 @@ PORT=$PUERTO
 PX_PORT=$((PUERTO+1))
 SOTOS_DATA=$DATOS
 SOTOS_SHOW_LAN=1
-SOTOS_REGISTRATION=open
+SOTOS_REGISTRATION=closed
 SOTOS_VAULT_ADMIN=$BOVEDA_ADMIN
 SOTOS_QUOTA_MB=10240
 EOF
@@ -141,7 +141,7 @@ PX_HOST=$PXD
 PX_PUBLIC=https://$PXD
 TRUST_PROXY=1
 SOTOS_DATA=/var/lib/sotos-os
-SOTOS_REGISTRATION=open
+SOTOS_REGISTRATION=closed
 SOTOS_VAULT_ADMIN=$BOVEDA_ADMIN"
   else
     ENVTXT="NODE_ENV=production
@@ -149,7 +149,7 @@ HOST=0.0.0.0
 PORT=$PUERTO
 PX_PORT=$((PUERTO+1))
 SOTOS_DATA=/var/lib/sotos-os
-SOTOS_REGISTRATION=open
+SOTOS_REGISTRATION=closed
 SOTOS_VAULT_ADMIN=$BOVEDA_ADMIN"
   fi
   echo "$ENVTXT" | sudo_ tee /etc/sotos-os.env >/dev/null; sudo_ chmod 600 /etc/sotos-os.env
@@ -209,11 +209,11 @@ docker)
     S="$(secreto)"
     if [[ -n "$DOMINIO" ]]; then
       BASE="${DOMINIO#*.}"
-      printf 'SOTOS_DOMAIN=%s\nPX_DOMAIN=px.%s\nOFFICE_DOMAIN=office.%s\nOO_JWT_SECRET=%s\nSOTOS_REGISTRATION=open\nSOTOS_VAULT_ADMIN=%s\nSOTOS_QUOTA_MB=2048\nOO_VERSION=latest\n' "$DOMINIO" "$BASE" "$BASE" "$S" "$BOVEDA_ADMIN" > .env
+      printf 'SOTOS_DOMAIN=%s\nPX_DOMAIN=px.%s\nOFFICE_DOMAIN=office.%s\nOO_JWT_SECRET=%s\nSOTOS_REGISTRATION=closed\nSOTOS_VAULT_ADMIN=%s\nSOTOS_QUOTA_MB=2048\nOO_VERSION=9.1.0\n' "$DOMINIO" "$BASE" "$BASE" "$S" "$BOVEDA_ADMIN" > .env
       aviso "Registros DNS A: $DOMINIO, px.$BASE y office.$BASE → $(ip_publica)"
     else
       IP="$(ip_publica)"; [[ -z "$IP" ]] && IP="$(ips | head -n1)"
-      printf 'COMPOSE_FILE=docker-compose.ip.yml\nSOTOS_IP=%s\nOO_JWT_SECRET=%s\nSOTOS_REGISTRATION=open\nSOTOS_VAULT_ADMIN=%s\nSOTOS_QUOTA_MB=2048\nOO_VERSION=latest\n' "$IP" "$S" "$BOVEDA_ADMIN" > .env
+      printf 'COMPOSE_FILE=docker-compose.ip.yml\nSOTOS_IP=%s\nOO_JWT_SECRET=%s\nSOTOS_REGISTRATION=closed\nSOTOS_VAULT_ADMIN=%s\nSOTOS_QUOTA_MB=2048\nOO_VERSION=9.1.0\n' "$IP" "$S" "$BOVEDA_ADMIN" > .env
     fi
     chmod 600 .env; ok "Configuración en .env (secreto generado)"
   fi

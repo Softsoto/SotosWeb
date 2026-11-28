@@ -4,9 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>sotomontessebas · dashboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg-void:#0a0e13;
@@ -631,7 +628,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script>
+<script src="/sdk/sotos-sdk.js"></script>
+<script src="../comun/almacen.js"></script>
+<script type="text/sotos-despues">
 /* ============ STATE ============ */
 const STORAGE_KEYS = {
   tasks: 'ssdash_tasks',

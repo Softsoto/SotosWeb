@@ -30,7 +30,7 @@ export const defaultQuota = () => Number(getSetting("defaultQuotaMb", ENV_QUOTA_
 const COOKIE = "sotos_sid";
 // Secure solo bajo HTTPS (directo o detrás de Caddy); por IP en la red local va sin Secure o el navegador la rechaza
 const isHttps = (req) => !!req.socket.encrypted || (process.env.TRUST_PROXY && req.headers["x-forwarded-proto"] === "https");
-const ENV_REGISTRATION = (process.env.SOTOS_REGISTRATION || "open").toLowerCase(); // open | closed
+const ENV_REGISTRATION = (process.env.SOTOS_REGISTRATION || "closed").toLowerCase(); // open | closed (cerrado por defecto: el administrador lo abre en Administración)
 export const registration = () => getSetting("registration", ENV_REGISTRATION);
 
 const scrypt = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => e ? rej(e) : res(k)));

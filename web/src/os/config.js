@@ -9,7 +9,14 @@ const injected = typeof window !== "undefined" && window.__SOTOS__ && window.__S
 export const PX_ORIGIN = (injected || import.meta.env.VITE_PX_ORIGIN
   || `${location.protocol}//${location.hostname}:8787`).replace(/\/$/, "");
 
-export const pxUrl = (url) => PX_ORIGIN + "/px/" + url;
+// el proxy solo abre páginas con un pase firmado que el escritorio pide con la sesión iniciada
+let pxPass = "";
+export const setPxTicket = (t) => { pxPass = t || ""; };
+export const hasPxTicket = () => !!pxPass;
+export const pxUrl = (url) => PX_ORIGIN + (pxPass ? "/px/__t/" + pxPass + "/" : "/px/") + url;
+export async function loadPxTicket() {
+  try { const r = await fetch("/api/px/ticket", { method: "POST", headers: { "x-sotos": "1" } }); if (!r.ok) return false; setPxTicket((await r.json()).ticket); return true; } catch { return false; }
+}
 
 // Demo público (sitio estático, sin servidor): solo modo invitado y sin proxy del navegador.
 // Se compila con VITE_DEMO=1 (npm run build:demo).

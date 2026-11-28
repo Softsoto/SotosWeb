@@ -63,6 +63,14 @@ Instala el `.zip` en **Administración → Apps → Instalar una app (.zip)**. L
 | `notify` | Mandar avisos a la campana de notificaciones. |
 | `user` | Ver el nombre y el idioma de quien usa la app. |
 | `net` | Conectarse a internet, **solo** a los sitios que la app declara en `hosts` (ej. `["api.open-meteo.com", "*.wikipedia.org"]`). Sotos hace la petición por la app: no hay problemas de CORS, solo se permite HTTPS y nunca llega a direcciones de la red privada. |
+| `microphone` | Usar el micrófono con `navigator.mediaDevices.getUserMedia` (el navegador además se lo pregunta a la persona). |
+| `camera` | Usar la cámara, igual que el micrófono. |
+
+**Aislamiento.** Cada app corre en un origen opaco (`sandbox` sin `allow-same-origin`) y con una CSP propia:
+- Solo puede cargar sus archivos y los de Sotos. Las librerías van dentro del `.zip`, sin CDN.
+- No tiene salida directa a internet (`connect-src 'self'`): la red va por `sotos.net.fetch`.
+- Las imágenes y los medios externos solo pueden venir de los sitios declarados en `hosts`.
+- No hay `localStorage` (usa `sotos.storage`) y los workers se crean desde un `blob:`.
 
 ## La API
 

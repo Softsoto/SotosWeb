@@ -106,7 +106,7 @@ PORT=$Puerto
 PX_PORT=$($Puerto + 1)
 SOTOS_DATA=$Datos
 SOTOS_SHOW_LAN=1
-SOTOS_REGISTRATION=open
+SOTOS_REGISTRATION=closed
 SOTOS_VAULT_ADMIN=$BovedaAdmin
 SOTOS_QUOTA_MB=10240
 "@ | Set-Content -Encoding ascii $EnvFile
@@ -162,10 +162,10 @@ SOTOS_DOMAIN=$dominio
 PX_DOMAIN=px.$base
 OFFICE_DOMAIN=office.$base
 OO_JWT_SECRET=$secreto
-SOTOS_REGISTRATION=open
+SOTOS_REGISTRATION=closed
 SOTOS_VAULT_ADMIN=$BovedaAdmin
 SOTOS_QUOTA_MB=2048
-OO_VERSION=latest
+OO_VERSION=9.1.0
 "@ | Set-Content -Encoding ascii $envPath
       Aviso "Crea registros DNS A para $dominio, px.$base y office.$base apuntando a la IP pública de este equipo."
     } else {
@@ -174,10 +174,10 @@ OO_VERSION=latest
 COMPOSE_FILE=docker-compose.ip.yml
 SOTOS_IP=$ip
 OO_JWT_SECRET=$secreto
-SOTOS_REGISTRATION=open
+SOTOS_REGISTRATION=closed
 SOTOS_VAULT_ADMIN=$BovedaAdmin
 SOTOS_QUOTA_MB=2048
-OO_VERSION=latest
+OO_VERSION=9.1.0
 "@ | Set-Content -Encoding ascii $envPath
     }
     Ok "Configuración en .env (secreto de ONLYOFFICE generado)"

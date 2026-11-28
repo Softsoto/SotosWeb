@@ -64,12 +64,13 @@
       <button class="ap-btn" id="tap" title="Toca al ritmo para fijar el tempo (T)">Marcar tempo</button></div>
   </div>
 </div>
+<script src="/sdk/sotos-sdk.js"></script>
+<script src="../comun/almacen.js"></script>
 <script src="../comun/apps.js"></script>
-<script>
+<script type="text/sotos-despues">
 "use strict";
 const $ = (s) => document.querySelector(s);
-// página de confianza (no usa el SDK): toma el tema y el acento del escritorio de Sotos
-try { const de = parent.document.documentElement; const sync = () => { document.documentElement.dataset.sotosTheme = de.getAttribute("data-theme") === "dark" ? "dark" : "light"; document.documentElement.style.setProperty("--sotos-accent", getComputedStyle(de).getPropertyValue("--accent").trim() || "#c4532f"); }; sync(); new MutationObserver(sync).observe(de, { attributes: true }); } catch {}
+// corre aislada con el SDK: el tema y el acento los pone sotos-sdk.js; los datos van en tu cuenta
 const K = "sotos-afinador";
 let prefs = (() => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } })();
 prefs = { inst: "guitarra", a4: 440, bpm: 90, meter: 4, ...prefs };

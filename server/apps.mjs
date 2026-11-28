@@ -26,6 +26,7 @@ import { fail, json, readJson, rateLimit } from "./http.mjs";
 import { addNotification } from "./social.mjs";
 import { requireUser } from "./auth.mjs";
 import { notify } from "./fs.mjs";
+import { fetchSeguro } from "./red.mjs";
 
 export const APPS_DIR = path.join(DATA_DIR, "apps");
 const SDK_FILE = fileURLToPath(new URL("../sdk/sotos-sdk.js", import.meta.url));
@@ -44,21 +45,18 @@ const appById = (id) => listApps().find(a => a.id === id) || (() => { const c = 
    APIs públicas sin pelear con CORS y sin poder tocar nada de la red interna. */
 const NET_MAX = 6 * 1024 * 1024, netCache = new Map();
 const hostAllowed = (host, list) => list.some(h => h.startsWith("*.") ? host === h.slice(2) || host.endsWith(h.slice(1)) : host === h);
-const privateIp = (ip) => /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|23\d\.|24\d\.|25[0-5]\.)/.test(ip) || /^(::1?$|f[cd][0-9a-f]{2}:|fe80:|::ffff:(10|127|192\.168|169\.254)\.)/i.test(ip);
 async function netFetch(app, b) {
   let url; try { url = new URL(String(b.url || "")); } catch { fail(400, "Dirección no válida"); }
   if (url.protocol !== "https:") fail(400, "Solo se permiten direcciones https://");
   if (url.username || url.password || (url.port && url.port !== "443")) fail(400, "Dirección no permitida");
   if (!hostAllowed(url.hostname.toLowerCase(), app.hosts || [])) fail(403, `La app no declaró «${url.hostname}» en sus sitios permitidos`);
-  const addrs = await dns.lookup(url.hostname, { all: true }).catch(() => fail(502, "No se encontró el sitio"));
-  if (!addrs.length || addrs.some(a => privateIp(a.address))) fail(403, "Ese sitio apunta a una dirección privada");
   const method = ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(String(b.method || "GET").toUpperCase()) ? String(b.method || "GET").toUpperCase() : "GET";
   const headers = {}; for (const [k, v] of Object.entries(b.headers || {})) if (/^[a-z0-9-]{1,40}$/i.test(k) && !/^(host|cookie|connection|content-length|transfer-encoding)$/i.test(k)) headers[k] = String(v).slice(0, 2000);
   headers["user-agent"] = headers["user-agent"] || "Sotos-App/1 (+https://github.com/Softsoto/SotosWeb)";
   const key = method === "GET" ? url.href + JSON.stringify(headers) : null, hit = key && netCache.get(key);
   if (hit && !b.fresh && Date.now() - hit.at < 60_000) return hit.data; // la misma consulta en el último minuto (fresh: true la salta, para datos en vivo)
-  let r; try { r = await fetch(url, { method, headers, body: method === "GET" ? undefined : typeof b.body === "string" ? b.body.slice(0, 1_000_000) : b.body ? JSON.stringify(b.body) : undefined, redirect: "manual", signal: AbortSignal.timeout(15_000) }); }
-  catch (e) { fail(502, "No se pudo conectar: " + (e.cause?.code || e.message)); }
+  let r; try { r = await fetchSeguro(url, { protocols: ["https:"], method, headers, body: method === "GET" ? undefined : typeof b.body === "string" ? b.body.slice(0, 1_000_000) : b.body ? JSON.stringify(b.body) : undefined, signal: AbortSignal.timeout(15_000), timeout: 15_000 }); } // IP fijada: sin DNS rebinding
+  catch (e) { if (e.code === "blocked") fail(403, "Ese sitio apunta a una dirección interna"); fail(502, "No se pudo conectar: " + (e.cause?.code || e.message)); }
   if (r.status >= 300 && r.status < 400) { const loc = r.headers.get("location"); fail(502, "El sitio redirige a otra dirección" + (loc ? ` (${new URL(loc, url).hostname})` : "")); }
   const chunks = []; let n = 0; for await (const c of r.body || []) { n += c.length; if (n > NET_MAX) fail(413, "La respuesta pesa más de 6 MB"); chunks.push(c); }
   const buf = Buffer.concat(chunks), type = r.headers.get("content-type") || "application/octet-stream", textual = /json|text|xml|javascript|csv/i.test(type);
@@ -158,6 +156,17 @@ export async function handleApps(req, res, parts) {
 const MIME = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", ico: "image/x-icon", woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", wasm: "application/wasm", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", mp4: "video/mp4", webm: "video/webm", txt: "text/plain; charset=utf-8", map: "application/json" };
 // origen opaco aunque alguien abra la app directamente en una pestaña
 const SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock";
+/* CSP de cada app: origen opaco y sin salida propia a internet. Solo puede cargar sus archivos y los de Sotos;
+   la red va por sotos.net.fetch (permiso «net», sitios declarados). Las imágenes y medios externos, solo de esos
+   mismos sitios declarados. Las librerías van dentro de la app (nada de CDN). */
+export function appCsp(hosts = []) {
+  const h = (hosts || []).filter(x => /^(\*\.)?[a-z0-9.-]+$/i.test(x)).map(x => "https://" + x).join(" ");
+  return `${SANDBOX}; default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${h}; media-src 'self' data: blob: ${h}; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`.replace(/ +;/g, ";");
+}
+const casaHosts = (id) => APPS_CASA.find(a => a.id === id)?.hosts || [];
+/** CSP para /apps/<id>/… (apps de la casa servidas por el escritorio) */
+export const casaCsp = (id) => appCsp(casaHosts(id));
+const manifestHosts = (root) => { try { return validateManifest(JSON.parse(fs.readFileSync(path.join(root, "sotos-app.json"), "utf8"))).hosts || []; } catch { return []; } };
 export function serveExtApp(req, res) {
   const u = new URL(req.url, "http://x"); const parts = u.pathname.replace(/^\/ext-apps\//, "").split("/").map(s => { try { return decodeURIComponent(s); } catch { return s; } });
   const [id, ...rest] = parts; if (!ID.test(id || "")) { res.writeHead(404); return res.end(); }
@@ -165,7 +174,7 @@ export function serveExtApp(req, res) {
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end(); }
   const ext = path.extname(file).slice(1).toLowerCase();
   res.writeHead(200, { "content-type": MIME[ext] || "application/octet-stream", "content-length": fs.statSync(file).size, "access-control-allow-origin": "*", "cache-control": "no-cache",
-    "x-content-type-options": "nosniff", "content-security-policy": `${SANDBOX}; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src * data: blob:`, "referrer-policy": "no-referrer" });
+    "x-content-type-options": "nosniff", "content-security-policy": appCsp(manifestHosts(root)), "referrer-policy": "no-referrer" });
   fs.createReadStream(file).pipe(res);
 }
 export function serveSdk(req, res) {

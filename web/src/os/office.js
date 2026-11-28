@@ -255,7 +255,9 @@ export function printHtml(html, title) {
 const ALLOWED = new Set(["P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "DEL", "SUB", "SUP", "SPAN", "FONT", "DIV",
   "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "LI", "BLOCKQUOTE", "HR", "TABLE", "THEAD", "TBODY", "TR", "TD", "TH", "A", "IMG", "PRE", "CODE"]);
 const ATTRS = new Set(["style", "href", "src", "alt", "width", "height", "colspan", "rowspan", "align", "color", "face", "size"]);
-export function sanitizeHtml(html) {
+// strict (enlaces compartidos públicos): solo imágenes incrustadas (data:) y estilos de texto seguros, sin píxeles de rastreo
+const SAFE_CSS = /^(color|background-color|font-weight|font-style|font-size|font-family|text-align|text-decoration|text-indent|line-height|margin-left|padding-left|vertical-align|list-style-type|border|border-collapse|width)$/;
+export function sanitizeHtml(html, { strict = false } = {}) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const clean = (el) => {
     [...el.children].forEach(ch => {
@@ -264,7 +266,9 @@ export function sanitizeHtml(html) {
         const n = a.name.toLowerCase(), v = a.value.trim();
         if (!ATTRS.has(n)) ch.removeAttribute(a.name);
         else if ((n === "href" || n === "src") && !/^(https?:|data:image\/(png|jpe?g|gif|webp|bmp);|#|mailto:)/i.test(v)) ch.removeAttribute(a.name);
-        else if (n === "style" && /expression|url\s*\(|javascript:/i.test(v)) ch.removeAttribute(a.name);
+        else if (strict && n === "src" && !/^data:image\//i.test(v)) ch.removeAttribute(a.name);
+        else if (n === "style" && /expression|url\s*\(|javascript:|@import|image-set|var\s*\(/i.test(v)) ch.removeAttribute(a.name);
+        else if (strict && n === "style") { const keep = v.split(";").map(d => d.trim()).filter(d => { const [p, ...rest] = d.split(":"); return p && rest.length && SAFE_CSS.test(p.trim().toLowerCase()); }).join("; "); keep ? ch.setAttribute("style", keep) : ch.removeAttribute("style"); }
       });
       if (ch.tagName === "A") { ch.setAttribute("target", "_blank"); ch.setAttribute("rel", "noopener noreferrer"); }
       clean(ch);

@@ -73,6 +73,8 @@
       }
     },
     /** aviso en la campana de Sotos: { title, body? } (permiso «notify») */
+    /** uso interno de las apps de la casa: trae una sola vez lo que guardaban en el escritorio antes de aislarse */
+    legacyLocal: function () { return call("legacy.local", {}); },
     notify: function (o) { return call("notify", typeof o === "string" ? { title: o } : o); },
     /** datos de tu app en la cuenta de la persona, hasta 8 MB (permiso «storage») */
     storage: {

@@ -13,6 +13,7 @@ import { db, now, secret, getSetting, setSetting } from "./db.mjs";
 import { fail, json, readJson, rateLimit } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
 import { userNode, blobPath } from "./fs.mjs";
+import { buscarSeguro, lookupFijo } from "./red.mjs";
 
 db.exec(`CREATE TABLE IF NOT EXISTS mail_accounts (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, email TEXT NOT NULL, name TEXT,
@@ -49,9 +50,22 @@ const enc = (s) => { const iv = crypto.randomBytes(12), c = crypto.createCipheri
 const dec = (s) => { const [iv, tag, out] = s.split(".").map(x => Buffer.from(x, "base64")); const d = crypto.createDecipheriv("aes-256-gcm", key(), iv); d.setAuthTag(tag); return Buffer.concat([d.update(out), d.final()]).toString("utf8"); };
 
 /* ---------------- conexión de líneas sobre TLS / TCP ---------------- */
-function connect(host, port, { secure = true, timeout = 20000 } = {}) {
+/* Las cuentas de cada persona solo pueden ir a servidores públicos y a puertos de correo, con la IP fijada
+   (nada de usar Sotos para escanear la red interna). El SMTP del servidor lo configura el administrador y puede
+   ser interno; SOTOS_MAIL_ALLOW_LAN=1 permite servidores de correo de la red local (p. ej. uno en el NAS). */
+const MAIL_PORTS = new Set([25, 110, 143, 465, 587, 993, 995, 2525]);
+const lanOk = () => process.env.SOTOS_MAIL_ALLOW_LAN === "1" || process.env.SOTOS_MAIL_INSECURE === "1";
+async function connect(host, port, { secure = true, timeout = 20000, internal = false } = {}) {
+  host = String(host || "").trim(); port = Number(port);
+  if (!host || !(port > 0 && port < 65536)) throw Object.assign(new Error("Servidor de correo no válido"), { status: 400 });
+  let lookup;
+  if (!internal && !lanOk()) {
+    if (!MAIL_PORTS.has(port)) throw Object.assign(new Error(`El puerto ${port} no es de correo (usa 993, 143, 465, 587 o 25)`), { status: 400 });
+    const addrs = await buscarSeguro(host).catch(e => { throw Object.assign(new Error(e.code === "dns" ? `No se encontró el servidor ${host}` : `Por seguridad no se permiten servidores de correo internos (${host})`), { status: 400 }); });
+    lookup = lookupFijo(addrs);
+  }
   return new Promise((res, rej) => {
-    const opts = { host, port, servername: net.isIP(host) ? undefined : host, rejectUnauthorized: process.env.SOTOS_MAIL_INSECURE !== "1" };
+    const opts = { host, port, lookup, servername: net.isIP(host) ? undefined : host, rejectUnauthorized: process.env.SOTOS_MAIL_INSECURE !== "1" };
     const sock = secure ? tls.connect(opts) : net.connect(opts);
     const t = setTimeout(() => { sock.destroy(); rej(new Error(`Sin respuesta de ${host}:${port}`)); }, timeout);
     sock.once(secure ? "secureConnect" : "connect", () => { clearTimeout(t); res(sock); });
@@ -174,7 +188,7 @@ const fixSmtp = (acc) => { const f = SMTP_FIX[String(acc.smtp_host || "").toLowe
 async function smtpSend(acc0, { from, to, raw }) {
   const acc = fixSmtp(acc0);
   const implicit = acc.smtp_tls ? acc.smtp_tls === "ssl" : acc.smtp_port === 465;
-  let sock = await connect(acc.smtp_host, acc.smtp_port, { secure: implicit });
+  let sock = await connect(acc.smtp_host, acc.smtp_port, { secure: implicit, internal: !!acc.system });
   let buf = "";
   const read = () => new Promise((res, rej) => {
     const timer = setTimeout(() => { sock.off("data", onData); rej(new Error("El servidor de envío no responde (¿la seguridad SSL/STARTTLS y el puerto coinciden?)")); }, 30000);
@@ -227,7 +241,7 @@ export function saveSysMail(c) {
 export async function sendSystemMail({ to, subject, text, html }) {
   const c = sysMailConfig(); if (!c) throw new Error("El servidor no tiene configurado el correo de envío");
   const raw = buildMessage({ from: c.from, name: c.name, to: [to], cc: [], subject, text, html, attachments: [] });
-  await smtpSend({ smtp_host: c.host, smtp_port: c.port, smtp_tls: c.tls, username: c.username, pass: dec(c.pass_enc) }, { from: c.from, to: [to], raw });
+  await smtpSend({ smtp_host: c.host, smtp_port: c.port, smtp_tls: c.tls, username: c.username, pass: dec(c.pass_enc), system: true }, { from: c.from, to: [to], raw });
 }
 
 /* ---------------- API ---------------- */

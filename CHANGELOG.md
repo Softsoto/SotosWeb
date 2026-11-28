@@ -3,6 +3,51 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## 3.7.0 — 28 de noviembre de 2026
+
+Versión de seguridad: corrige los hallazgos críticos y varios altos y medios de la auditoría de noviembre.
+
+### Crítico
+- **Red saliente segura en un solo lugar** (`server/red.mjs`): un único filtro de IP para las descargas, el permiso «net» de las apps, el proxy del Navegador y el correo.
+  - Bloquea loopback, redes privadas, enlace local, CGNAT, multicast, rangos de documentación y 198.18/15.
+  - También bloquea las formas IPv6 que esconden una IPv4: `::ffff:7f00:1`, que es en lo que Node convierte `http://[::ffff:127.0.0.1]`, además de NAT64, 6to4 y Teredo.
+- **Sin DNS rebinding**: la conexión va a la misma IP que se revisó, sin volver a preguntar al DNS. TLS sigue comprobando el certificado del nombre. Las redirecciones se vuelven a revisar una por una.
+- **Las siete apps que corrían sin aislar ahora corren aisladas**: Afinador, Extractor de audio, Diagnóstico, Metadatos PDF, Páramo Pinball, Informes técnicos y Panel personal.
+  - Usan sandbox con origen opaco y sin la sesión de la persona.
+  - Lo que guardaban en el navegador pasa a la cuenta, y se trae solo la primera vez que se abren.
+  - pdf.js y jsPDF van dentro de Sotos (sin CDN).
+  - El Extractor de audio se rehízo sin ffmpeg.wasm (núcleo GPL de 30 MB): decodifica con el propio navegador y guarda en Sotos.
+- **Navegador virtual (Neko) solo para el administrador**: es un único Firefox compartido que llega a la red del servidor.
+
+### Alto
+- **CSP propia de cada app**, tanto de la casa (`/apps/`) como de terceros (`/ext-apps/`).
+  - Sin salida directa a internet, salvo por `sotos.net.fetch`.
+  - Imágenes externas solo de los sitios que la app declara.
+  - Sin scripts ni hojas de estilo de otros sitios.
+- **Proxy del Navegador solo con sesión**: el escritorio pide un pase firmado que dura 12 horas, y sin él el proxy no abre nada. Así nadie puede usar tu dominio como proxy abierto. Tiene además un límite de peticiones por persona.
+- **Registro cerrado por defecto** en las instalaciones nuevas. El administrador lo abre en Administración.
+
+### Medio
+- **Correo**:
+  - Las cuentas de cada persona solo se conectan a servidores públicos y a puertos de correo, con la IP fijada. `SOTOS_MAIL_ALLOW_LAN=1` permite un servidor de correo de la red local.
+  - El visor de mensajes tiene su propia CSP: sin imágenes remotas hasta que pulses «Mostrar imágenes», y así tampoco entran por `srcset` ni por CSS.
+- **Instalador**: siempre pide el código. Solo se rellena solo cuando la visita llega directamente desde el propio equipo, sin cabeceras de proxy. El código también queda en `datos/codigo-instalacion.txt`.
+- **WebDAV**: los `.svg` y `.html` se abren aislados, como en los enlaces compartidos.
+- **Archivos recientes de las apps** (`files.recent`): separados por cuenta y con vencimiento a los 90 días.
+
+### Endurecimiento
+- **Enlaces compartidos**: la vista previa de los `.docx` solo deja imágenes incrustadas y estilos de texto seguros, sin píxeles de rastreo.
+- **Copias fuera del servidor**: solo por HTTPS. `SOTOS_S3_ALLOW_HTTP=1` permite HTTP para un laboratorio.
+- **ONLYOFFICE**: la versión queda fija en 9.1.0, en lugar de `latest`.
+
+### SDK
+- Permisos nuevos `microphone` y `camera`.
+- Las apps corren con CSP estricta. Si una app de terceros cargaba librerías de un CDN, ahora deben ir dentro del `.zip`.
+
+### Para saber
+- Si tu instalación dependía del registro abierto sin haberlo configurado, ahora queda cerrado. Ábrelo en Administración → Ajustes.
+- El Extractor de audio ya no lee AVI. Para ese formato, conviértelo primero a MP4 o MKV.
+
 ## 3.6.9 — 27 de noviembre de 2026
 
 ### Nuevo: apps para el trabajo y para la casa

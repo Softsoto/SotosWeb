@@ -41,7 +41,8 @@ export function saveOffsite(b) {
   }
   if (b.kind === "s3") {
     const s = b.s3 || {}; const endpoint = String(s.endpoint || "").trim().replace(/\/+$/, ""), bucket = String(s.bucket || "").trim();
-    if (!/^https?:\/\/[^\s/]+$/i.test(endpoint)) throw Object.assign(new Error("Dirección del servicio no válida (ej.: https://s3.us-west-004.backblazeb2.com)"), { status: 400 });
+    if (/^http:\/\//i.test(endpoint) && process.env.SOTOS_S3_ALLOW_HTTP !== "1") throw Object.assign(new Error("Las copias fuera del servidor solo viajan por https:// (las copias llevan tus archivos)"), { status: 400 });
+  if (!/^https?:\/\/[^\s/]+$/i.test(endpoint)) throw Object.assign(new Error("Dirección del servicio no válida (ej.: https://s3.us-west-004.backblazeb2.com)"), { status: 400 });
     if (!/^[a-z0-9][a-z0-9.-]{1,62}$/.test(bucket)) throw Object.assign(new Error("Nombre de bucket no válido"), { status: 400 });
     const secret_enc = s.secret ? enc(s.secret) : old?.s3?.secret_enc; if (!s.accessKey || !secret_enc) throw Object.assign(new Error("Faltan la clave de acceso y la clave secreta"), { status: 400 });
     setSetting("offsite", { kind: "s3", keep, s3: { endpoint, region: String(s.region || "auto").trim() || "auto", bucket, prefix: String(s.prefix || "sotos").replace(/^\/+|\/+$/g, ""), accessKey: String(s.accessKey).trim(), secret_enc } }); return;

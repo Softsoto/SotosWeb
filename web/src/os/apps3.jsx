@@ -7,7 +7,7 @@ import { NativeWhatsApp, useNativeWa } from "./whatsapp.jsx";
 import { useVfs } from "./vfs.js";
 import { APPS, APP_BY_ID, WEB_SERVICES, MAIL, CHATS } from "./data.jsx";
 import { Ic, SideItem, Toolbar, EmptyState, copyText } from "./ui.jsx";
-import { PX_ORIGIN, pxUrl, DEMO, SHOWCASE_URL } from "./config.js";
+import { PX_ORIGIN, pxUrl, DEMO, SHOWCASE_URL, loadPxTicket, hasPxTicket } from "./config.js";
 import { toast } from "./ui.jsx";
 import { showMenu, saveImageFromUrl } from "./context-menu.jsx";
 const { useState: useS3, useRef: useR3, useEffect: useE3 } = React;
@@ -274,6 +274,9 @@ function BrowserApp({ shortcuts = [], url, scName }) {
   const [active, setActive] = useS3(() => { if (url) return 0; try { return JSON.parse(localStorage.getItem("sotos_browser"))?.active || 0; } catch { return 0; } });
   const [proxyMode, setProxyMode] = useS3(() => { if (DEMO) return false; try { const v = localStorage.getItem("sotos_proxy"); return v === null ? true : v === "1"; } catch { return true; } });
   const [failed, setFailed] = useS3({});
+  // pase del proxy (solo con sesión): se pide al abrir y se renueva cada 6 horas
+  const [pxOk, setPxOk] = useS3(hasPxTicket());
+  useE3(() => { if (DEMO) return; let alive = true; const get = () => loadPxTicket().then(ok => alive && setPxOk(ok)); get(); const iv = setInterval(get, 6 * 3600_000); return () => { alive = false; clearInterval(iv); }; }, []);
   const neko = useNeko();
   const t = tabs[active] || tabs[0];
 
@@ -293,7 +296,7 @@ function BrowserApp({ shortcuts = [], url, scName }) {
   // servicio con reproductor incrustable oficial (YouTube, Spotify, Maps) solo en su portada
   const officialEmbed = (a) => { const s = svcOf(a); return s && s.embed && a.replace(/\/$/, "") === s.url ? s.embed : null; };
   const isProxied = (a) => proxyMode && !officialEmbed(a);
-  const frameSrc = (a) => officialEmbed(a) || (proxyMode ? pxUrl(a) : a);
+  const frameSrc = (a) => officialEmbed(a) || (proxyMode ? (pxOk ? pxUrl(a) : "about:blank") : a);
   // navegación dentro de la página proxificada: actualiza barra, título e historial sin recargar
   const onNav = React.useCallback((url, title) => {
     setTabs(ts => ts.map((x, i) => {
@@ -430,7 +433,7 @@ function BrowserApp({ shortcuts = [], url, scName }) {
       ) : (
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
           {!usingProxy && failed[t.addr] && <div className="proxy-bar"><Ic name="shield" size={14} /> Si la página sale en blanco, no permite mostrarse dentro de otra web. {DEMO ? <>Con Sotos instalado, el proxy la abre aquí;</> : <><a onClick={() => setProxyMode(true)}>Activa el Modo Proxy</a> o</>} <a onClick={() => window.open(realUrl, "_blank", "noopener")}>ábrelo en pestaña nueva</a>{neko && <> o <a onClick={() => toVirtual()}>usa el navegador virtual</a></>}.</div>}
-          <SafeFrame key={t.id + ":" + nonce + ":" + frameSrc(t.addr)} src={frameSrc(t.addr)} proxied={usingProxy}
+          <SafeFrame key={t.id + ":" + nonce + ":" + t.addr + ":" + (proxyMode ? (pxOk ? "p" : "w") : "d")} src={frameSrc(t.addr)} proxied={usingProxy}
             onNav={onNav} onLoading={setLoading} onCtx={onPageCtx}
             onBlocked={() => setFailed(f => f[t.addr] ? f : { ...f, [t.addr]: true })} />
         </div>

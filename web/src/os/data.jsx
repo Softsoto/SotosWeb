@@ -32,12 +32,6 @@ const APPS = [
   { id: "whiteboard", name: "Pizarra", icon: "draw",              color: "#5a5689", comp: "WhiteboardApp", size: { w: 1240, h: 800 } },
   { id: "code",     name: "Código",    icon: "code",              color: "#1f7a78", comp: "CodeApp",      size: { w: 1100, h: 720 } },
   // apps de la Tienda (proyectos HTML propios en web/public/apps; se ven al instalarlas)
-  { id: "pdfmeta",     name: "Metadatos PDF",     icon: "plagiarism",      color: "#b8402f", comp: "WebApp", url: "apps/pdfmeta/index.html",     size: { w: 1100, h: 760 }, store: true, cat: "Herramientas",  desc: "Extrae metadatos, XMP, estructura y permisos de cualquier PDF. Todo en tu navegador." },
-  { id: "audioext",    name: "Extractor de audio", icon: "graphic_eq",     color: "#7a3e6b", comp: "WebApp", url: "apps/audioext/index.html",    size: { w: 1000, h: 720 }, store: true, cat: "Multimedia",    desc: "Saca el audio de videos pesados (MP4, MKV, AVI, MOV) sin subirlos a ningún sitio." },
-  { id: "informes",    name: "Informes técnicos", icon: "summarize",       color: "#2f5d8a", comp: "WebApp", url: "apps/informes/index.html",    size: { w: 1100, h: 780 }, store: true, cat: "Productividad", desc: "Genera informes de soporte y mantenimiento en PDF con tablas y firmas." },
-  { id: "diagnostico", name: "Diagnóstico",       icon: "build",           color: "#1f7a78", comp: "WebApp", url: "apps/diagnostico/index.html", size: { w: 1100, h: 780 }, store: true, cat: "Herramientas",  desc: "Banco de pruebas del equipo: teclado, pantalla, sonido, cámara y ficha técnica." },
-  { id: "panel",       name: "Panel personal",    icon: "space_dashboard", color: "#c9902a", comp: "WebApp", url: "apps/panel/index.html",       size: { w: 1100, h: 760 }, store: true, cat: "Productividad", desc: "Tareas, gastos del mes, notas y temporizador de enfoque en un solo tablero." },
-  { id: "pinball",     name: "Páramo Pinball",    icon: "sports_esports",  color: "#4f7a3a", comp: "WebApp", url: "apps/pinball/index.html",     size: { w: 820, h: 940 },  store: true, cat: "Juegos",        desc: "Pinball con tres mesas originales, física propia y récords." },
   { id: "descargas", name: "Descargas", icon: "cloud_download", color: "#2f5d8a", comp: "DownloadsApp", size: { w: 720, h: 520 } },
   { id: "nas",     name: "Carpetas del NAS", icon: "dns",     color: "#3b4046", comp: "NasApp",       size: { w: 1000, h: 640 }, needsNas: true }, // solo si el servidor tiene carpetas montadas
   { id: "donar",   name: "Contribuir",   icon: "volunteer_activism", color: "#c4532f", comp: "ContributeApp", size: { w: 760, h: 620 } },
@@ -50,7 +44,7 @@ const APPS = [
   { id: "games",   name: "Juegos",    icon: "sports_esports",    color: "#8a5a3b", comp: "GamesApp",     size: { w: 980, h: 700 } },
 ];
 // apps de la casa con el SDK: en la Tienda, aisladas como cualquier app (ver apps-casa.js)
-APPS.splice(APPS.findIndex(a => a.id === "pinball") + 1, 0, ...APPS_CASA.map(a => ({ ...a, comp: "WebApp", ext: a.sdk !== false, builtin: true, url: `apps/${a.id}/index.html`, store: true, author: "Sotos", version: "1.0.0", permissions: a.permissions || [], opens: a.opens || [] })));
+APPS.push(...APPS_CASA.map(a => ({ ...a, comp: "WebApp", ext: a.sdk !== false, builtin: true, url: `apps/${a.id}/index.html`, store: true, author: "Sotos", version: "1.0.0", permissions: a.permissions || [], opens: a.opens || [] })));
 const APP_BY_ID = Object.fromEntries(APPS.map(a => [a.id, a]));
 /** apps del SDK instaladas en el servidor: se agregan (o actualizan) en el catálogo del escritorio */
 export function registerExtApps(list) {

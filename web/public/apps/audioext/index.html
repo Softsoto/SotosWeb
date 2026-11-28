@@ -3,13 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Extractor de Audio Pro</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<title>Extractor de audio</title>
+<!-- Sotos — Extractor de audio: decodifica con el propio navegador y escribe WAV, sin ffmpeg · © 2026 Sebastian Sotomontes -->
 
-<!-- Importar FFmpeg.wasm v0.12 -->
-<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.7/dist/umd/ffmpeg.js"></script>
-<script src="https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 
 <style>
   :root{
@@ -129,13 +125,13 @@
 <div class="rack">
   <div class="eyebrow" id="eyebrow">Entrada / Salida</div>
   <h1>Extractor de <span>Audio</span></h1>
-  <p class="sub">Extrae audio de videos pesados sin colapsar la memoria. Bypassa las restricciones CORS de tu servidor dinámicamente.</p>
+  <p class="sub">Saca el audio de tus videos con el propio navegador: el archivo no sale de tu equipo.</p>
 
   <div class="panel">
     <div class="dropzone" id="dropzone">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f2a93b" stroke-width="1.6"><path d="M9 18V5l12-2v13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
       <div class="main-text">Arrastra un video aquí, o haz clic para elegir un archivo</div>
-      <div class="sub-text">Soporta MP4, MKV, AVI, MOV (sin límites de tamaño)</div>
+      <div class="sub-text">MP4, MOV, M4A, WebM, MKV, MP3, OGG, FLAC y WAV · hasta unos 2 GB</div>
       <input type="file" id="fileInput" accept="video/*,audio/*">
     </div>
 
@@ -149,7 +145,7 @@
 
     <div class="status" id="status">
       <div class="vu"><span></span><span></span><span></span><span></span><span></span></div>
-      <span id="status-text">Cargando dependencias...</span>
+      <span id="status-text">Leyendo…</span>
     </div>
 
     <div class="error" id="error"></div>
@@ -159,16 +155,16 @@
       <audio id="player" controls></audio>
       <div class="actions">
         <button class="btn-primary" id="downloadBtn">Descargar WAV</button>
+        <button class="btn-ghost" id="saveBtn" hidden>Guardar en Sotos</button>
         <button class="btn-ghost" id="resetBtn">Extraer otro archivo</button>
       </div>
     </div>
   </div>
 </div>
 
+<script src="/sdk/sotos-sdk.js"></script>
 <script>
-const { FFmpeg } = window.FFmpegWASM;
-const { fetchFile } = window.FFmpegUtil;
-
+"use strict";
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
 const readout = document.getElementById('readout');
@@ -179,12 +175,13 @@ const resultEl = document.getElementById('result');
 const eyebrow = document.getElementById('eyebrow');
 const player = document.getElementById('player');
 const downloadBtn = document.getElementById('downloadBtn');
+const saveBtn = document.getElementById('saveBtn');
 const resetBtn = document.getElementById('resetBtn');
 const waveCanvas = document.getElementById('wave');
+const enSotos = !!(window.sotos && window.parent !== window);
 
-let wavBlobUrl = null;
+let wavBlob = null, wavBlobUrl = null;
 let wavFilename = 'audio.wav';
-let ffmpegInstance = null;
 
 dropzone.addEventListener('click', () => fileInput.click());
 dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
@@ -206,8 +203,8 @@ function resetUI(){
   eyebrow.textContent = 'Entrada / Salida';
   fileInput.value = '';
   if (wavBlobUrl) { URL.revokeObjectURL(wavBlobUrl); wavBlobUrl = null; }
+  wavBlob = null;
 }
-
 resetBtn.addEventListener('click', resetUI);
 
 function formatBytes(bytes){
@@ -215,98 +212,72 @@ function formatBytes(bytes){
   if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
   return (bytes/(1024*1024)).toFixed(1) + ' MB';
 }
-
 function formatDuration(sec){
-  const m = Math.floor(sec/60);
-  const s = Math.floor(sec%60).toString().padStart(2,'0');
-  return `${m}:${s}`;
+  const h = Math.floor(sec/3600), m = Math.floor(sec/60) % 60, s = Math.floor(sec%60).toString().padStart(2,'0');
+  return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`;
 }
+const pausa = () => new Promise(r => setTimeout(r, 0));
 
-// Función mágica para saltarse el CORS transformando URLs en Blobs locales
-const toBlobURL = async (url, mimeType) => {
-  const resp = await fetch(url);
-  const buffer = await resp.arrayBuffer();
-  const blob = new Blob([buffer], { type: mimeType });
-  return URL.createObjectURL(blob);
-};
+/* WAV PCM de 16 bits; se arma por bloques de ~1 s para no pedir un solo búfer gigante */
+async function aWav(buf, onProgress){
+  const ch = Math.min(2, buf.numberOfChannels), rate = buf.sampleRate, n = buf.length, bytes = n * ch * 2;
+  const head = new DataView(new ArrayBuffer(44)), w = (o, s) => [...s].forEach((c, i) => head.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); head.setUint32(4, 36 + bytes, true); w(8, 'WAVE'); w(12, 'fmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, ch, true);
+  head.setUint32(24, rate, true); head.setUint32(28, rate * ch * 2, true); head.setUint16(32, ch * 2, true); head.setUint16(34, 16, true); w(36, 'data'); head.setUint32(40, bytes, true);
+  const parts = [head.buffer], datos = [...Array(ch)].map((_, c) => buf.getChannelData(c)), BLOQUE = rate;
+  for (let i = 0; i < n; i += BLOQUE) {
+    const m = Math.min(BLOQUE, n - i), out = new Int16Array(m * ch);
+    for (let k = 0; k < m; k++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, datos[c][i + k])); out[k * ch + c] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+    parts.push(out.buffer);
+    if ((i / BLOQUE) % 30 === 0) { onProgress(i / n); await pausa(); }
+  }
+  return new Blob(parts, { type: 'audio/wav' });
+}
 
 async function handleFile(file){
   resetUI();
   eyebrow.classList.add('live');
   eyebrow.textContent = 'Procesando archivo';
-
   document.getElementById('r-name').textContent = file.name;
   document.getElementById('r-size').textContent = formatBytes(file.size);
   readout.classList.add('show');
   statusEl.classList.add('show');
-
   try {
-    if (!ffmpegInstance) {
-      statusText.textContent = 'Bypasseando políticas de CORS del servidor...';
-      ffmpegInstance = new FFmpeg();
-      
-      ffmpegInstance.on('progress', ({ progress }) => {
-        statusText.textContent = `Extrayendo audio... ${Math.round(progress * 100)}%`;
-      });
-
-      // Descargamos los archivos como blobs locales en lugar de llamarlos directamente
-      const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
-      const workerURL = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.7/dist/umd/814.ffmpeg.js';
-
-      const coreBlobURL = await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript');
-      const wasmBlobURL = await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm');
-      const workerBlobURL = await toBlobURL(workerURL, 'text/javascript');
-
-      await ffmpegInstance.load({
-        coreURL: coreBlobURL,
-        wasmURL: wasmBlobURL,
-        workerURL: workerBlobURL
-      });
-    }
-
-    statusText.textContent = 'Preparando el archivo en memoria virtual...';
-    await ffmpegInstance.writeFile('input', await fetchFile(file));
-
-    statusText.textContent = 'Procesando...';
-    await ffmpegInstance.exec(['-i', 'input', '-vn', '-acodec', 'pcm_s16le', '-ar', '44100', '-ac', '2', 'output.wav']);
-
-    statusText.textContent = 'Finalizando conversión...';
-    const data = await ffmpegInstance.readFile('output.wav');
-    
-    const wavBlob = new Blob([data.buffer], { type: 'audio/wav' });
-    wavBlobUrl = URL.createObjectURL(wavBlob);
-    wavFilename = file.name.replace(/\.[^.]+$/, '') + '-audio.wav';
-    
-    player.src = wavBlobUrl;
-
-    statusText.textContent = 'Generando onda visual...';
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const audioCtx = new AudioCtx();
-    const arrayBufferWav = await wavBlob.arrayBuffer();
-    const audioBuffer = await audioCtx.decodeAudioData(arrayBufferWav);
-
+    if (file.size > 2.1 * 1024 ** 3) throw new Error('El archivo pesa más de 2 GB: el navegador no puede abrirlo de una vez.');
+    if (/\.avi$/i.test(file.name)) throw new Error('El formato AVI no lo decodifica el navegador. Conviértelo primero a MP4 o MKV.');
+    statusText.textContent = 'Leyendo el archivo…';
+    const data = await file.arrayBuffer();
+    statusText.textContent = 'Decodificando el audio…';
+    const AudioCtx = window.AudioContext || window.webkitAudioContext, ctx = new AudioCtx();
+    let audioBuffer;
+    try { audioBuffer = await ctx.decodeAudioData(data); }
+    catch (e) { throw new Error('No se encontró una pista de audio que el navegador pueda leer en este archivo.'); }
+    finally { ctx.close().catch(() => {}); }
     document.getElementById('r-duration').textContent = formatDuration(audioBuffer.duration);
     document.getElementById('r-channels').textContent = audioBuffer.numberOfChannels === 1 ? 'Mono' : 'Estéreo';
     document.getElementById('r-rate').textContent = `${audioBuffer.sampleRate.toLocaleString('es')} Hz`;
-
+    wavBlob = await aWav(audioBuffer, p => { statusText.textContent = `Escribiendo WAV… ${Math.round(p * 100)} %`; });
+    wavBlobUrl = URL.createObjectURL(wavBlob);
+    wavFilename = file.name.replace(/\.[^.]+$/, '') + '-audio.wav';
+    player.src = wavBlobUrl;
     drawWaveform(audioBuffer);
-
-    await ffmpegInstance.deleteFile('input');
-    await ffmpegInstance.deleteFile('output.wav');
-
+    saveBtn.hidden = !enSotos;
     statusEl.classList.remove('show');
     resultEl.classList.add('show');
-    eyebrow.textContent = 'Audio listo';
-
+    eyebrow.textContent = 'Audio listo · ' + formatBytes(wavBlob.size);
   } catch (err) {
     statusEl.classList.remove('show');
-    eyebrow.textContent = 'Error crítico';
+    eyebrow.textContent = 'No se pudo';
     eyebrow.classList.remove('live');
-    errorEl.textContent = 'Ocurrió un error: ' + err.message;
+    errorEl.textContent = err.message;
     errorEl.classList.add('show');
-    console.error(err);
   }
 }
+saveBtn.addEventListener('click', async () => {
+  if (!wavBlob) return;
+  try { const f = await sotos.files.save({ name: wavFilename, data: wavBlob }); if (f) eyebrow.textContent = 'Guardado en Sotos: ' + f.name; }
+  catch (e) { errorEl.textContent = e.message; errorEl.classList.add('show'); }
+});
 
 downloadBtn.addEventListener('click', () => {
   if (!wavBlobUrl) return;

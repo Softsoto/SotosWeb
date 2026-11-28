@@ -14,7 +14,7 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleProxy } from "./px.mjs";
+import { handleProxy, pxTicket } from "./px.mjs";
 
 // si algo se escapa, queda escrito en errores.log de la carpeta de datos (en Docker, el volumen: sobrevive a reinicios)
 // y el servidor sigue en pie; cada arranque también se anota, para ver si Sotos se reinicia y cuándo
@@ -42,7 +42,7 @@ import { handleMedia } from "./media.mjs";
 import { handleVault } from "./vault.mjs";
 import { handleDav, handleDavKeys } from "./dav.mjs";
 import { handleCalDav } from "./caldav.mjs";
-import { handleApps, serveExtApp, serveSdk } from "./apps.mjs";
+import { handleApps, serveExtApp, casaCsp, serveSdk } from "./apps.mjs";
 import { handlePublicDonations } from "./donaciones.mjs";
 import { handleDescargas } from "./descargas.mjs";
 import { handlePush } from "./push.mjs";
@@ -95,6 +95,9 @@ function serveStatic(req, res) {
   const headers = { "content-type": MIME[ext] || "application/octet-stream", "cache-control": rel.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache", ...SEC };
   // el escritorio nunca va dentro de otro sitio; juegos y apps de la Tienda sí van en ventanas del propio Sotos
   if (file !== path.join(WEB_DIR, "index.html")) headers["x-frame-options"] = "SAMEORIGIN";
+  // apps de la casa: origen opaco y CSP por app, igual que las de terceros (/ext-apps/)
+  const am = /^\/apps\/([a-z0-9-]+)\//.exec(rel); if (am && am[1] !== "comun") { headers["content-security-policy"] = casaCsp(am[1]); headers["referrer-policy"] = "no-referrer"; }
+  if (rel.startsWith("/apps/")) headers["access-control-allow-origin"] = "*"; // las apps aisladas leen sus propios archivos (y los comunes) con fetch
   if (path.basename(file) === "index.html") {
     const cfg = JSON.stringify({ pxOrigin: pxOriginFor(req), ...clientConfig() }).replace(/</g, "\\u003c");
     const html = fs.readFileSync(file, "utf8").replace("<head>", `<head><script>window.__SOTOS__=${cfg}</script>`);
@@ -144,6 +147,7 @@ async function handleApi(req, res) {
     case "immich": return handleImmich(req, res, rest);
     case "install": return handleSetup(req, res, rest);
     case "services": return handleServices(req, res, rest, requireUser(req));
+    case "px": if (rest[0] === "ticket" && req.method === "POST") return json(res, 200, { ticket: pxTicket(requireUser(req).id) }); break; // pase del Navegador (solo con sesión)
   }
   return json(res, 404, { error: "No encontrado" });
 }

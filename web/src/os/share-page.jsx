@@ -31,7 +31,7 @@ function Preview({ token, n }) {
     (async () => {
       const blob = await fetch(blobUrl(token, n.id, true)).then(r => r.blob());
       const office = await import("./office.js");
-      if (n.type === "docx") { setDoc(office.sanitizeHtml(await office.docxToHtml(blob))); return; }
+      if (n.type === "docx") { setDoc(office.sanitizeHtml(await office.docxToHtml(blob), { strict: true })); return; }
       const book = n.type === "csv" ? office.csvToBook(await blob.text()) : await office.xlsxToBook(blob);
       const { makeEvaluator, display, parseRef, refName } = await import("./formula.js");
       const sh = book.sheets[0]; const ev = makeEvaluator(sh.cells);

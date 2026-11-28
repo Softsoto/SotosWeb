@@ -4,7 +4,7 @@
    Sin dependencias. © 2026 Sebastian Sotomontes · MIT
    ============================================================ */
 export const ID = /^[a-z0-9][a-z0-9-]{1,29}$/;
-export const PERMISSIONS = { "files.read": "Abrir los archivos que elijas", "files.write": "Guardar archivos donde elijas", "notify": "Mostrarte avisos", "storage": "Guardar sus propios datos en tu cuenta", "user": "Ver tu nombre e idioma", "net": "Conectarse a internet, solo a los sitios que declara" };
+export const PERMISSIONS = { "files.read": "Abrir los archivos que elijas", "files.write": "Guardar archivos donde elijas", "notify": "Mostrarte avisos", "storage": "Guardar sus propios datos en tu cuenta", "microphone": "Usar el micrófono (el navegador te lo pregunta)", "camera": "Usar la cámara (el navegador te lo pregunta)", "user": "Ver tu nombre e idioma", "net": "Conectarse a internet, solo a los sitios que declara" };
 /** sitio permitido para «net»: dominio o *.dominio (sin protocolo, puerto ni ruta) */
 export const HOST = /^(\*\.)?([a-z0-9-]+\.)+[a-z]{2,}$/;
 const RESERVED = new Set(["files", "admin", "settings", "store", "mail", "calendar", "contacts", "worlds", "docs", "sheets", "slides", "gallery", "music", "video", "browser", "terminal", "launchpad", "vault", "paint", "code", "whiteboard", "diagrams", "tasks", "games", "cine", "fotos", "whatsapp", "inbox", "trash", "editor",

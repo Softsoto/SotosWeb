@@ -2,6 +2,9 @@
    Sotos — Navegador virtual (Neko)
    Un Firefox real corre en un contenedor y se transmite por WebRTC;
    sirve para las páginas que no se dejan mostrar dentro de otra web.
+   SOLO PARA EL ADMINISTRADOR: es un único Firefox compartido (mismas sesiones y cookies para quien entre)
+   y puede llegar a la red del servidor. Mientras no haya un contenedor por persona con salida solo a
+   internet, nadie más lo puede usar.
    Variables:
      NEKO_URL        dirección pública de Neko (p. ej. http://localhost:8098)
      NEKO_CONTAINER  nombre del contenedor Docker (para abrir direcciones; opcional)
@@ -27,6 +30,7 @@ function openInNeko(url) {
 
 export async function handleNeko(req, res, parts) {
   const u = requireUser(req);
+  if (u.role !== "admin") { if (req.method === "GET" && !parts[0]) return json(res, 200, { enabled: false, reason: "admin" }); fail(403, "El navegador virtual solo lo puede usar el administrador del servidor"); }
   if (!NEKO_URL) { if (req.method === "GET" && !parts[0]) return json(res, 200, { enabled: false }); fail(503, "El navegador virtual no está instalado en este servidor"); }
   if (req.method === "GET" && !parts[0]) return json(res, 200, { enabled: true, canOpen: !!CONTAINER });
   if (parts[0] === "session" && req.method === "POST") {

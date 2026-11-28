@@ -30,7 +30,7 @@ const TOUR_DIR = path.join(ROOT, "docs", "capturas");
 if (getSetting("installed") === null && db.prepare("SELECT 1 FROM users LIMIT 1").get()) setSetting("installed", { at: now(), by: "existente" });
 export const isInstalled = () => !!getSetting("installed");
 const CODE = crypto.randomInt(100000, 999999).toString().replace(/(\d{3})(\d{3})/, "$1-$2");
-if (!isInstalled()) setTimeout(() => console.log(`\n[sotos] Sotos aún no está instalado. Abre la dirección del servidor en el navegador.\n[sotos] Código de instalación (solo se pide desde otro equipo): ${CODE}\n`), 300);
+if (!isInstalled()) setTimeout(() => { console.log(`\n[sotos] Sotos aún no está instalado. Abre la dirección del servidor en el navegador.\n[sotos] Código de instalación: ${CODE}\n`); try { fs.writeFileSync(path.join(DATA_DIR, "codigo-instalacion.txt"), `Código de instalación de Sotos: ${CODE}\r\nSe pide en el asistente. Este archivo se borra al terminar la instalación.\r\n`, { mode: 0o600 }); } catch {} }, 300);
 
 // archivo de configuración que lee este proceso (--env-file=…); si no hay, server/sotos.env
 function envFile() {
@@ -43,10 +43,13 @@ function writeEnv(vars) {
   for (const [k, v] of Object.entries(vars)) if (v !== undefined && v !== null && v !== "") kept.push(`${k}=${v}`);
   fs.writeFileSync(f, kept.join("\n") + "\n", { mode: 0o600 }); return f;
 }
-const isLocal = (req) => { const ip = clientIp(req).replace(/^::ffff:/, ""); return ip === "127.0.0.1" || ip === "::1"; };
+// «local» solo si la conexión llega directo por loopback y SIN cabeceras de proxy (un nginx o un túnel en el mismo equipo
+// las añade): así nadie se hace pasar por local. Aun así el servidor siempre exige el código; en local la página lo rellena sola.
+const PROXY_HDRS = ["x-forwarded-for", "x-real-ip", "forwarded", "cf-connecting-ip", "x-forwarded-host", "true-client-ip", "x-client-ip"];
+const isLocal = (req) => { const ip = String(req.socket?.remoteAddress || "").replace(/^::ffff:/, ""); return (ip === "127.0.0.1" || ip === "::1") && !PROXY_HDRS.some(h => req.headers[h]); };
 function guard(req) {
   if (isInstalled()) fail(410, "Sotos ya está instalado");
-  if (!isLocal(req) && String(req.headers["x-setup-code"] || "").replace(/\D/g, "") !== CODE.replace(/\D/g, "")) fail(403, "Código de instalación incorrecto");
+  if (String(req.headers["x-setup-code"] || "").replace(/\D/g, "") !== CODE.replace(/\D/g, "")) fail(403, "Código de instalación incorrecto");
 }
 const run = (cmd, args, opts = {}) => new Promise((ok) => execFile(cmd, args, { timeout: opts.timeout || 15_000, windowsHide: true }, (e, out, err) => ok({ ok: !e, out: String(out || ""), err: String(err || e?.message || "") })));
 
@@ -146,7 +149,7 @@ export function restart() {
 
 export async function handleSetup(req, res, parts) {
   const [a] = parts;
-  if (a === "status" && req.method === "GET") return json(res, 200, { installed: isInstalled(), local: isLocal(req), site: getSetting("siteName", "Sotos") });
+  if (a === "status" && req.method === "GET") return json(res, 200, { installed: isInstalled(), local: isLocal(req), code: !isInstalled() && isLocal(req) ? CODE : undefined, site: getSetting("siteName", "Sotos") });
   guard(req);
   if (a === "check" && req.method === "POST") return json(res, 200, { ok: true });
   if (a === "requirements" && req.method === "GET") return json(res, 200, { target: detectTarget(), platform: process.platform, memGb: Math.round(os.totalmem() / 1073741824), ips: lanIps(), container: fs.existsSync("/.dockerenv"), demo: DEMO, db: { engine: "SQLite " + (process.versions.sqlite || ""), file: path.join(DATA_DIR, "sotos.db"), blobs: path.join(DATA_DIR, "blobs") }, items: await requirements(), env: envFile(), data: DATA_DIR, port: Number(process.env.PORT || 8787), host: String(req.headers.host || "").split(":")[0], tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -192,7 +195,7 @@ export async function handleSetup(req, res, parts) {
         catch (e) { send({ service: s, error: e.message }); log(`No se pudo instalar ${s}: ${e.message}. Puedes instalarlo después desde scripts/.`); }
       }
       const f = writeEnv(env); log(`Configuración guardada en ${f}`);
-      setSetting("installed", { at: now(), by: email });
+      setSetting("installed", { at: now(), by: email }); try { fs.unlinkSync(path.join(DATA_DIR, "codigo-instalacion.txt")); } catch {}
       send({ step: "listo", msg: "Sotos está instalado", restart: true });
       res.end(); if (!DEMO) restart();
     } catch (e) { send({ error: e.message }); res.end(); }

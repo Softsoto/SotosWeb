@@ -474,6 +474,7 @@ function WebApp({ appId, fileId, setWinTitle, closeWin }) {
 }
 /* ---------- puente del SDK: la app corre aislada (origen opaco) y pide todo por postMessage ---------- */
 const meta = (n) => n instanceof File ? { id: n.__sdkId, name: n.name, size: n.size, type: n.type, local: true } : { id: n.id, name: n.name, size: n.size || 0, type: n.type, ext: vfs.extOf(n.name), mtime: n.mtime };
+const LEGACY_LOCAL = { afinador: ["sotos-afinador"], diagnostico: ["sse-diag"], panel: ["ssdash_"], pinball: ["paramo-pinball"] };
 function SdkHost({ app, fileId, setWinTitle, closeWin }) {
   const frame = React.useRef(null);
   const grants = React.useRef(new Map()); // archivos que la persona le dio a la app en esta ventana (id → nodo o File)
@@ -482,9 +483,11 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
   const send = (msg) => frame.current?.contentWindow?.postMessage({ sotos: "event", ...msg }, "*");
   const theme = () => ({ dark: document.documentElement.getAttribute("data-theme") === "dark", accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c4532f" });
   // archivos que la persona ya le dio a esta app (en este navegador): la app puede volver a abrirlos con files.recent
-  const RKEY = "sotos_sdk_recent_" + app.id;
-  const recentIds = () => { try { return JSON.parse(localStorage.getItem(RKEY)) || []; } catch { return []; } };
-  const remember = (id) => { try { localStorage.setItem(RKEY, JSON.stringify([id, ...recentIds().filter(x => x !== id)].slice(0, 40))); } catch {} };
+  // por cuenta (otra persona en el mismo navegador no hereda los permisos) y con vencimiento a los 90 días
+  const RKEY = "sotos_sdk_recent_" + (vfs.getState().user?.id || "local") + "_" + app.id, RTTL = 90 * 864e5;
+  const recentList = () => { try { const l = JSON.parse(localStorage.getItem(RKEY)) || []; return l.filter(x => x && x.id && Date.now() - x.t < RTTL); } catch { return []; } };
+  const recentIds = () => recentList().map(x => x.id);
+  const remember = (id) => { try { localStorage.setItem(RKEY, JSON.stringify([{ id, t: Date.now() }, ...recentList().filter(x => x.id !== id)].slice(0, 40))); } catch {} };
   const grant = (n) => { if (n instanceof File) { n.__sdkId = n.__sdkId || "local-" + Math.random().toString(36).slice(2, 10); grants.current.set(n.__sdkId, n); } else { grants.current.set(n.id, n); if (n.type !== "folder") remember(n.id); } return meta(n); };
   const toBlob = (d, type) => d instanceof Blob ? d : new Blob([d ?? ""], { type: type || (typeof d === "string" ? "text/plain;charset=utf-8" : "application/octet-stream") });
   React.useEffect(() => {
@@ -500,7 +503,7 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
       "files.pick": async (o) => { need("files.read"); const r = await pickFiles({ title: o.title || `${app.name}: elegir archivo`, types: o.types || null, exts: o.exts || null, multiple: !!o.multiple }); return (r || []).map(grant); },
       "files.read": async ({ id }) => { need("files.read"); const g = own(id); return g instanceof File ? g : await vfs.read(g.id); },
       "files.recent": async () => { need("files.read"); const out = []; for (const id of recentIds()) { const n = vfs.node(id); if (n && n.type !== "folder") out.push(meta(n)); } return out; },
-      "files.forget": async ({ id }) => { need("files.read"); try { localStorage.setItem(RKEY, JSON.stringify(recentIds().filter(x => x !== id))); } catch {} grants.current.delete(id); return true; },
+      "files.forget": async ({ id }) => { need("files.read"); try { localStorage.setItem(RKEY, JSON.stringify(recentList().filter(x => x.id !== id))); } catch {} grants.current.delete(id); return true; },
       "files.save": async (o) => { need("files.write"); const r = await pickFiles({ mode: "save", title: o.title || `${app.name}: guardar como`, name: String(o.name || "archivo") }); if (!r) return null;
         const blob = toBlob(o.data, o.type); let id; if (r.replaceId) { await vfs.write(r.replaceId, blob); id = r.replaceId; } else id = await vfs.create(r.folderId, vfs.uniqueName(vfs.node(r.folderId), r.name), blob);
         return grant(vfs.node(id)); },
@@ -511,6 +514,8 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
       // internet (permiso «net»): el servidor hace la petición, solo a los sitios que la app declaró
       "net.fetch": async (o) => { need("net"); if (vfs.getState().mode !== "cloud") throw Object.assign(new Error("Para conectarse a internet, la app necesita una cuenta de Sotos"), { code: "offline" });
         return api("POST", `apps/${app.id}/fetch`, { url: o.url, method: o.method, headers: o.headers, body: o.body, fresh: !!o.fresh }); },
+      // apps de la casa que antes guardaban en el localStorage del escritorio: se les entrega una sola vez para migrar
+      "legacy.local": async () => { const pre = LEGACY_LOCAL[app.id]; if (!pre || !app.builtin) return null; const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (pre.some(p => k.startsWith(p))) out[k] = localStorage.getItem(k); } } catch {} return out; },
       notify: async ({ title, body }) => { need("notify"); if (vfs.getState().mode === "cloud") await api("POST", `apps/${app.id}/notify`, { title, body }); else toast(`${app.name}: ${title}`, { icon: app.icon }); return true; },
       "storage.get": async ({ key }) => { need("storage"); return (await api_("GET", key)).value; },
       "storage.set": async ({ key, value }) => { need("storage"); await api_("PUT", key, { value }); return true; },
@@ -532,7 +537,7 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
   // «Abrir con» con la ventana ya abierta
   React.useEffect(() => { if (!fileId || !greeted.current || sent.current === fileId || !can("files.read")) return; const f = vfs.node(fileId); if (f) { sent.current = fileId; send({ name: "open", data: grant(f) }); } }, [fileId]);
   return <iframe ref={frame} title={app.name} src={import.meta.env.BASE_URL.replace(/\/?$/, "/") + app.url} sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock"
-    allow="fullscreen; clipboard-write; gamepad; autoplay" referrerPolicy="no-referrer" style={{ flex: 1, width: "100%", height: "100%", border: 0, background: "var(--surface)" }} />;
+    allow={"fullscreen; clipboard-write; gamepad; autoplay" + (app.permissions?.includes("microphone") ? "; microphone" : "") + (app.permissions?.includes("camera") ? "; camera" : "")} referrerPolicy="no-referrer" style={{ flex: 1, width: "100%", height: "100%", border: 0, background: "var(--surface)" }} />;
 }
 const Stars = ({ value = 0, size = 15, onPick }) => <span className="stars">{[1, 2, 3, 4, 5].map(i => onPick
   ? <button key={i} type="button" className={"star-btn" + (i <= Math.round(value) ? " on" : "")} title={`${i} estrella${i > 1 ? "s" : ""}`} onClick={() => onPick(i)}><Ic name="star" size={size} style={{ fontVariationSettings: "'FILL' 1" }} /></button>
@@ -595,7 +600,7 @@ function StoreDetail({ a, cloud, onClose, onToggle, onOpen }) {
         <div><div className="faint" style={{ fontSize: 12 }}>{a.cat} · por {a.ext ? (a.author || "autor desconocido") : "Sebastian Sotomontes"}{a.version ? ` · versión ${a.version}` : ""}</div><div style={{ fontSize: 13.5, lineHeight: 1.55, marginTop: 4 }}>{a.desc}</div>
           {a.homepage && <a href={a.homepage} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12.5 }}>Página del autor</a>}</div></div>
       {a.ext && <><div className="side-label" style={{ marginTop: 14 }}>Esta app puede</div>
-        <div className="store-perms">{(a.permissions || []).length ? a.permissions.map(p => <div key={p}><Ic name={{ "files.read": "file_open", "files.write": "save", notify: "notifications", storage: "database", user: "person", net: "public" }[p] || "check"} size={16} /> {permissionNames()[p] || (p === "net" ? "Conectarse a internet, solo a los sitios que declara" : p)}{p === "net" && a.hosts?.length ? <span className="faint">: {a.hosts.join(", ")}</span> : null}</div>)
+        <div className="store-perms">{(a.permissions || []).length ? a.permissions.map(p => <div key={p}><Ic name={{ "files.read": "file_open", "files.write": "save", notify: "notifications", storage: "database", user: "person", net: "public", microphone: "mic", camera: "photo_camera" }[p] || "check"} size={16} /> {permissionNames()[p] || (p === "net" ? "Conectarse a internet, solo a los sitios que declara" : p)}{p === "net" && a.hosts?.length ? <span className="faint">: {a.hosts.join(", ")}</span> : null}</div>)
           : <div><Ic name="lock" size={16} /> Nada fuera de su ventana: no pide permisos</div>}
           <div className="faint"><Ic name="shield" size={16} /> Corre aislada: no ve tu sesión, tus otros archivos ni tus datos.{a.opens?.length ? ` Abre archivos ${a.opens.map(e => "." + e).join(", ")} desde Archivos («Abrir con»).` : ""}</div></div></>}
       <div className="side-label" style={{ marginTop: 16 }}>Reseñas</div>
