@@ -3,6 +3,44 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## 3.8.0 — 28 de noviembre de 2026
+
+Cierra el resto de la auditoría de seguridad. El estado de cada punto, cómo se corrigió y cómo se probó está en [docs/AUDITORIA-2026-11.md](docs/AUDITORIA-2026-11.md).
+
+### Bóveda de extremo a extremo
+- **La bóveda se cifra en tu navegador**: contenido, nombres y carpetas. El servidor solo guarda bytes opacos, nunca recibe la contraseña y ni él ni el administrador pueden abrirla.
+  - Las llaves salen de scrypt y HMAC; el cifrado es AES-256-GCM por bloques.
+  - Las carpetas con contraseña siguen funcionando.
+  - Necesita HTTPS, o abrir Sotos en el mismo equipo.
+- **Las bóvedas anteriores se pasan con un clic** («Pasar a extremo a extremo»): todo se vuelve a cifrar en el navegador y las carpetas conservan su contraseña.
+- **La bóveda ahora cuenta en la cuota de la cuenta.**
+
+### Copias y actualizaciones
+- **Copias fuera del servidor cifradas**:
+  - Lo que va a otro disco, a un NAS o a S3 sale cifrado con la clave de copias, que nunca viaja dentro de una copia.
+  - Descárgala en Administración y guárdala aparte: sin ella esas copias no se pueden restaurar.
+  - `scripts/restaurar-copia.mjs` descifra, verifica y ahora también restaura desde una carpeta.
+  - Las copias viejas sin cifrar se borran del destino tras el primer envío cifrado.
+- **Respaldo de Immich**: configuración, volcado de su base de datos y fotos.
+- **Actualizaciones firmadas** (ed25519): Sotos solo instala versiones con una firma válida de Sotos, aunque alguien entre a la cuenta de GitHub.
+
+### Seguridad y calidad
+- **La cuota se respeta mientras se sube**, también en subidas sin tamaño declarado y en varias a la vez.
+- **Los límites de intentos sobreviven a un reinicio** (se guardan en la base de datos).
+- **Pruebas automáticas** (`npm test`) y GitHub Actions en cada cambio.
+
+### Licencias
+- **Clima**: el widget y la app usan MET Norway (CC BY 4.0) y OpenStreetMap, que permiten el uso comercial citando la fuente. Open-Meteo gratis solo era para uso no comercial.
+- **WhatsApp no oficial**: muestra una advertencia antes de usarlo (Meta puede bloquear el número) y se documenta que su biblioteca de cifrado es GPL.
+- **Nueva página [docs/LICENCIAS.md](docs/LICENCIAS.md)** con todo lo de terceros.
+
+### Nuevo
+- **Archivos comprimidos**:
+  - Abre ZIP, RAR (v1.5 a v5, con contraseña y nombres cifrados), 7z, TAR, GZ, BZ2 y XZ.
+  - Muestra el contenido, extrae todo o lo que elijas a una carpeta y crea ZIP con archivos y carpetas de Sotos.
+  - Los RAR se abren con el descompresor oficial de RARLAB (unRAR en WebAssembly), cuya licencia permite descomprimir en cualquier programa.
+- **Selector de archivos**: ahora puede elegir carpetas cuando una app lo pide (por ejemplo, para un ZIP).
+
 ## 3.7.0 — 28 de noviembre de 2026
 
 Versión de seguridad: corrige los hallazgos críticos y varios altos y medios de la auditoría de noviembre.
