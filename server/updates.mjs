@@ -11,6 +11,7 @@
    ============================================================ */
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFile, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -93,7 +94,7 @@ export async function installPackage(top, backup, log = () => {}) {
   swap(ROOT, backup, oldList);                                                        // 1) copia de la versión actual
   for (const e of oldList) if (!newList.includes(e) && e !== "server") fs.rmSync(path.join(ROOT, e), { recursive: true, force: true }); // lo que ya no existe
   swap(top, ROOT, newList);                                                           // 2) la versión nueva
-  try { await sh(process.execPath, [path.join(ROOT, "server", "index.mjs")], ROOT, { ...process.env, SOTOS_SMOKE: "1" }); } // 3) ¿arranca?
+  try { await smoke(ROOT); } // 3) ¿arranca? (con datos temporales)
   catch (e) {
     log("La versión nueva no arrancó: se vuelve a la anterior…");
     for (const e2 of newList) if (!oldList.includes(e2) && e2 !== "server") fs.rmSync(path.join(ROOT, e2), { recursive: true, force: true });
@@ -109,7 +110,10 @@ const run = (cmd, args, cwd) => new Promise((ok, bad) => {
   let err = ""; p.stdout.on("data", () => {}); p.stderr.on("data", d => { err = (err + d).slice(-4000); });
   p.on("error", bad); p.on("close", c => c === 0 ? ok() : bad(new Error(err.trim().split("\n").filter(Boolean).pop() || `${cmd} terminó con código ${c}`)));
 });
-const smoke = (root) => sh(process.execPath, [path.join(root, "server", "index.mjs")], root, { ...process.env, SOTOS_SMOKE: "1" });
+/** ¿arranca? Se prueba con una carpeta de datos TEMPORAL: la prueba nunca toca ni migra los datos reales */
+const smoke = async (root) => { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-smoke-"));
+  try { return await sh(process.execPath, [path.join(root, "server", "index.mjs")], root, { ...process.env, SOTOS_SMOKE: "1", SOTOS_DATA: tmp, PX_PORT: "" }); }
+  finally { fs.rmSync(tmp, { recursive: true, force: true }); } };
 
 /** baja el paquete publicado, comprueba su huella y lo descomprime; devuelve la carpeta con la versión nueva */
 async function download(info, dir, log) {
@@ -144,27 +148,72 @@ async function installInData(top, log) {
   fs.renameSync(next, APP_IN_DATA);
 }
 
-/** copia con git: se avanza SOLO al commit que la versión firmada declara (no a lo que haya en la rama) */
-async function updateGit(info, log) {
+/* copia con git, en dos fases:
+   A) preparar: firma → commit exacto de la etiqueta → worktree temporal en ese commit → npm ci + build + prueba de arranque.
+      Hasta aquí la copia activa no cambió nada.
+   B) activar: se anota el commit y el escritorio anteriores (manifiesto), se avanza con --ff-only al commit firmado
+      y se pone el escritorio ya compilado. Si la prueba final falla, vuelve sola al commit y escritorio anteriores
+      (git reset --keep: nunca pisa cambios locales; con cambios locales ni se empieza). */
+const git = (args, cwd) => new Promise((ok, bad) => execFile("git", args, { cwd, windowsHide: true, timeout: 600_000 }, (e, o, er) => e ? bad(new Error(String(er || e.message).trim().split("\n").pop())) : ok(String(o).trim())));
+const fetchText = async (u) => { const x = await fetch(u, { signal: AbortSignal.timeout(30_000) }); if (!x.ok) throw new Error("No se pudo descargar la firma de la versión"); return x.text(); };
+export async function updateGitAt(info, log = () => {}, { root = ROOT, work = path.join(DATA_DIR, "actualizaciones"), pub = FIRMA_PUB, text = fetchText } = {}) {
   if (!info.sums || !info.sig) throw new Error("La versión publicada no está firmada: no se instaló nada");
-  const txt = async (u) => { const x = await fetch(u, { signal: AbortSignal.timeout(30_000) }); if (!x.ok) throw new Error("No se pudo descargar la firma de la versión"); return x.text(); };
-  const want = verifiedSum(await txt(info.sums), await txt(info.sig), "git:v" + info.latest, undefined, 40); // commit firmado
+  const want = verifiedSum(await text(info.sums), await text(info.sig), "git:v" + info.latest, pub, 40); // commit firmado
+  if (await git(["status", "--porcelain", "--untracked-files=no"], root)) throw new Error("Esta copia tiene cambios propios sin guardar: guárdalos (commit) antes de actualizar. No se tocó nada.");
   log(`Bajando la versión ${info.latest} de GitHub (git fetch)…`);
-  try { await run("git", ["fetch", "--no-tags", "origin", `refs/tags/v${info.latest}:refs/tags/v${info.latest}`], ROOT); }
+  try { await git(["fetch", "--no-tags", "origin", `+refs/tags/v${info.latest}:refs/tags/v${info.latest}`], root); }
   catch (e) { throw new Error("git fetch no pudo traer la versión: " + e.message); }
-  const got = await new Promise((ok, bad) => execFile("git", ["rev-parse", `v${info.latest}^{commit}`], { cwd: ROOT, windowsHide: true }, (e, o) => e ? bad(e) : ok(String(o).trim())));
+  const got = await git(["rev-parse", `v${info.latest}^{commit}`], root);
   if (got !== want) throw new Error("La etiqueta de GitHub no es el commit firmado de esta versión: no se instaló nada");
-  log("Firma del commit verificada. Avanzando el código…");
-  try { await run("git", ["merge", "--ff-only", want], ROOT); }
-  catch (e) { throw new Error("No se pudo avanzar a la versión firmada (¿hay cambios propios en esta copia?): " + e.message); }
-  if (cmp(currentVersion(), info.latest) < 0) throw new Error(`git pull no trajo la ${info.latest}: esta copia sigue otra rama o tiene cambios propios`);
-  const web = path.join(ROOT, "web");
-  if (!fs.existsSync(path.join(web, "node_modules"))) { log("Instalando lo que necesita el escritorio (npm ci)…"); await run("npm", ["ci", "--include=dev"], web); }
-  log("Compilando el escritorio (tarda uno o dos minutos)…");
-  await run("npm", ["run", "build"], web);
-  log("Comprobando que la versión nueva arranca…");
-  await smoke(ROOT);
+  const prev = await git(["rev-parse", "HEAD"], root);
+  try { await git(["merge-base", "--is-ancestor", prev, want], root); } catch { throw new Error("La versión firmada no continúa la rama de esta copia (¿otra rama o cambios propios?). No se tocó nada."); }
+  // A) preparar fuera de la copia activa
+  fs.mkdirSync(work, { recursive: true });
+  const wt = path.join(work, "git-" + info.latest.replace(/[^\w.-]/g, "")); await git(["worktree", "remove", "--force", wt], root).catch(() => {}); fs.rmSync(wt, { recursive: true, force: true });
+  await git(["worktree", "add", "--detach", wt, want], root);
+  try {
+    log("Firma del commit verificada. Preparando la versión nueva aparte (npm ci)…");
+    await run("npm", ["ci", "--include=dev"], path.join(wt, "web"));
+    log("Compilando el escritorio (tarda uno o dos minutos)…"); await run("npm", ["run", "build"], path.join(wt, "web"));
+    log("Comprobando que la versión nueva arranca…"); await smoke(wt);
+  } catch (e) { await git(["worktree", "remove", "--force", wt], root).catch(() => {}); throw new Error("La versión nueva no pasó las comprobaciones y sigues con la actual (" + String(e.message).slice(0, 200) + ")"); }
+  // B) activar
+  // historial: cada activación guarda su manifiesto y el escritorio anterior en su propia carpeta (se conservan las 3 últimas)
+  const hist = path.join(work, "historial"), entry = path.join(hist, String(Date.now()).padStart(15, "0")); fs.mkdirSync(entry, { recursive: true });
+  const dist = path.join(root, "web", "dist"), distPrev = path.join(entry, "dist");
+  if (fs.existsSync(dist)) moveDir(dist, distPrev);
+  fs.writeFileSync(path.join(entry, "manifiesto.json"), JSON.stringify({ prev, next: want, version: info.latest, from: currentVersionAt(root), at: Date.now(), distPrev: fs.existsSync(distPrev) }, null, 2));
+  try {
+    log("Activando la versión nueva…");
+    await git(["merge", "--ff-only", want], root);
+    moveDir(path.join(wt, "web", "dist"), dist);
+    await smoke(root);
+  } catch (e) {
+    log("Algo falló al activar: volviendo a la versión anterior…");
+    await rollbackGitAt({ root, work }).catch(() => {});
+    await git(["worktree", "remove", "--force", wt], root).catch(() => {});
+    throw new Error("La versión nueva no arrancó y se volvió a la anterior (" + String(e.message).slice(0, 200) + ")");
+  }
+  await git(["worktree", "remove", "--force", wt], root).catch(() => {});
+  for (const old of fs.readdirSync(hist).sort().slice(0, -3)) fs.rmSync(path.join(hist, old), { recursive: true, force: true });
+  return want;
 }
+const currentVersionAt = (root) => { try { return fs.readFileSync(path.join(root, "VERSION"), "utf8").trim(); } catch { return "0.0.0"; } };
+function moveDir(from, to) { fs.rmSync(to, { recursive: true, force: true }); try { fs.renameSync(from, to); } catch { copyInto(from, to); fs.rmSync(from, { recursive: true, force: true }); } }
+/** vuelve al commit y escritorio anteriores a la última actualización con git (sin tocar datos ni cambios locales) */
+const lastEntry = (work) => { const h = path.join(work, "historial"); if (!fs.existsSync(h)) return null; const l = fs.readdirSync(h).filter(n => fs.existsSync(path.join(h, n, "manifiesto.json"))).sort().pop(); return l ? path.join(h, l) : null; };
+export async function rollbackGitAt({ root = ROOT, work = path.join(DATA_DIR, "actualizaciones") } = {}) {
+  const entry = lastEntry(work); if (!entry) throw new Error("No hay una actualización anterior a la que volver");
+  const m = JSON.parse(fs.readFileSync(path.join(entry, "manifiesto.json"), "utf8"));
+  if (await git(["rev-parse", "HEAD"], root) !== m.next) throw new Error("Esta copia ya no está en la versión de esa actualización: no se tocó nada");
+  await git(["reset", "--keep", m.prev], root); // --keep: si hubiera cambios locales que chocan, se niega en vez de pisarlos
+  const dist = path.join(root, "web", "dist"), distPrev = path.join(entry, "dist");
+  if (m.distPrev && fs.existsSync(distPrev)) moveDir(distPrev, dist);
+  fs.rmSync(entry, { recursive: true, force: true });
+  return m;
+}
+async function updateGit(info, log) { await updateGitAt(info, log); }
+export const canRollback = () => mode() === "git" && !!lastEntry(path.join(DATA_DIR, "actualizaciones"));
 
 let running = null;
 export function applyUpdate(log) {

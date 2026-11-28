@@ -15,7 +15,7 @@ import { addNotification } from "./social.mjs";
 import { VAULT_DIR, vaultForAdmin, vaultAdminFile } from "./vault.mjs";
 import { backupStatus, runBackup } from "./backup.mjs";
 import { totpDisable } from "./totp.mjs";
-import { checkUpdate, applyUpdate, currentVersion, restart } from "./updates.mjs";
+import { checkUpdate, applyUpdate, currentVersion, restart, rollbackGitAt, canRollback } from "./updates.mjs";
 import { sysMailConfig, saveSysMail, sendSystemMail, publicUrl } from "./mail.mjs";
 import { publicOffsite, saveOffsite, runOffsite, testOffsite } from "./offsite.mjs";
 import { backupKey, keyIdHex } from "./cifra-copias.mjs";
@@ -83,7 +83,11 @@ export async function handleAdmin(req, res, parts) {
   }
 
   if (a === "update") { // actualizaciones de Sotos
-    if (req.method === "GET") { try { return json(res, 200, await checkUpdate(new URL(req.url, "http://x").searchParams.has("force"))); } catch (e) { return json(res, 200, { current: currentVersion(), error: "No se pudo consultar GitHub: " + e.message }); } }
+    if (req.method === "GET") { try { return json(res, 200, { ...(await checkUpdate(new URL(req.url, "http://x").searchParams.has("force"))), canRollback: canRollback() }); } catch (e) { return json(res, 200, { current: currentVersion(), canRollback: canRollback(), error: "No se pudo consultar GitHub: " + e.message }); } }
+    if (req.method === "POST" && id === "rollback") { // volver al commit y escritorio anteriores a la última actualización con git
+      rateLimit("rollback:" + me.id, 5, 900_000); const b = await readJson(req, 4096); if (!(await verifyPassword(me.id, String(b.password || "")))) fail(403, "Contraseña incorrecta");
+      const m = await rollbackGitAt(); audit(me, null, `volver de Sotos ${m.version} a ${m.from}`); json(res, 200, { ok: true, version: m.from }); setTimeout(restart, 300); return;
+    }
     if (req.method === "POST") {
       audit(me, null, "actualizar Sotos");
       res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });

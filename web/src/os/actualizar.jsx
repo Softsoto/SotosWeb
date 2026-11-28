@@ -24,7 +24,12 @@ async function waitForVersion(v) {
 }
 
 export function UpdateDialog({ onClose }) {
-  const [u, setU] = useState(null), [phase, setPhase] = useState("check"), [log, setLog] = useState([]), [err, setErr] = useState(null), [notes, setNotes] = useState(false);
+  const [u, setU] = useState(null), [phase, setPhase] = useState("check"), [log, setLog] = useState([]), [err, setErr] = useState(null), [notes, setNotes] = useState(false), [rb, setRb] = useState(null);
+  // volver a la versión anterior (instalaciones con git): commit y escritorio de antes de la última actualización
+  const rollback = async () => { setErr(null); setPhase("running"); setLog(["Volviendo a la versión anterior…"]);
+    try { const r = await api("POST", "admin/update/rollback", { password: rb }); setRb(null); setPhase("restart"); setLog(l => [...l, "Esperando a que Sotos vuelva…"]);
+      if (await waitForVersion(r.version)) { location.reload(); return; } throw new Error("Sotos volvió a la versión anterior pero todavía no arrancó."); }
+    catch (e) { setErr(e.message); setPhase("ready"); } };
   const logRef = useRef(null);
   const load = () => { setPhase("check"); setErr(null); api("GET", "admin/update?force=1").then(r => { setU(r); setPhase("ready"); }).catch(e => { setU({ error: e.message }); setPhase("ready"); }); };
   useEffect(load, []);
@@ -74,6 +79,10 @@ export function UpdateDialog({ onClose }) {
         {busy && <div className="upd-bar"><span /></div>}
         {!!log.length && <pre ref={logRef} className="admin-update-log">{log.join("\n")}</pre>}
         {err && <div className="upd-warn bad"><Ic name="error" size={18} /><span>{err}</span></div>}
+        {u?.canRollback && !busy && (rb === null
+          ? <button className="login-alt upd-small" style={{ padding: 0 }} onClick={() => setRb("")}>Volver a la versión anterior</button>
+          : <div style={{ display: "flex", gap: 8, alignItems: "center" }}><input className="sc-input" type="password" placeholder="Tu contraseña" value={rb} onChange={e => setRb(e.target.value)} style={{ margin: 0, flex: 1 }} autoComplete="current-password" />
+            <button className="tb-btn" disabled={!rb} onClick={rollback}><Ic name="undo" size={16} /> Volver</button></div>)}
       </div>
     </Modal>
   );
