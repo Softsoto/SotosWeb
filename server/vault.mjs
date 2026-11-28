@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { db, now, DATA_DIR, secret } from "./db.mjs";
+import * as cuota from "./cuota.mjs"; // reservas compartidas con Archivos
 import { fail, json, readJson, rateLimit } from "./http.mjs";
 import { requireUser, hashPassword, checkPassword } from "./auth.mjs";
 
@@ -160,11 +161,14 @@ export async function handleVault(req, res, parts) {
     const name = cleanPath(url.searchParams.get("name")) || "archivo"; guardPath(name);
     const len = Number(req.headers["content-length"] || 0); if (len > MAX_FILE) fail(413, `El archivo supera el máximo de ${MAX_FILE / 1048576} MB`);
     const fid = crypto.randomBytes(12).toString("hex"), iv = crypto.randomBytes(12); fs.mkdirSync(path.join(VAULT_DIR, u.id), { recursive: true });
-    const c = crypto.createCipheriv("aes-256-gcm", s.key, iv); const out = fileOf(u.id, fid); let n = 0; const used0 = usedBy(u.id);
-    try { await pipeline(req, async function* (src) { for await (const ch of src) { n += ch.length; if (n > MAX_FILE) throw Object.assign(new Error("big"), { status: 413 }); if (used0 + n > u.quota) throw Object.assign(new Error("quota"), { status: 507 }); yield ch; } }, c, fs.createWriteStream(out)); }
-    catch (e) { fs.rmSync(out, { force: true }); if (e.status === 413) fail(413, "Archivo demasiado grande"); if (e.status === 507) fail(507, "No queda espacio en tu cuenta"); throw e; }
+    const c = crypto.createCipheriv("aes-256-gcm", s.key, iv); const out = fileOf(u.id, fid); let n = 0;
+    const rk = "vault:" + fid; let reserved = len; if (!cuota.begin(u.id, rk, u.quota, reserved)) fail(507, "No queda espacio en tu cuenta");
+    try { await pipeline(req, async function* (src) { for await (const ch of src) { n += ch.length; if (n > MAX_FILE) throw Object.assign(new Error("big"), { status: 413 });
+      if (n > reserved) { const more = Math.max(cuota.STEP, n - reserved); if (!cuota.grow(u.id, rk, u.quota, more)) throw Object.assign(new Error("quota"), { status: 507 }); reserved += more; } yield ch; } }, c, fs.createWriteStream(out)); }
+    catch (e) { fs.rmSync(out, { force: true }); cuota.abort(u.id, rk); if (e.status === 413) fail(413, "Archivo demasiado grande"); if (e.status === 507) fail(507, "No queda espacio en tu cuenta"); throw e; }
     const nm = seal(s.key, name);
     db.prepare("INSERT INTO vault_files(id,user_id,name_iv,name_enc,name_tag,size,iv,tag,created) VALUES(?,?,?,?,?,?,?,?,?)").run(fid, u.id, nm.iv, nm.data, nm.tag, n, iv.toString("base64"), c.getAuthTag().toString("base64"), now());
+    cuota.release(u.id, [rk]); // ya cuenta como archivo de la bóveda
     return json(res, 200, { id: fid, name, size: n });
   }
   const f = id && db.prepare("SELECT * FROM vault_files WHERE id = ? AND user_id = ?").get(String(id), u.id);
@@ -180,7 +184,8 @@ export async function handleVault(req, res, parts) {
 }
 /* ---------------- v2: de extremo a extremo (el servidor no puede descifrar nada) ---------------- */
 /* la bóveda cuenta en la cuota de la cuenta (con lo de Archivos), contando los bytes mientras llegan */
-const usedBy = (uid) => (db.prepare("SELECT used FROM fs_state WHERE user_id = ?").get(uid)?.used || 0) + db.prepare("SELECT COALESCE(SUM(size),0) s FROM vault_files WHERE user_id = ?").get(uid).s;
+/** longitud exacta de un archivo SOTV v1 (ver web/src/os/boveda.js): cabecera 16 B + contenido + 16 B de etiqueta por bloque de 1 MiB */
+export const sotvLength = (size) => 16 + size + 16 * Math.max(1, Math.ceil(size / 1048576));
 const lidsOf = (r) => { try { return JSON.parse(r.lids || "[]"); } catch { return []; } };
 const okLids = (x) => Array.isArray(x) && x.length <= 64 && x.every(l => /^[0-9a-f]{64}$/.test(l)) ? x : null;
 const okMeta = (m) => typeof m === "string" && m.length <= 4000 && /^[A-Za-z0-9+/=]+$/.test(m) ? m : null;
@@ -221,13 +226,24 @@ async function handleE2e(req, res, u, v, parts, url) {
   }
   if (a === "files" && !id && req.method === "PUT") { // el navegador manda el contenido YA cifrado
     let lidsIn; try { lidsIn = JSON.parse(url.searchParams.get("lids") || "[]"); } catch { lidsIn = null; }
-    const meta = okMeta(url.searchParams.get("meta")), lids = okLids(lidsIn), size = Math.max(0, Number(url.searchParams.get("size")) || 0), used0 = usedBy(u.id);
+    const meta = okMeta(url.searchParams.get("meta")), lids = okLids(lidsIn);
     if (!meta || !lids) fail(400, "Datos no válidos"); if (lids.some(l => locks.has(l) && !s.open.has(l))) fail(403, "Esa carpeta tiene contraseña");
-    if (used0 + size > u.quota) fail(507, "No queda espacio en tu cuenta"); // antes de recibir nada, con el tamaño declarado
-    const fid = crypto.randomBytes(12).toString("hex"); fs.mkdirSync(path.join(VAULT_DIR, u.id), { recursive: true }); const out = fileOf(u.id, fid); let n = 0;
-    try { await pipeline(req, async function* (src) { for await (const ch of src) { n += ch.length; if (n > MAX_FILE + 1048576) throw Object.assign(new Error("big"), { status: 413 }); if (used0 + n > u.quota) throw Object.assign(new Error("quota"), { status: 507 }); yield ch; } }, fs.createWriteStream(out)); }
-    catch (e) { fs.rmSync(out, { force: true }); if (e.status === 413) fail(413, "Archivo demasiado grande"); if (e.status === 507) fail(507, "No queda espacio en tu cuenta"); throw e; }
+    // tamaño lógico (sin cifrar): entero seguro, no negativo y dentro del máximo. El cuerpo tiene que medir EXACTAMENTE
+    // lo que da el formato SOTV para ese tamaño (las carpetas son marcas sin contenido: size=0 y cuerpo vacío)
+    const rawSize = url.searchParams.get("size"), size = Number(rawSize);
+    if (!/^\d{1,16}$/.test(String(rawSize || "")) || !Number.isSafeInteger(size) || size > MAX_FILE) fail(400, "Tamaño no válido");
+    const len = req.headers["content-length"] != null ? Number(req.headers["content-length"]) : null;
+    const expected = sotvLength(size), marker = size === 0 && len === 0;
+    if (len != null && len !== expected && !marker) fail(400, "El contenido cifrado no coincide con el tamaño declarado");
+    const fid = crypto.randomBytes(12).toString("hex"), rk = "vault:" + fid;
+    if (!cuota.begin(u.id, rk, u.quota, size)) fail(507, "No queda espacio en tu cuenta"); // reserva atómica del tamaño lógico
+    fs.mkdirSync(path.join(VAULT_DIR, u.id), { recursive: true }); const out = fileOf(u.id, fid); let n = 0;
+    try {
+      await pipeline(req, async function* (src) { for await (const ch of src) { n += ch.length; if (n > expected) throw Object.assign(new Error("long"), { status: 400 }); yield ch; } }, fs.createWriteStream(out));
+      if (n !== expected && !(size === 0 && n === 0)) throw Object.assign(new Error("short"), { status: 400 });
+    } catch (e) { fs.rmSync(out, { force: true }); cuota.abort(u.id, rk); if (e.status === 400) fail(400, "El contenido cifrado no coincide con el tamaño declarado"); throw e; }
     db.prepare("INSERT INTO vault_files(id,user_id,name_iv,name_enc,name_tag,size,iv,tag,created,enc,lids) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(fid, u.id, "", meta, "", size, "", null, now(), "c", JSON.stringify(lids));
+    cuota.release(u.id, [rk]);
     return json(res, 200, { id: fid });
   }
   if (a === "files" && id && req.method === "GET") { const r = row(id); res.writeHead(200, { "content-type": "application/octet-stream", "cache-control": "no-store", "x-content-type-options": "nosniff" }); return pipeline(fs.createReadStream(fileOf(u.id, r.id)), res).catch(() => res.destroy()); }
