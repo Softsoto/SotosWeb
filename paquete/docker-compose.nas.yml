@@ -14,7 +14,8 @@
 #   SOTOS_UID=0: Sotos corre como root dentro del contenedor para leer carpetas con permisos
 #   de Synology y usar el Docker del NAS (docker.sock es de root). Quien controla Sotos
 #   controla el Docker del NAS: no lo publiques en internet sin HTTPS y contraseñas fuertes.
-#   Sin Docker ni carpetas del NAS, quita docker.sock y /nas y usa SOTOS_UID=node.
+#   Sin Docker ni carpetas del NAS, quita docker.sock, SOTOS_DOCKER_DIRECT y /nas y usa SOTOS_UID=node.
+#   Más seguro: el ayudante de Docker (README → «Seguridad: ayudante de Docker»), así Sotos no ve docker.sock.
 # © 2026 Sebastian Sotomontes
 services:
   sotos:
@@ -28,6 +29,7 @@ services:
       SOTOS_UID: "0"
       SOTOS_DATA: /volume1/docker/sotos/datos
       SOTOS_DOCKER_NETWORK: sotos-red      # los servicios opcionales se unen a esta red
+      SOTOS_DOCKER_DIRECT: "1"             # permiso explícito: este Sotos usa el Docker del NAS (docker.sock, abajo). Sin él, en producción Sotos no toca Docker
       SOTOS_CONTAINER_NAME: sotos
       SOTOS_NAS_DIR: /nas                  # Carpetas del NAS: una subcarpeta por carpeta compartida
       SOTOS_NAS_USERS: admin               # admin (por defecto) o todos

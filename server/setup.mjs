@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { db, now, rid, DATA_DIR, getSetting, setSetting, secret } from "./db.mjs";
 import { fail, json, readJson, clientIp } from "./http.mjs";
 import { hashPassword, AVATARS } from "./auth.mjs";
-import { dockerSpawn, dockerRun as dockerExec, dockerMode } from "./docker.mjs"; // Docker solo por el punto único (ayudante o directo, siempre con la política)
+import { dockerSpawn, dockerRun as dockerExec, dockerInfo } from "./docker.mjs"; // Docker solo por el punto único (ayudante o directo, siempre con la política)
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PAGE = fileURLToPath(new URL("./instalador.html", import.meta.url));
@@ -214,7 +214,8 @@ export async function handleServices(req, res, parts, user) {
   if (user.role !== "admin") fail(403, "Solo para administradores");
   if (!parts[0] && req.method === "GET") {
     const docker = DEMO ? { ok: true, out: "demostración" } : await dockerExec(["info", "--format", "{{.ServerVersion}}"]);
-    return json(res, 200, { dockerMode: dockerMode(), docker: docker.ok ? docker.out.trim() : null, dockerError: docker.ok ? null : (docker.err.split("\n").find(Boolean) || "").slice(0, 200),
+    const di = dockerInfo();
+    return json(res, 200, { dockerMode: di.mode, dockerModeError: di.error, dockerSockVisible: di.sockVisible, docker: docker.ok ? docker.out.trim() : null, dockerError: docker.ok ? null : (docker.err.split("\n").find(Boolean) || "").slice(0, 200),
       container: fs.existsSync("/.dockerenv"), network: NET || null, installing: installingServices,
       services: Object.fromEntries(Object.entries(SERVICE_ENV).map(([k, v]) => [k, !!process.env[v]])), engine: process.env.OO_ENGINE || null });
   }
