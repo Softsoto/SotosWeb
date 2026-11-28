@@ -284,7 +284,7 @@ function Backups() {
     <button className="tb-btn primary" disabled={busy || st.running} onClick={now}><Ic name="backup" /> {busy || st.running ? "Haciendo la copia…" : "Hacer una copia ahora"}</button>
     <div className="admin-files" style={{ marginTop: 14 }}>
       {!st.items.length && <div className="faint" style={{ padding: 10 }}>Todavía no hay copias.</div>}
-      {st.items.map(b => <div key={b.name} className="admin-file"><span className="admin-file-name"><b><Ic name={b.complete ? "check_circle" : "warning"} size={16} style={{ color: b.complete ? "#4f7a3a" : "#c4532f" }} /> {new Date(b.started || 0).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}</b><span className="faint">{b.reason || ""} · {b.files || 0} archivos</span></span>
+      {st.items.map(b => <div key={b.name} className="admin-file"><span className="admin-file-name"><b><Ic name={b.complete && !b.partial ? "check_circle" : "warning"} size={16} style={{ color: b.complete && !b.partial ? "#4f7a3a" : "#c4532f" }} /> {new Date(b.started || 0).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}{b.partial ? " · parcial" : ""}</b><span className="faint">{b.reason || ""} · {b.files || 0} archivos</span>{(b.avisos || []).map((a, i) => <span key={i} style={{ color: "#c4532f", fontSize: 12 }}>{a}</span>)}</span>
         <span className="faint">{fmtSize(b.bytes || 0)}</span><span className="faint">{b.finished ? ((b.finished - b.started) / 1000).toFixed(1) + " s" : ""}</span><span /><span /></div>)}
     </div>
     <div className="faint" style={{ fontSize: 12, marginTop: 12 }}>Para restaurar una copia: detén Sotos, reemplaza la carpeta de datos por el contenido de la copia y vuelve a iniciarlo.</div>

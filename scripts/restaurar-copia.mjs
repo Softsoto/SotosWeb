@@ -38,10 +38,17 @@ if (args.carpeta) {
   const s3 = s3client({ endpoint: need("endpoint").replace(/\/+$/, ""), region: args.region || "auto", bucket: need("bucket"), accessKey: need("access-key"), secret: await askHidden("Clave secreta de S3: ") });
   const P = (args.prefix === undefined ? "sotos" : String(args.prefix)).replace(/^\/+|\/+$/g, ""), PP = P ? P + "/" : "";
   const keys = await s3.list(PP + "copias/");
-  snaps = [...new Set([...keys.keys()].map(k => k.slice((PP + "copias/").length).split("/")[0]))].filter(n => keys.has(`${PP}copias/${n}/copia.json`)).sort().reverse();
-  lista = async (snap) => { const own = [...keys.keys()].filter(k => k.startsWith(`${PP}copias/${snap}/`)).map(k => k.slice(`${PP}copias/${snap}/`.length)).filter(r => r !== "lista.json");
+  snaps = [...new Set([...keys.keys()].map(k => k.slice((PP + "copias/").length).split("/")[0]))].filter(n => keys.has(`${PP}copias/${n}/copia.json`) || keys.has(`${PP}copias/${n}/completa`)).sort().reverse();
+  const opaque = new Map(); // nombres opacos (v1): ruta → objeto, sacado de la lista cifrada
+  lista = async (snap) => {
+    if (keys.has(`${PP}copias/${snap}/lista.cifrada`)) {
+      if (!key) { console.error("Esta copia está cifrada: indica la clave de copias con --clave-archivo clave-copias.key (o --clave)."); process.exit(2); }
+      const { readManifest } = await import(new URL("../server/offsite-lista.mjs", import.meta.url));
+      const m = await readManifest(s3, `${PP}copias/${snap}/lista.cifrada`, key); for (const f of m.files) opaque.set(f.rel, PP + f.obj); return m.files.map(f => "v2:" + f.rel);
+    }
+    const own = [...keys.keys()].filter(k => k.startsWith(`${PP}copias/${snap}/`)).map(k => k.slice(`${PP}copias/${snap}/`.length)).filter(r => r !== "lista.json");
     const objs = JSON.parse(await s3.get(`${PP}copias/${snap}/lista.json`)).files.map(r => "objetos:" + r); return [...own, ...objs]; };
-  bajar = async (snap, rel, to) => { const k = rel.startsWith("objetos:") ? PP + "objetos/" + rel.slice(8) : `${PP}copias/${snap}/${rel}`; const r = await s3.getStream(k); await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(to)); };
+  bajar = async (snap, rel, to) => { const k = rel.startsWith("v2:") ? opaque.get(rel.slice(3)) : rel.startsWith("objetos:") ? PP + "objetos/" + rel.slice(8) : `${PP}copias/${snap}/${rel}`; const r = await s3.getStream(k); await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(to)); };
   leerTexto = async (snap, rel) => { try { return await s3.get(`${PP}copias/${snap}/${rel}`); } catch { return null; } };
 }
 if (!snaps.length) { console.error("No hay copias completas en ese destino."); process.exit(1); }
@@ -55,10 +62,10 @@ fs.mkdirSync(dest, { recursive: true });
 console.log(`Restaurando la copia ${pick}${cifrada ? " (cifrada)" : ""} en ${dest}…`);
 let n = 0; const tmp = path.join(dest, ".descifrando");
 for (const rel0 of await lista(pick)) {
-  const rel = rel0.startsWith("objetos:") ? rel0.slice(8) : rel0; if (rel === "cifrado.json") continue;
+  const v2 = rel0.startsWith("v2:"), rel = rel0.startsWith("objetos:") ? rel0.slice(8) : v2 ? rel0.slice(3) : rel0; if (rel === "cifrado.json" || rel === "completa" || rel === "lista.cifrada") continue;
   const to = path.join(dest, ...rel.split("/")); if (!to.startsWith(dest + path.sep)) throw new Error("ruta no válida: " + rel);
   fs.mkdirSync(path.dirname(to), { recursive: true });
-  if (cifrada && rel !== "copia.json") { await bajar(pick, rel0, tmp); decryptFile(key, tmp, to); fs.rmSync(tmp, { force: true }); }
+  if (cifrada && (rel !== "copia.json" || v2)) { await bajar(pick, rel0, tmp); decryptFile(key, tmp, to); fs.rmSync(tmp, { force: true }); } // en v2 también copia.json va cifrado
   else await bajar(pick, rel0, to);
   if (++n % 100 === 0) console.log(`  ${n} archivos…`);
 }

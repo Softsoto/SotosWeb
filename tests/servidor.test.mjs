@@ -92,7 +92,8 @@ test("copia de seguridad: incluye Immich (configuración y fotos) aunque Docker 
   assert.ok(fs.existsSync(path.join(dir, "servicios", "immich", "fotos", "library", "u1", "foto.jpg")), "fotos de Immich en la copia");
   assert.ok(!fs.existsSync(path.join(dir, "servicios", "immich", "fotos", "thumbs")), "las miniaturas se regeneran: no van");
   const info = JSON.parse(fs.readFileSync(path.join(dir, "copia.json"), "utf8")); assert.ok(info.immich, "copia.json anota Immich");
-  if (!info.immich.db) assert.ok(info.immich.dbError, "sin Docker queda anotado por qué no hay volcado de la base");
+  if (!info.immich.db) { assert.ok(info.immich.dbError, "sin Docker queda anotado por qué no hay volcado de la base"); assert.equal(info.parcial, true, "y la copia queda marcada como parcial");
+    const lst = await admin.call("GET", "admin/backups"); const it = (lst.j.items || []).find(x => x.name === r.j.item.name); assert.equal(it?.partial, true, "el panel la ve como parcial"); }
   assert.ok(!fs.existsSync(path.join(dir, "clave-copias.key")), "la clave de copias nunca va en una copia");
 });
 test("bóveda de extremo a extremo: el servidor solo guarda bytes opacos y respeta la cuota", async () => {

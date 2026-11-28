@@ -19,6 +19,7 @@ import path from "node:path";
 import os from "node:os";
 import { getSetting, setSetting, secret, DATA_DIR } from "./db.mjs";
 import { backupKey, encryptFile, encSize, keyIdHex } from "./cifra-copias.mjs";
+import { namingKey, readManifest } from "./offsite-lista.mjs"; // también los usa el script de restauración
 import { listBackups, BACKUP_DIR, afterBackup } from "./backup.mjs";
 import { s3client as s3raw, sigV4 } from "./s3.mjs";
 export { sigV4 };
@@ -57,7 +58,7 @@ export function saveOffsite(b) {
 /* ---------------- envío ---------------- */
 function walkFiles(dir, rel = "", out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name), r = rel ? rel + "/" + e.name : e.name;
-    if (e.isDirectory()) walkFiles(p, r, out); else if (e.isFile()) out.push({ rel: r, abs: p, size: fs.statSync(p).size }); }
+    if (e.isDirectory()) walkFiles(p, r, out); else if (e.isFile()) { const st = fs.statSync(p); out.push({ rel: r, abs: p, size: st.size, mtime: Math.floor(st.mtimeMs) }); } }
   return out;
 }
 let running = null;
@@ -86,29 +87,45 @@ export function runOffsite(log = () => {}) {
       for (const old of all.slice(c.keep)) fs.rmSync(path.join(c.folder, old), { recursive: true, force: true });
       for (const old of all) if (old !== b.name && !fs.existsSync(path.join(c.folder, old, "cifrado.json"))) fs.rmSync(path.join(c.folder, old), { recursive: true, force: true }); // copias viejas sin cifrar
     } else {
-      const s3 = s3client(c.s3), P = c.s3.prefix ? c.s3.prefix + "/" : "";
+      /* S3, nombres opacos (v1): ni rutas ni nombres de archivo quedan a la vista del almacenamiento.
+         · contenido:   objetos2/<HMAC(ruta, tamaño, fecha)>  — un archivo editado (aunque mida lo mismo) es otro objeto
+         · cada copia:  copias/<fecha>/<HMAC(ruta)>           — base de datos, configuración, copia.json
+         · lista:       copias/<fecha>/lista.cifrada          — ruta → objeto, cifrada con la clave de copias
+         · completa:    copias/<fecha>/completa               — vacío, se escribe al final */
+      const s3 = s3client(c.s3), P = c.s3.prefix ? c.s3.prefix + "/" : "", nk = namingKey(key);
+      const obj = (f) => "objetos2/" + crypto.createHmac("sha256", nk).update(`obj\0${f.rel}\0${f.size}\0${f.mtime}`).digest("hex");
+      const own = (rel) => `copias/${b.name}/` + crypto.createHmac("sha256", nk).update(`copia\0${b.name}\0${rel}`).digest("hex");
       log("Revisando lo que ya está en el almacenamiento…");
-      const have = await s3.list(P + "objetos/");
-      const manifest = { name: b.name, created: b.started, cifrado: "SOTB1", clave: keyIdHex(key), files: [] };
+      const have = await s3.list(P + "objetos2/");
+      const manifest = { v: 2, name: b.name, created: b.started, cifrado: "SOTB1", clave: keyIdHex(key), files: [] };
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-envio-")), cif = (abs) => { const t = path.join(tmpDir, "x"); encryptFile(key, abs, t); return t; };
       try {
-      for (const f of files) {
-        if (f.rel === "copia.json") continue;
-        if (LINKABLE.has(f.rel.split("/")[0])) { const k = P + "objetos/" + f.rel; manifest.files.push(f.rel);
-          if (have.get(k) === encSize(f.size)) { reused++; continue; } await s3.put(k, cif(f.abs)); sent++; bytes += f.size; if (sent % 50 === 0) log(`${sent} archivo(s) enviados…`); }
-        else { await s3.put(P + `copias/${b.name}/${f.rel}`, cif(f.abs)); sent++; bytes += f.size; }
-      }
+        for (const f of files) {
+          const linkable = LINKABLE.has(f.rel.split("/")[0]) && f.rel !== "copia.json", k = linkable ? obj(f) : own(f.rel);
+          manifest.files.push({ rel: f.rel, obj: k });
+          if (linkable && have.get(P + k) === encSize(f.size)) { reused++; continue; }
+          await s3.put(P + k, cif(f.abs)); sent++; bytes += f.size; if (sent % 50 === 0) log(`${sent} archivo(s) enviados…`);
+        }
+        const mf = path.join(tmpDir, "lista.json"); fs.writeFileSync(mf, JSON.stringify(manifest));
+        await s3.put(P + `copias/${b.name}/lista.cifrada`, cif(mf));
       } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
-      await s3.putText(P + `copias/${b.name}/cifrado.json`, marca);
-      await s3.putText(P + `copias/${b.name}/lista.json`, JSON.stringify(manifest));
-      await s3.put(P + `copias/${b.name}/copia.json`, path.join(src, "copia.json")); // al final: marca la copia como completa
-      // rotación y limpieza del contenido que ya ninguna copia usa
-      const snaps = [...new Set([...(await s3.list(P + "copias/")).keys()].map(k => k.slice((P + "copias/").length).split("/")[0]))].sort().reverse();
-      const viejas = []; for (const s of snaps) { if (s === b.name) continue; const ks = await s3.list(P + `copias/${s}/`); if (!ks.has(P + `copias/${s}/cifrado.json`)) viejas.push(s); } // copias viejas sin cifrar
-      for (const old of [...snaps.slice(c.keep), ...viejas]) for (const k of (await s3.list(P + `copias/${old}/`)).keys()) await s3.del(k);
-      snaps.splice(0, snaps.length, ...snaps.filter(s => !viejas.includes(s)));
-      const used = new Set(); for (const s of snaps.slice(0, c.keep)) { try { for (const r of JSON.parse(await s3.get(P + `copias/${s}/lista.json`)).files) used.add(P + "objetos/" + r); } catch {} }
-      if (used.size) for (const k of (await s3.list(P + "objetos/")).keys()) if (!used.has(k)) await s3.del(k);
+      await s3.putText(P + `copias/${b.name}/cifrado.json`, JSON.stringify({ formato: "SOTB1", nombres: "opacos-v1", clave: keyIdHex(key), nota: "Cifrada con la clave de copias de Sotos. Se restaura con scripts/restaurar-copia.mjs" }, null, 2));
+      await s3.putText(P + `copias/${b.name}/completa`, "", "text/plain"); // al final: la copia está entera
+      // rotación: se conservan las últimas N completas; el contenido que ya ninguna usa se borra.
+      // Si alguna lista conservada no se puede leer, NO se borra contenido (mejor sobrar que borrar algo vivo).
+      const all = await s3.list(P + "copias/"), snapOf = (k) => k.slice((P + "copias/").length).split("/")[0];
+      const snaps = [...new Set([...all.keys()].map(snapOf))].sort().reverse();
+      const complete = (s) => all.has(P + `copias/${s}/completa`) || all.has(P + `copias/${s}/copia.json`), encrypted = (s) => all.has(P + `copias/${s}/cifrado.json`);
+      const keepers = snaps.filter(s => complete(s) && encrypted(s)).slice(0, c.keep);
+      for (const s of snaps) if (!keepers.includes(s) && s !== b.name) for (const k of [...all.keys()].filter(k => snapOf(k) === s)) await s3.del(k);
+      const used = new Set(); let readable = true;
+      for (const s of keepers) {
+        try {
+          if (all.has(P + `copias/${s}/lista.cifrada`)) { for (const f of (await readManifest(s3, P + `copias/${s}/lista.cifrada`, key)).files) used.add(P + f.obj); }
+          else for (const r of JSON.parse(await s3.get(P + `copias/${s}/lista.json`)).files) used.add(P + "objetos/" + r); // formato anterior
+        } catch (e) { readable = false; log("No se pudo leer la lista de la copia " + s + ": no se borra contenido viejo esta vez"); }
+      }
+      if (readable) for (const pre of ["objetos2/", "objetos/"]) for (const k of (await s3.list(P + pre)).keys()) if (!used.has(k)) await s3.del(k);
     }
     const st = { ok: true, at: Date.now(), backup: b.name, sent, reused, bytes, secs: Math.round((Date.now() - t0) / 1000), kind: c.kind };
     setSetting("offsiteStatus", st); console.log(`[copias] fuera del servidor: ${b.name} · ${sent} enviados, ${reused} ya estaban`); return st;

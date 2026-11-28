@@ -80,7 +80,7 @@ function copyTree(src, dst, link, acc) {
 export function listBackups() {
   if (!fs.existsSync(BACKUP_DIR)) return [];
   return fs.readdirSync(BACKUP_DIR, { withFileTypes: true }).filter(e => e.isDirectory() && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?$/.test(e.name))
-    .map(e => { let info = {}; try { info = JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, e.name, "copia.json"), "utf8")); } catch {} return { name: e.name, ...info, complete: !!info.finished }; })
+    .map(e => { let info = {}; try { info = JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, e.name, "copia.json"), "utf8")); } catch {} return { name: e.name, ...info, complete: !!info.finished, partial: !!info.parcial }; })
     .sort((a, b) => b.name.localeCompare(a.name));
 }
 
@@ -103,6 +103,8 @@ export function runBackup(reason = "automática") {
       }
       const immich = await backupImmich(dir, acc).catch(e => ({ ok: false, error: e.message }));
       const info = { reason, started: t0, finished: Date.now(), files: acc.files, bytes: acc.bytes, linked: acc.linked, ...(immich ? { immich } : {}) };
+    // una copia sin la base de datos de Immich NO es una restauración completa: queda marcada y el panel lo avisa
+    if (immich && (immich.ok === false || immich.dbError)) { info.parcial = true; info.avisos = ["Fotos (Immich): no se pudo volcar su base de datos (" + String(immich.dbError || "error").slice(0, 160) + "). Las fotos están, pero sin álbumes, caras ni cuentas de Immich."]; }
       fs.writeFileSync(path.join(dir, "copia.json"), JSON.stringify(info, null, 2));
       // rotación: se borran las más viejas
       for (const old of listBackups().slice(KEEP)) fs.rmSync(path.join(BACKUP_DIR, old.name), { recursive: true, force: true });
