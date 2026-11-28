@@ -75,8 +75,9 @@ const APP_LOADERS = {
   calendar: () => import("./calendar.jsx"),
   tasks: () => import("./tasks.jsx"),
   panel: () => import("./panel-control.jsx"),
+  comprimidos: () => import("./comprimidos.jsx"),
 };
-const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", BrowserApp: "apps3", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel" };
+const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", BrowserApp: "apps3", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" };
 const lazyCache = {};
 const lazyComp = (name) => lazyCache[name] || (lazyCache[name] = React.lazy(() => APP_LOADERS[COMP_MODULE[name]]().then(m => ({ default: m[name] }))));
 const APP_COMPONENTS = { ...Vault, ...Worlds, ...Contacts, ...Donar, ...Descargas, ...Nas, ...Object.fromEntries(Object.keys(COMP_MODULE).map(k => [k, lazyComp(k)])) };
@@ -741,6 +742,7 @@ function OS() {
     const ext = vfs.extOf(n.name), usable = (id) => APP_BY_ID[id] && appAllowed(id, vfs.getState().user);
     const pref = defaultsRef.current[ext];
     if (pref && usable(pref)) return openApp(pref, { fileId: n.id });
+    if (/\.(zip|rar|7z|tar|tgz|tbz2?|txz|gz|bz2|xz|cbr)$/i.test(n.name) && !/\.(docx|xlsx|pptx)$/i.test(n.name) && usable("comprimidos")) return openApp("comprimidos", { fileId: n.id }); // comprimidos: ver antes de extraer
     const app = ROUTE[n.type] || APPS.find(a => a.ext && a.opens?.includes(ext) && usable(a.id))?.id; // sin app propia: la primera app del SDK que lo abre
     if (app) return openApp(app, { fileId: n.id });
     toast(`No hay una app para abrir “${n.name}”`, { icon: "help", action: { label: "Descargar", run: () => vfs.download(n.id) } });

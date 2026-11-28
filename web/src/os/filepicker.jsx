@@ -38,7 +38,7 @@ export function FilePickerHost() {
   return <Picker key={req.opts.title || req.opts.mode || "p"} {...req.opts} done={req.resolve} />;
 }
 
-function Picker({ mode = "open", title, types = null, exts = null, multiple = false, name: defName = "", allowDevice = true, start = null, done }) {
+function Picker({ mode = "open", title, types = null, exts = null, multiple = false, allowFolders = false, name: defName = "", allowDevice = true, start = null, done }) {
   const root = vfs.useVfs(s => s.root);
   const findTop = (nm) => (root.children || []).find(c => c.type === "folder" && c.name === nm)?.id;
   const startAt = () => { const last = (() => { try { return localStorage.getItem(LAST); } catch { return null; } })(); const cand = start || (types?.length === 1 && { img: "Imágenes", audio: "Música", video: "Vídeos" }[types[0]] && findTop({ img: "Imágenes", audio: "Música", video: "Vídeos" }[types[0]])) || last; return cand && vfs.node(cand)?.type === "folder" ? cand : vfs.ROOT; };
@@ -70,10 +70,10 @@ function Picker({ mode = "open", title, types = null, exts = null, multiple = fa
       return finish({ folderId: cwd, name: nm, replaceId: clash?.id || null });
     }
     if (pickFolder) return finish(sel.length ? vfs.node(sel[0]) : folder);
-    const nodes = sel.map(vfs.node).filter(n => n && n.type !== "folder"); if (nodes.length) finish(nodes);
+    const nodes = sel.map(vfs.node).filter(n => n && (allowFolders || n.type !== "folder")); if (nodes.length) finish(nodes);
   };
   const click = (n, e) => {
-    if (n.type === "folder" && !pickFolder) { setSel([]); return; }
+    if (n.type === "folder" && !pickFolder && !allowFolders) { setSel([]); return; } // allowFolders: las carpetas también se eligen (p. ej. para un ZIP)
     if (multiple && (e.ctrlKey || e.metaKey)) setSel(s => s.includes(n.id) ? s.filter(x => x !== n.id) : [...s, n.id]);
     else setSel([n.id]);
     if (mode === "save" && n.type !== "folder") setFname(n.name);
@@ -81,7 +81,7 @@ function Picker({ mode = "open", title, types = null, exts = null, multiple = fa
   const dbl = (n) => { if (n.type === "folder") open(n.id); else if (mode === "open") finish([n]); else if (mode === "save") { setFname(n.name); } };
   const newFolder = () => { const nm = vfs.uniqueName(folder, "Carpeta nueva"); const id = vfs.mkdir(cwd, nm); if (id) { toast(`Carpeta «${nm}» creada`, { icon: "create_new_folder" }); } };
   const fromDevice = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) finish(f); };
-  const can = mode === "save" ? !!fname.trim() : pickFolder ? true : sel.some(id => vfs.node(id)?.type !== "folder");
+  const can = mode === "save" ? !!fname.trim() : pickFolder ? true : sel.some(id => allowFolders || vfs.node(id)?.type !== "folder");
   const heading = title || (mode === "save" ? "Guardar como" : pickFolder ? "Elegir carpeta" : multiple ? "Abrir archivos" : "Abrir archivo");
   const accept = exts ? exts.map(x => "." + x).join(",") : types?.length ? types.map(t => ({ img: "image/*", audio: "audio/*", video: "video/*", pdf: ".pdf", docx: ".docx,.doc,.odt,.rtf", xlsx: ".xlsx,.xls,.ods,.csv", pptx: ".pptx,.ppt,.odp" }[t] || "")).filter(Boolean).join(",") : undefined;
 

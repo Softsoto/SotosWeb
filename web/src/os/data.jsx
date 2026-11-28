@@ -27,6 +27,7 @@ const APPS = [
   { id: "vault",    name: "Bóveda",    icon: "lock",              color: "#3b4046", comp: "VaultApp",     size: { w: 980, h: 680 }, hidden: true }, // secreta: 5 pulsaciones al logo de Aplicaciones
   { id: "cine",     name: "Cine",      icon: "live_tv",           color: "#6b2d5c", comp: "CineApp",      size: { w: 1240, h: 780 } },
   { id: "fotos",    name: "Fotos",     icon: "photo_library",     color: "#1f7a78", comp: "FotosApp",     size: { w: 1240, h: 780 } },
+  { id: "comprimidos", name: "Archivos comprimidos", icon: "folder_zip", color: "#8a6d2f", comp: "ArchiveApp", size: { w: 960, h: 660 } },
   { id: "paint",    name: "Paint",     icon: "palette",           color: "#7a3e6b", comp: "PaintApp",     size: { w: 1180, h: 800 } },
   { id: "diagrams", name: "Diagramas", icon: "account_tree",      color: "#3b6e8f", comp: "DiagramsApp",  size: { w: 1280, h: 820 } },
   { id: "whiteboard", name: "Pizarra", icon: "draw",              color: "#5a5689", comp: "WhiteboardApp", size: { w: 1240, h: 800 } },
