@@ -71,7 +71,12 @@ if (process.platform === "win32") {
 fs.rmSync(path.join(OUT, "stage"), { recursive: true, force: true });
 
 // huellas
-const sums = fs.readdirSync(OUT).filter(f => !f.endsWith(".txt")).map(f => `${crypto.createHash("sha256").update(fs.readFileSync(path.join(OUT, f))).digest("hex")}  ${f}`);
+const sums = fs.readdirSync(OUT).filter(f => !f.endsWith(".txt") && !f.endsWith(".sig") && fs.statSync(path.join(OUT, f)).isFile()).map(f => `${crypto.createHash("sha256").update(fs.readFileSync(path.join(OUT, f))).digest("hex")}  ${f}`);
 fs.writeFileSync(path.join(OUT, "SHA256SUMS.txt"), sums.join("\n") + "\n");
+// firma ed25519 de la lista (la clave privada vive fuera del repositorio; sin ella no se publica)
+const FIRMA = process.env.SOTOS_FIRMA_KEY || path.resolve(ROOT, "..", "SotosOS-firma", "sotos-firma.pem");
+if (!fs.existsSync(FIRMA)) { console.error("\n  ✗ Falta la clave de firma (" + FIRMA + "): sin firma, los servidores no instalan la versión."); process.exit(1); }
+const sig = crypto.sign(null, fs.readFileSync(path.join(OUT, "SHA256SUMS.txt")), crypto.createPrivateKey(fs.readFileSync(FIRMA)));
+fs.writeFileSync(path.join(OUT, "SHA256SUMS.txt.sig"), sig.toString("base64") + "\n"); log("SHA256SUMS.txt firmado (ed25519)");
 for (const f of fs.readdirSync(OUT)) log(`${f.padEnd(32)} ${(fs.statSync(path.join(OUT, f)).size / 1048576).toFixed(1)} MB`);
 console.log(`\n  Paquetes de Sotos ${V} listos en dist-paquetes/`);

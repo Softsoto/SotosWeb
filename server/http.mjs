@@ -1,3 +1,4 @@
+import { db } from "./db.mjs";
 /* ============================================================
    Sotos OS — utilidades HTTP mínimas (sin dependencias)
    © 2026 Sebastian Sotomontes
@@ -27,15 +28,26 @@ export function cookies(req) {
 }
 export const clientIp = (req) => (process.env.TRUST_PROXY ? (req.headers["x-forwarded-for"] || "").split(",")[0].trim() : "") || req.socket.remoteAddress || "?";
 
-/* límite de intentos por clave (login, registro) */
-const buckets = new Map();
+/* límite de intentos por clave (login, 2FA, registro, recuperación…)
+   En memoria (rápido) y guardado en SQLite cada 5 s: reiniciar el servidor no borra los bloqueos.
+   Sotos corre en un solo proceso con una sola base; varias instancias necesitarían un almacén compartido. */
+const buckets = new Map(), dirty = new Set();
+db.exec("CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, reset INTEGER NOT NULL)");
+try { for (const r of db.prepare("SELECT key, n, reset FROM rate_limits WHERE reset > ?").all(Date.now())) buckets.set(r.key, { n: r.n, reset: r.reset }); } catch {}
 export function rateLimit(key, max, windowMs) {
   const t = Date.now(); const b = buckets.get(key) || { n: 0, reset: t + windowMs };
   if (t > b.reset) { b.n = 0; b.reset = t + windowMs; }
-  b.n++; buckets.set(key, b);
+  b.n++; buckets.set(key, b); if (windowMs >= 60_000) dirty.add(key); // las ventanas muy cortas no hace falta guardarlas
   if (b.n > max) fail(429, `Demasiados intentos. Espera ${Math.ceil((b.reset - t) / 1000)} s.`);
 }
-setInterval(() => { const t = Date.now(); for (const [k, b] of buckets) if (t > b.reset) buckets.delete(k); }, 60_000).unref();
+export function flushRateLimits() {
+  if (!dirty.size) return; const up = db.prepare("INSERT INTO rate_limits(key, n, reset) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET n = excluded.n, reset = excluded.reset");
+  try { db.exec("BEGIN"); for (const k of dirty) { const b = buckets.get(k); if (b) up.run(k, b.n, b.reset); } db.exec("COMMIT"); } catch { try { db.exec("ROLLBACK"); } catch {} }
+  dirty.clear();
+}
+setInterval(flushRateLimits, 5_000).unref();
+setInterval(() => { const t = Date.now(); for (const [k, b] of buckets) if (t > b.reset) buckets.delete(k); try { db.prepare("DELETE FROM rate_limits WHERE reset < ?").run(t); } catch {} }, 60_000).unref();
+for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, () => { try { flushRateLimits(); } catch {} process.exit(0); });
 
 /* JWT HS256 (ONLYOFFICE y enlaces firmados) */
 import crypto from "node:crypto";

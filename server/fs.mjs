@@ -13,6 +13,7 @@ import { guardLocked, handleLocks } from "./candados.mjs";
 
 const SAFE_ID = /^[a-z0-9]{6,40}$/i;
 const MAX_FILE = Number(process.env.SOTOS_MAX_FILE_MB || 512) * 1024 * 1024;
+const inflight = new Map(); // bytes que cada cuenta está subiendo en este momento (para la cuota)
 const MEDIA_TYPES = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mkv: "video/x-matroska", mov: "video/quicktime", ogv: "video/ogg",
   mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac",
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif" };
@@ -164,16 +165,25 @@ export async function handleFs(req, res, parts) {
     if (req.method === "PUT") {
       const len = Number(req.headers["content-length"] || 0);
       if (len > MAX_FILE) fail(413, `El archivo supera el máximo de ${MAX_FILE / 1048576} MB`);
-      const used = db.prepare("SELECT used FROM fs_state WHERE user_id = ?").get(user.id)?.used || 0;
-      if (used + len > user.quota) fail(507, "No queda espacio en tu cuenta");
+      const usedNow = () => db.prepare("SELECT used FROM fs_state WHERE user_id = ?").get(user.id)?.used || 0;
+      let used = usedNow();
+      if (used + (inflight.get(user.id) || 0) + len > user.quota) fail(507, "No queda espacio en tu cuenta");
       fs.mkdirSync(path.dirname(p), { recursive: true });
       try { snapshotVersion(user.id, id); } catch {} // el contenido anterior pasa al historial
-      const tmp = p + ".part-" + process.pid;
-      let n = 0;
+      const tmp = p + ".part-" + process.pid + "-" + Math.random().toString(36).slice(2, 8);
+      // la cuota se cuenta con los bytes REALES mientras llegan (con o sin Content-Length) y sumando lo que la misma
+      // cuenta está subiendo a la vez, así varias subidas en paralelo tampoco se pasan juntas
+      let n = 0, desde = 0; const add = (d) => inflight.set(user.id, Math.max(0, (inflight.get(user.id) || 0) + d));
       try {
-        await pipeline(req, async function* (src) { for await (const c of src) { n += c.length; if (n > MAX_FILE) throw Object.assign(new Error("too big"), { status: 413 }); yield c; } }, fs.createWriteStream(tmp));
+        await pipeline(req, async function* (src) { for await (const c of src) {
+          n += c.length; add(c.length);
+          if (n > MAX_FILE) throw Object.assign(new Error("too big"), { status: 413 });
+          if (n - desde > 4 * 1048576) { used = usedNow(); desde = n; } // lo que otras subidas ya terminaron
+          if (used + inflight.get(user.id) > user.quota) throw Object.assign(new Error("quota"), { status: 507 });
+          yield c; } }, fs.createWriteStream(tmp));
         fs.renameSync(tmp, p);
-      } catch (e) { fs.rmSync(tmp, { force: true }); if (e.status === 413) fail(413, "Archivo demasiado grande"); throw e; }
+      } catch (e) { fs.rmSync(tmp, { force: true }); if (e.status === 413) fail(413, "Archivo demasiado grande"); if (e.status === 507) fail(507, "No queda espacio en tu cuenta"); throw e; }
+      finally { add(-n); }
       return json(res, 200, { ok: true, size: n });
     }
   }

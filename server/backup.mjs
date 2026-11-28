@@ -13,6 +13,8 @@
    © 2026 Sebastian Sotomontes
    ============================================================ */
 import fs from "node:fs";
+import zlib from "node:zlib";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import { db, DATA_DIR } from "./db.mjs";
 
@@ -20,8 +22,41 @@ export const BACKUP_DIR = path.resolve(process.env.SOTOS_BACKUP_DIR || path.join
 const KEEP = Math.max(1, Number(process.env.SOTOS_BACKUP_KEEP || 7));
 const HOUR = process.env.SOTOS_BACKUP_HOUR === "off" ? null : Number(process.env.SOTOS_BACKUP_HOUR ?? 3);
 // lo que no se copia: las propias copias, cachés que se regeneran y los archivos de la base (van por VACUUM INTO)
-const SKIP = new Set(["copias", "media-cache", "biblioteca", "servicios", "sotos.db", "sotos.db-wal", "sotos.db-shm"]); // biblioteca y servicios se regeneran
+const SKIP = new Set(["copias", "media-cache", "biblioteca", "servicios", "sotos.db", "sotos.db-wal", "sotos.db-shm", "clave-copias.key", "codigo-instalacion.txt"]); // la clave de copias nunca entra en una copia // biblioteca y servicios se regeneran
 const LINKABLE = new Set(["blobs", "vault"]); // contenido inmutable: se enlaza
+
+/* Immich (Fotos) vive en DATA_DIR/servicios/immich: su base va en Postgres dentro de Docker y las fotos en UPLOAD_LOCATION.
+   Se respalda aparte: configuración, volcado de la base (pg_dumpall, comprimido) y la biblioteca (enlazada: no ocupa de nuevo).
+   Miniaturas y videos recodificados se regeneran solos. Si Docker no responde, la copia sigue y queda anotado. */
+const IMMICH_DIR = path.join(DATA_DIR, "servicios", "immich");
+const readEnv = (f) => Object.fromEntries(fs.readFileSync(f, "utf8").split(/\r?\n/).map(l => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/)).filter(Boolean).map(m => [m[1], m[2].replace(/^["']|["']$/g, "")]));
+async function backupImmich(dir, acc) {
+  if (!fs.existsSync(path.join(IMMICH_DIR, ".env"))) return null;
+  const out = path.join(dir, "servicios", "immich"), env = readEnv(path.join(IMMICH_DIR, ".env")), info = { ok: true };
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of fs.readdirSync(IMMICH_DIR)) if (/^(\.env|example\.env|docker-compose.*\.ya?ml)$/.test(f)) fs.copyFileSync(path.join(IMMICH_DIR, f), path.join(out, f));
+  // base de datos: volcado consistente desde el contenedor
+  const dump = path.join(dir, "servicios-db"); fs.mkdirSync(dump, { recursive: true });
+  try {
+    await new Promise((ok, bad) => {
+      const p = spawn("docker", ["exec", "immich_postgres", "pg_dumpall", "--clean", "--if-exists", "-U", env.DB_USERNAME || "postgres"], { windowsHide: true });
+      const gz = zlib.createGzip(), file = fs.createWriteStream(path.join(dump, "immich.sql.gz")); let err = "";
+      p.stdout.pipe(gz).pipe(file); p.stderr.on("data", d => { err = (err + d).slice(-500); });
+      p.on("error", bad); p.on("close", c => c === 0 ? file.on("close", ok) : bad(new Error(err.trim() || "pg_dumpall terminó con código " + c)));
+    });
+    info.db = fs.statSync(path.join(dump, "immich.sql.gz")).size; acc.bytes += info.db;
+  } catch (e) { info.ok = false; info.dbError = String(e.message).slice(0, 300); fs.rmSync(path.join(dump, "immich.sql.gz"), { force: true }); }
+  // fotos subidas a Immich (si están en una carpeta y no en un volumen de Docker)
+  const up = env.UPLOAD_LOCATION ? path.resolve(IMMICH_DIR, env.UPLOAD_LOCATION) : null;
+  if (up && fs.existsSync(up) && fs.statSync(up).isDirectory()) {
+    for (const e of fs.readdirSync(up, { withFileTypes: true })) {
+      if (!e.isDirectory() || ["thumbs", "encoded-video"].includes(e.name)) continue;
+      copyTree(path.join(up, e.name), path.join(out, "fotos", e.name), true, acc);
+    }
+    info.fotos = true;
+  }
+  return info;
+}
 
 let running = null, lastError = null;
 export const afterBackup = []; // tareas al terminar una copia (p. ej. enviarla fuera del servidor)
@@ -66,7 +101,8 @@ export function runBackup(reason = "automática") {
         if (e.isDirectory()) copyTree(s, path.join(dir, e.name), LINKABLE.has(e.name), acc);
         else if (e.isFile()) { fs.copyFileSync(s, path.join(dir, e.name)); acc.files++; acc.bytes += fs.statSync(s).size; }
       }
-      const info = { reason, started: t0, finished: Date.now(), files: acc.files, bytes: acc.bytes, linked: acc.linked };
+      const immich = await backupImmich(dir, acc).catch(e => ({ ok: false, error: e.message }));
+      const info = { reason, started: t0, finished: Date.now(), files: acc.files, bytes: acc.bytes, linked: acc.linked, ...(immich ? { immich } : {}) };
       fs.writeFileSync(path.join(dir, "copia.json"), JSON.stringify(info, null, 2));
       // rotación: se borran las más viejas
       for (const old of listBackups().slice(KEEP)) fs.rmSync(path.join(BACKUP_DIR, old.name), { recursive: true, force: true });

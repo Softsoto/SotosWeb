@@ -45,15 +45,30 @@ function updatable() {
   return { ok: true, mode: m };
 }
 
+/* Firma de las versiones: cada release trae SHA256SUMS.txt firmado con ed25519 (SHA256SUMS.txt.sig). La clave pública va
+   aquí dentro; la privada solo la tiene quien publica. Si falta la firma, no coincide, o la huella del paquete no está en la
+   lista firmada, NO se instala nada (aunque alguien entre a la cuenta de GitHub y publique otra cosa). */
+const FIRMA_PUB = crypto.createPublicKey(`-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAwtRJMXotwsOmSQhwnC4YlTtWiVUK0IYnCVMIZMXqRXA=
+-----END PUBLIC KEY-----`);
+/** comprueba la firma de la lista de huellas y devuelve la huella firmada del archivo pedido */
+export function verifiedSum(sumsText, sigB64, fileName, pub = FIRMA_PUB) {
+  let sig; try { sig = Buffer.from(String(sigB64 || "").trim(), "base64"); } catch { sig = null; }
+  if (!sig || sig.length !== 64) throw new Error("La versión publicada no trae una firma válida: no se instaló nada");
+  if (!crypto.verify(null, Buffer.from(sumsText, "utf8"), pub, sig)) throw new Error("La firma de la versión no es de Sotos: no se instaló nada");
+  const line = String(sumsText).split(/\r?\n/).map(l => l.trim().split(/\s+/)).find(([h, n]) => n === fileName && /^[0-9a-f]{64}$/.test(h || ""));
+  if (!line) throw new Error("El paquete no está en la lista firmada: no se instaló nada");
+  return line[0];
+}
 let cache = null;
 export async function checkUpdate(force = false) {
   if (!force && cache && Date.now() - cache.at < 6 * 3600_000) return cache.data;
   const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { accept: "application/vnd.github+json", "user-agent": "Sotos-updater" }, signal: AbortSignal.timeout(15_000) });
   if (!r.ok) throw new Error(`GitHub respondió ${r.status}`);
   const rel = await r.json(); const latest = String(rel.tag_name || "").replace(/^v/, "");
-  const asset = (rel.assets || []).find(a => /^sotos-[\d.]+\.tar\.gz$/.test(a.name));
+  const asset = (rel.assets || []).find(a => /^sotos-[\d.]+\.tar\.gz$/.test(a.name)), sums = (rel.assets || []).find(a => a.name === "SHA256SUMS.txt"), sig = (rel.assets || []).find(a => a.name === "SHA256SUMS.txt.sig");
   const data = { current: currentVersion(), latest, newer: cmp(latest, currentVersion()) > 0, name: rel.name, notes: String(rel.body || "").slice(0, 6000), url: rel.html_url, published: rel.published_at,
-    asset: asset ? { name: asset.name, url: asset.browser_download_url, size: asset.size, digest: asset.digest || null } : null, ...updatable() };
+    asset: asset ? { name: asset.name, url: asset.browser_download_url, size: asset.size, digest: asset.digest || null } : null, sums: sums?.browser_download_url || null, sig: sig?.browser_download_url || null, signed: !!(sums && sig), ...updatable() };
   cache = { at: Date.now(), data }; return data;
 }
 
@@ -99,13 +114,17 @@ const smoke = (root) => sh(process.execPath, [path.join(root, "server", "index.m
 /** baja el paquete publicado, comprueba su huella y lo descomprime; devuelve la carpeta con la versión nueva */
 async function download(info, dir, log) {
   if (!info.asset) throw new Error("La versión publicada no trae el paquete de Sotos");
+  if (!info.sums || !info.sig) throw new Error("La versión publicada no está firmada: no se instaló nada");
+  const txt = async (u) => { const x = await fetch(u, { signal: AbortSignal.timeout(30_000) }); if (!x.ok) throw new Error("No se pudo descargar la firma de la versión"); return x.text(); };
+  const want = verifiedSum(await txt(info.sums), await txt(info.sig), info.asset.name); // primero la firma: si no es de Sotos, ni se baja el paquete
   const file = path.join(dir, info.asset.name);
   log(`Descargando Sotos ${info.latest} (${(info.asset.size / 1048576).toFixed(1)} MB)…`);
   const r = await fetch(info.asset.url, { signal: AbortSignal.timeout(600_000) }); if (!r.ok) throw new Error("No se pudo descargar el paquete");
   const buf = Buffer.from(await r.arrayBuffer()); fs.writeFileSync(file, buf);
   const sum = crypto.createHash("sha256").update(buf).digest("hex");
+  if (sum !== want) throw new Error("La huella del paquete no coincide con la lista firmada: no se instaló nada");
   if (info.asset.digest && info.asset.digest !== "sha256:" + sum) throw new Error("La huella del paquete no coincide: no se instaló nada");
-  log("Paquete verificado. Descomprimiendo…");
+  log("Firma y paquete verificados. Descomprimiendo…");
   const x = path.join(dir, "x"); fs.mkdirSync(x); await sh("tar", ["-xzf", file, "-C", x]);
   const top = fs.readdirSync(x).map(n => path.join(x, n)).find(p => fs.existsSync(path.join(p, "VERSION")));
   if (!top) throw new Error("El paquete no tiene el formato esperado");

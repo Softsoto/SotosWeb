@@ -1,0 +1,1 @@
+{ "name": "sotos", "private": true, "description": "Sotos Web - (c) 2026 Sebastian Sotomontes", "scripts": { "test": "node --test tests/unitarias.test.mjs tests/servidor.test.mjs", "build": "npm --prefix web ci && npm --prefix web run build" } }

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { db, now, rid, BLOB_DIR, DATA_DIR, getSetting, setSetting } from "./db.mjs";
-import { fail, json, readJson } from "./http.mjs";
+import { fail, json, readJson, rateLimit } from "./http.mjs";
 import { requireUser, hashPassword, registration, defaultQuota, verifyPassword, AVATARS, accountEdit } from "./auth.mjs";
 import { loadState, applyOps, blobPath } from "./fs.mjs";
 import { addNotification } from "./social.mjs";
@@ -18,6 +18,7 @@ import { totpDisable } from "./totp.mjs";
 import { checkUpdate, applyUpdate, currentVersion, restart } from "./updates.mjs";
 import { sysMailConfig, saveSysMail, sendSystemMail, publicUrl } from "./mail.mjs";
 import { publicOffsite, saveOffsite, runOffsite, testOffsite } from "./offsite.mjs";
+import { backupKey, keyIdHex } from "./cifra-copias.mjs";
 import { donations, saveDonations, KINDS } from "./donaciones.mjs";
 
 // registro de lo que hace cada administrador (transparencia: quién vio, borró o cambió qué)
@@ -102,6 +103,10 @@ export async function handleAdmin(req, res, parts) {
     if (req.method === "GET") return json(res, 200, publicOffsite());
     if (req.method === "PUT") { const b = await readJson(req, 16384); try { saveOffsite(b.config ?? null); } catch (e) { fail(e.status || 400, e.message); } audit(me, null, "configurar copia fuera del servidor"); return json(res, 200, publicOffsite()); }
     if (req.method === "POST" && id === "test") { try { return json(res, 200, await testOffsite()); } catch (e) { fail(502, e.message); } }
+    if (req.method === "POST" && id === "clave") { // la clave de copias (no viaja en ninguna copia: el administrador la guarda aparte)
+      const b = await readJson(req, 4096); rateLimit("clave-copias:" + me.id, 6, 900_000);
+      if (!(await verifyPassword(me.id, b.password))) fail(403, "Contraseña incorrecta");
+      const k = backupKey(DATA_DIR); audit(me, null, "descargar la clave de copias"); return json(res, 200, { key: k.toString("hex"), keyId: keyIdHex(k) }); }
     if (req.method === "POST" && id === "run") { audit(me, null, "enviar copia fuera del servidor"); try { return json(res, 200, { result: await runOffsite(), ...publicOffsite() }); } catch (e) { fail(502, e.message); } }
   }
   if (a === "backups") { // copias de seguridad del servidor

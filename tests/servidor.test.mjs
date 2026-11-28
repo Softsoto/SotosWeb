@@ -1,0 +1,102 @@
+// Sotos — prueba de integración: instala un Sotos limpio en una carpeta temporal y prueba seguridad y cuotas.
+// No usa internet. Necesita el escritorio compilado (web/dist) para las pruebas de /apps/.
+// © 2026 Sebastian Sotomontes
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+const PORT = 18000 + Math.floor(Math.random() * 1500), PX = PORT + 1, B = `http://127.0.0.1:${PORT}`;
+const DATA = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-ci-"));
+let proc, errores = "";
+const start = async () => {
+  proc = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), env: { ...process.env, PORT: String(PORT), PX_PORT: String(PX), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: DATA, SOTOS_REGISTRATION: "", SOTOS_SUPERVISED: "1" }, stdio: ["ignore", "ignore", "pipe"] });
+  proc.stderr.on("data", d => { errores += d; });
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(B + "/api/health")).ok) return; } catch {} await new Promise(r => setTimeout(r, 200)); }
+  throw new Error("el servidor no arrancó");
+};
+const stop = () => new Promise(r => { if (!proc || proc.exitCode !== null) return r(); proc.once("exit", r); proc.kill("SIGTERM"); });
+const jar = () => { let c = ""; return { call: async (m, p, b, h = {}) => { const r = await fetch(B + "/api/" + p, { method: m, headers: { "x-sotos": "1", "content-type": "application/json", cookie: c, ...h }, body: b && JSON.stringify(b) }); const sc = r.headers.getSetCookie?.() || []; if (sc.length) c = sc.map(x => x.split(";")[0]).join("; "); return { s: r.status, j: await r.json().catch(() => null) }; }, get cookie() { return c; } }; };
+/** subida sin Content-Length (transfer-encoding: chunked) */
+const chunked = (cookie, id, bytes) => new Promise((ok, bad) => {
+  const req = http.request(B + "/api/fs/blob/" + id, { method: "PUT", agent: false, headers: { "x-sotos": "1", cookie, "transfer-encoding": "chunked", "content-type": "application/octet-stream" } }, res => { res.resume(); res.on("end", () => ok(res.statusCode)); });
+  req.on("error", e => /ECONNRESET|EPIPE/.test(e.code) ? ok(507) : bad(e)); // el servidor puede cortar en cuanto se pasa de la cuota
+  let sent = 0; const piece = Buffer.alloc(64 * 1024, 7);
+  const pump = () => { while (sent < bytes) { const n = Math.min(piece.length, bytes - sent); sent += n; if (!req.write(piece.subarray(0, n))) return req.once("drain", pump); } req.end(); };
+  pump();
+});
+const admin = jar(), ana = jar(), ADMIN = { email: "admin@ci.test", pw: "Admin-ci-2026" };
+
+before(async () => {
+  await start();
+  const code = (await (await fetch(B + "/api/install/status", { headers: { "x-forwarded-for": "8.8.8.8" } })).json());
+  assert.equal(code.code, undefined, "con cabecera de proxy no se entrega el código");
+  const cf = path.join(DATA, "codigo-instalacion.txt"); for (let i = 0; i < 40 && !fs.existsSync(cf); i++) await new Promise(r => setTimeout(r, 100));
+  const txt = fs.readFileSync(cf, "utf8").match(/\d{3}-\d{3}/)[0];
+  const sin = await fetch(B + "/api/install/check", { method: "POST", headers: { "x-sotos": "1" } }); assert.equal(sin.status, 403, "sin código no se instala");
+  const r = await fetch(B + "/api/install/install", { method: "POST", headers: { "x-sotos": "1", "x-setup-code": txt, "content-type": "application/json" }, body: JSON.stringify({ adminName: "Admin CI", adminEmail: ADMIN.email, adminPassword: ADMIN.pw, siteName: "Sotos CI", registration: "closed" }) });
+  assert.equal(r.status, 200); const body = await r.text(); assert.ok(!/"error"/.test(body), "instalación sin errores: " + body.slice(-300));
+  // tras instalar, Sotos se reinicia para leer la configuración (supervisado: solo sale); lo levantamos de nuevo
+  await new Promise(ok => { if (proc.exitCode !== null) return ok(); proc.once("exit", ok); setTimeout(ok, 5000); }); await stop(); await start();
+  assert.equal((await admin.call("POST", "auth/login", { email: ADMIN.email, password: ADMIN.pw })).s, 200);
+  assert.equal((await admin.call("POST", "admin/users", { email: "ana@ci.test", name: "Ana", password: "Ana-ci-2026x", quotaMb: 1 })).s, 201);
+  assert.equal((await ana.call("POST", "auth/login", { email: "ana@ci.test", password: "Ana-ci-2026x" })).s, 200);
+});
+after(async () => { if (errores.trim()) console.error("--- errores del servidor ---\n" + errores.slice(-3000)); await stop(); try { fs.rmSync(DATA, { recursive: true, force: true }); } catch {} });
+
+test("registro cerrado por defecto", async () => {
+  const r = await jar().call("POST", "auth/register", { email: "x@ci.test", name: "X", password: "xxxxxxxx1" }); assert.equal(r.s, 403);
+});
+test("cuota: una subida sin Content-Length no se pasa", async () => {
+  assert.equal(await chunked(ana.cookie, "grande01", 1.5 * 1048576), 507, "más que la cuota");
+  assert.equal(await chunked(ana.cookie, "pequeno01", 200 * 1024), 200, "dentro de la cuota");
+});
+test("cuota: dos subidas en paralelo tampoco se pasan juntas", async () => {
+  const [a, b] = await Promise.all([chunked(ana.cookie, "paralelo01", 600 * 1024), chunked(ana.cookie, "paralelo02", 600 * 1024)]);
+  assert.ok(a === 507 || b === 507, `una de las dos debe rechazarse (${a}, ${b})`);
+});
+test("descargas: no llegan a la red interna", async () => {
+  for (const u of [`http://[::ffff:127.0.0.1]:${PORT}/`, `http://[::ffff:7f00:1]:${PORT}/`, "http://169.254.169.254/latest/meta-data/", `http://localhost:${PORT}/`, "http://127.1/", "http://10.0.0.1/"]) {
+    const r = await ana.call("POST", "descargas", { url: u }); assert.equal(r.s, 400, u);
+  }
+});
+test("correo: no se conecta a servidores internos ni a puertos que no son de correo", async () => {
+  let r = await ana.call("PUT", "mail/account", { email: "a@ci.test", imapHost: "127.0.0.1", imapPort: 993, smtpHost: "127.0.0.1", smtpPort: 465, password: "x" }); assert.equal(r.s, 400); assert.match(r.j.error, /internos/);
+  r = await ana.call("PUT", "mail/account", { email: "a@ci.test", imapHost: "imap.ejemplo.com", imapPort: 22, smtpHost: "smtp.ejemplo.com", smtpPort: 465, password: "x" }); assert.equal(r.s, 400); assert.match(r.j.error, /puerto/);
+});
+test("proxy del Navegador: solo con pase de una sesión", async () => {
+  assert.equal((await fetch(`http://127.0.0.1:${PX}/px/https://example.com/`, { redirect: "manual" })).status, 401);
+  assert.equal((await jar().call("POST", "px/ticket")).s, 401);
+  const t = await ana.call("POST", "px/ticket"); assert.ok(t.j.ticket);
+  assert.equal((await fetch(`http://127.0.0.1:${PX}/px/__t/${t.j.ticket}/http://127.0.0.1:${PORT}/api/health`)).status, 403, "con pase, pero a una dirección interna");
+});
+test("apps: sandbox y CSP sin salida propia a internet", async (t) => {
+  if (!fs.existsSync(path.join(ROOT, "web", "dist", "apps", "panel", "index.html"))) return t.skip("falta web/dist (compila el escritorio)");
+  for (const a of ["panel", "afinador", "pdfmeta", "clima"]) {
+    const csp = (await fetch(B + `/apps/${a}/index.html`)).headers.get("content-security-policy") || "";
+    assert.match(csp, /^sandbox allow-scripts/, a); assert.doesNotMatch(csp, /allow-same-origin/, a); assert.match(csp, /connect-src 'self' data: blob:;/, a);
+  }
+});
+test("copia de seguridad: incluye Immich (configuración y fotos) aunque Docker no responda", async () => {
+  const im = path.join(DATA, "servicios", "immich"); fs.mkdirSync(path.join(im, "fotos-immich", "library", "u1"), { recursive: true }); fs.mkdirSync(path.join(im, "fotos-immich", "thumbs"), { recursive: true });
+  fs.writeFileSync(path.join(im, ".env"), "UPLOAD_LOCATION=./fotos-immich\nDB_USERNAME=postgres\nDB_PASSWORD=x\n"); fs.writeFileSync(path.join(im, "docker-compose.yml"), "services: {}\n");
+  fs.writeFileSync(path.join(im, "fotos-immich", "library", "u1", "foto.jpg"), "JPEG"); fs.writeFileSync(path.join(im, "fotos-immich", "thumbs", "t.webp"), "x");
+  const r = await admin.call("POST", "admin/backups"); assert.equal(r.s, 200); const dir = path.join(DATA, "copias", r.j.item.name);
+  assert.ok(fs.existsSync(path.join(dir, "servicios", "immich", ".env")), "configuración de Immich en la copia");
+  assert.ok(fs.existsSync(path.join(dir, "servicios", "immich", "fotos", "library", "u1", "foto.jpg")), "fotos de Immich en la copia");
+  assert.ok(!fs.existsSync(path.join(dir, "servicios", "immich", "fotos", "thumbs")), "las miniaturas se regeneran: no van");
+  const info = JSON.parse(fs.readFileSync(path.join(dir, "copia.json"), "utf8")); assert.ok(info.immich, "copia.json anota Immich");
+  if (!info.immich.db) assert.ok(info.immich.dbError, "sin Docker queda anotado por qué no hay volcado de la base");
+  assert.ok(!fs.existsSync(path.join(dir, "clave-copias.key")), "la clave de copias nunca va en una copia");
+});
+test("navegador virtual: solo el administrador", async () => {
+  const r = await ana.call("GET", "neko"); assert.equal(r.s, 200); assert.equal(r.j.enabled, false);
+});
+test("límites de intentos: siguen después de reiniciar el servidor", async () => {
+  const bad = jar(); let last;
+  for (let i = 0; i < 9; i++) last = await bad.call("POST", "auth/login", { email: "ana@ci.test", password: "mala-" + i });
+  assert.equal(last.s, 429, "bloqueado tras 8 intentos");
+  await new Promise(r => setTimeout(r, 5600)); // se guardan cada 5 s
+  await stop(); await start();
+  const r = await bad.call("POST", "auth/login", { email: "ana@ci.test", password: "Ana-ci-2026x" }); assert.equal(r.s, 429, "el bloqueo sobrevivió al reinicio");
+});
