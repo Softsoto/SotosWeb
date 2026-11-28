@@ -39,6 +39,7 @@ import { handleStore } from "./store.mjs";
 import { handleMail, publicUrl } from "./mail.mjs";
 import { handleNeko } from "./neko.mjs";
 import { handleWa } from "./wa.mjs";
+import { handleWaCloud } from "./wa-cloud.mjs";
 import { handleMedia } from "./media.mjs";
 import { handleVault } from "./vault.mjs";
 import { handleDav, handleDavKeys } from "./dav.mjs";
@@ -112,7 +113,7 @@ async function handleApi(req, res) {
   const parts = new URL(req.url, "http://x").pathname.split("/").filter(Boolean).slice(1); // sin "api"
   const [area, ...rest] = parts;
   // anti-CSRF: toda escritura desde el navegador lleva X-Sotos (los formularios ajenos no pueden ponerla)
-  const signedByOO = area === "oo" && (rest[0] === "callback" || rest[0] === "file");
+  const signedByOO = (area === "oo" && (rest[0] === "callback" || rest[0] === "file")) || (area === "wacloud" && rest[0] === "webhook"); // firmados por ONLYOFFICE / por Meta (HMAC)
   if (!["GET", "HEAD"].includes(req.method) && !signedByOO && req.headers["x-sotos"] !== "1") return json(res, 403, { error: "Petición no permitida" });
   switch (area) {
     case "health": return json(res, 200, { ok: true, name: "Sotos OS", by: "Sebastian Sotomontes", version: currentVersion() });
@@ -140,6 +141,7 @@ async function handleApi(req, res) {
     case "mail": return handleMail(req, res, rest);
     case "neko": return handleNeko(req, res, rest);
     case "wa": return handleWa(req, res, rest);
+    case "wacloud": return handleWaCloud(req, res, rest); // WhatsApp Business, API oficial de Meta
     case "media": return handleMedia(req, res, rest);
     case "vault": return handleVault(req, res, rest);
     case "dav-keys": return handleDavKeys(req, res, rest);

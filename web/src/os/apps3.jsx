@@ -4,6 +4,7 @@
 import React from "react";
 import { RealMail } from "./mail.jsx";
 import { NativeWhatsApp, useNativeWa } from "./whatsapp.jsx";
+import { BusinessWhatsApp, useBizWa } from "./whatsapp-business.jsx"; // API oficial de Meta (bandeja de la empresa)
 import { useVfs } from "./vfs.js";
 import { APPS, APP_BY_ID, WEB_SERVICES, MAIL, CHATS } from "./data.jsx";
 import { Ic, SideItem, Toolbar, EmptyState, copyText } from "./ui.jsx";
@@ -446,10 +447,12 @@ function BrowserApp({ shortcuts = [], url, scName }) {
 function WhatsAppApp() {
   const neko = useNeko(); const mode = useVfs(s => s.mode);
   const native = useNativeWa(mode === "cloud" && !DEMO);
+  const biz = useBizWa(mode === "cloud" && !DEMO); const [personal, setPersonal] = useS3(false);
   // los hooks van SIEMPRE antes de cualquier return: si no, React se cae al cambiar de estado
   const [waited, setWaited] = useS3(false);
   useE3(() => { const t = setTimeout(() => setWaited(true), 2500); return () => clearTimeout(t); }, []);
-  if (native === null) return <div className="app"><EmptyState icon="hourglass_empty" text="Preparando WhatsApp…" /></div>;
+  if (native === null || biz === null) return <div className="app"><EmptyState icon="hourglass_empty" text="Preparando WhatsApp…" /></div>;
+  if (biz.allowed && !(personal && native.enabled)) return <BusinessWhatsApp info={biz} onPersonal={native.enabled ? () => setPersonal(true) : null} />;
   if (native.enabled) return <NativeWhatsApp />;
   const open = () => window.open("https://web.whatsapp.com", "_blank", "noopener");
   if (neko) return (<div className="app" style={{ flexDirection: "column" }}>

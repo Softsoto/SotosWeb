@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { db, now, rid, DATA_DIR, getSetting, setSetting, secret } from "./db.mjs";
 import { fail, json, readJson, clientIp } from "./http.mjs";
 import { hashPassword, AVATARS } from "./auth.mjs";
+import { dockerSpawn, dockerRun as dockerExec, dockerMode } from "./docker.mjs"; // Docker solo por el punto único (ayudante o directo, siempre con la política)
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PAGE = fileURLToPath(new URL("./instalador.html", import.meta.url));
@@ -58,7 +59,7 @@ async function requirements() {
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   let writable = true; try { fs.mkdirSync(DATA_DIR, { recursive: true }); const t = path.join(DATA_DIR, ".prueba"); fs.writeFileSync(t, "x"); fs.rmSync(t); } catch { writable = false; }
   let freeGb = null; try { const s = fs.statfsSync(DATA_DIR); freeGb = +(s.bavail * s.bsize / 1073741824).toFixed(1); } catch {}
-  const docker = await run("docker", ["info", "--format", "{{.ServerVersion}}"]);
+  const docker = await dockerExec(["info", "--format", "{{.ServerVersion}}"]);
   const ffmpeg = await run(process.env.FFMPEG_PATH || "ffmpeg", ["-version"]);
   const web = fs.existsSync(path.resolve(process.env.SOTOS_WEB || path.join(ROOT, "web/dist"), "index.html"));
   return [
@@ -89,14 +90,14 @@ const lanIps = () => Object.values(os.networkInterfaces()).flat().filter(i => i 
 function dockerRun(name, args, log) {
   return new Promise((ok, bad) => {
     log(`docker run ${name}…`);
-    const rm = spawn("docker", ["rm", "-f", name], { windowsHide: true }); rm.on("close", () => {
-      const p = spawn("docker", ["run", "-d", "--name", name, "--restart", "unless-stopped", ...(NET ? ["--network", NET] : []), ...args], { windowsHide: true });
+    const rm = dockerSpawn(["rm", "-f", name]); rm.on("close", () => {
+      const p = dockerSpawn(["run", "-d", "--name", name, "--restart", "unless-stopped", ...(NET ? ["--network", NET] : []), ...args]);
       let err = ""; p.stderr.on("data", d => { err += d; const l = String(d).trim().split("\n").pop(); if (/Pulling|Download|Extract|Pull complete|Status/i.test(l)) log(l.slice(0, 120)); });
       p.on("close", c => c === 0 ? ok() : bad(new Error(err.trim().split("\n").pop() || "docker run falló")));
     });
   });
 }
-const pull = (image, log) => new Promise((ok) => { log(`Descargando ${image} (puede tardar varios minutos)…`); const p = spawn("docker", ["pull", image], { windowsHide: true }); let last = 0;
+const pull = (image, log) => new Promise((ok) => { log(`Descargando ${image} (puede tardar varios minutos)…`); const p = dockerSpawn(["pull", image]); let last = 0;
   p.stdout.on("data", d => { const l = String(d).trim().split("\n").pop(); if (Date.now() - last > 1500) { last = Date.now(); log(l.slice(0, 120)); } }); p.on("close", () => ok()); });
 const SERVICES = {
   office: async (o, log) => {
@@ -132,7 +133,7 @@ const SERVICES = {
     // Docker de Synology no crea las carpetas de un bind mount: créalas antes (las de UPLOAD_LOCATION y DB_DATA_LOCATION del .env)
     for (const l of fs.readFileSync(envf, "utf8").split(/\r?\n/)) { const m = /^(UPLOAD_LOCATION|DB_DATA_LOCATION)=(.+)$/.exec(l.trim()); if (m) fs.mkdirSync(path.resolve(dir, m[2].trim()), { recursive: true }); }
     log("Arrancando Immich (servidor, aprendizaje automático, Redis y Postgres; la primera vez descarga varios GB)…");
-    await new Promise((ok, bad) => { const p = spawn("docker", ["compose", "-p", `${PREFIX}-immich`, "up", "-d"], { cwd: dir, windowsHide: true }); let last = 0, err = "";
+    await new Promise((ok, bad) => { const p = dockerSpawn(["compose", "-p", `${PREFIX}-immich`, "up", "-d"], { cwd: dir }); let last = 0, err = "";
       p.stderr.on("data", d => { err += d; const l = String(d).trim().split("\n").pop(); if (Date.now() - last > 2000) { last = Date.now(); log(l.slice(0, 120)); } }); p.on("close", c => c === 0 ? ok() : bad(new Error(err.trim().split("\n").pop() || "docker compose falló"))); });
     return { IMMICH_URL: NET ? "http://immich_server:2283" : `http://127.0.0.1:${o.ports.immich}` };
   },
@@ -212,8 +213,8 @@ let installingServices = false;
 export async function handleServices(req, res, parts, user) {
   if (user.role !== "admin") fail(403, "Solo para administradores");
   if (!parts[0] && req.method === "GET") {
-    const docker = DEMO ? { ok: true, out: "demostración" } : await run("docker", ["info", "--format", "{{.ServerVersion}}"]);
-    return json(res, 200, { docker: docker.ok ? docker.out.trim() : null, dockerError: docker.ok ? null : (docker.err.split("\n").find(Boolean) || "").slice(0, 200),
+    const docker = DEMO ? { ok: true, out: "demostración" } : await dockerExec(["info", "--format", "{{.ServerVersion}}"]);
+    return json(res, 200, { dockerMode: dockerMode(), docker: docker.ok ? docker.out.trim() : null, dockerError: docker.ok ? null : (docker.err.split("\n").find(Boolean) || "").slice(0, 200),
       container: fs.existsSync("/.dockerenv"), network: NET || null, installing: installingServices,
       services: Object.fromEntries(Object.entries(SERVICE_ENV).map(([k, v]) => [k, !!process.env[v]])), engine: process.env.OO_ENGINE || null });
   }
@@ -222,7 +223,7 @@ export async function handleServices(req, res, parts, user) {
     const b = await readJson(req, 16 * 1024);
     const services = [...new Set((b.services || []).map(String))].filter(s => SERVICES[s]);
     if (!services.length) fail(400, "Elige al menos un servicio");
-    if (!DEMO && !(await run("docker", ["info", "--format", "{{.ServerVersion}}"])).ok) fail(409, "Sotos no puede usar Docker en este servidor");
+    if (!DEMO && !(await dockerExec(["info", "--format", "{{.ServerVersion}}"])).ok) fail(409, "Sotos no puede usar Docker en este servidor");
     installingServices = true;
     res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });
     const send = (o) => res.write(JSON.stringify(o) + "\n"); const log = (msg) => send({ log: msg });

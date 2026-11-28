@@ -3,7 +3,7 @@
 // © 2026 Sebastian Sotomontes
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http";
+import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http"; import crypto from "node:crypto";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
 const PORT = 18000 + Math.floor(Math.random() * 1500), PX = PORT + 1, B = `http://127.0.0.1:${PORT}`;
@@ -104,6 +104,37 @@ test("bóveda de extremo a extremo: el servidor solo guarda bytes opacos y respe
 });
 test("navegador virtual: solo el administrador", async () => {
   const r = await ana.call("GET", "neko"); assert.equal(r.s, 200); assert.equal(r.j.enabled, false);
+});
+test("WhatsApp Business (API oficial): webhook firmado, acceso por cuenta y ventana de 24 h", async () => {
+  const secretApp = "ab12".repeat(8), hook = B + "/api/wacloud/webhook";
+  assert.equal((await ana.call("GET", "wacloud/config")).s, 403, "solo el administrador configura");
+  assert.equal((await admin.call("PUT", "wacloud/config", { phoneId: "123456789012", token: "EAAG" + "x".repeat(40), appSecret: secretApp, verifyToken: "verifica-ci" })).s, 200);
+  const cf = await admin.call("GET", "wacloud/config"); assert.ok(cf.j.configured); assert.ok(!JSON.stringify(cf.j).includes("x".repeat(20)) && !JSON.stringify(cf.j).includes(secretApp), "los secretos no vuelven al navegador");
+  // verificación del webhook
+  assert.equal(await (await fetch(hook + "?hub.mode=subscribe&hub.verify_token=verifica-ci&hub.challenge=reto42")).text(), "reto42");
+  assert.equal((await fetch(hook + "?hub.mode=subscribe&hub.verify_token=otro&hub.challenge=x")).status, 403);
+  // mensaje entrante: sin firma o con firma falsa no entra; con la firma de la app sí (y una sola vez aunque Meta reintente)
+  const payload = JSON.stringify({ object: "whatsapp_business_account", entry: [{ changes: [{ field: "messages", value: { contacts: [{ wa_id: "573001112233", profile: { name: "Cliente CI" } }],
+    messages: [{ from: "573001112233", id: "wamid.CI1", timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: "Hola, ¿tienen envíos?" } }] } }] }] });
+  const sig = "sha256=" + crypto.createHmac("sha256", secretApp).update(payload).digest("hex");
+  const post = (h) => fetch(hook, { method: "POST", headers: { "content-type": "application/json", ...h }, body: payload });
+  assert.equal((await post({})).status, 401, "sin firma");
+  assert.equal((await post({ "x-hub-signature-256": "sha256=" + "0".repeat(64) })).status, 401, "firma falsa");
+  assert.equal((await post({ "x-hub-signature-256": sig })).status, 200);
+  assert.equal((await post({ "x-hub-signature-256": sig })).status, 200, "reintento de Meta");
+  // acceso: Ana no atiende hasta que el administrador la elige
+  assert.equal((await ana.call("GET", "wacloud/chats")).s, 403);
+  const anaId = (await admin.call("GET", "admin/users")).j.items.find(u => u.email === "ana@ci.test").id;
+  assert.equal((await admin.call("PUT", "wacloud/config", { users: [anaId] })).s, 200);
+  const chats = await ana.call("GET", "wacloud/chats"); assert.equal(chats.s, 200); assert.equal(chats.j.chats.length, 1);
+  assert.equal(chats.j.chats[0].name, "Cliente CI"); assert.equal(chats.j.chats[0].unread, 1, "el reintento no duplicó el mensaje"); assert.equal(chats.j.chats[0].open, true);
+  const conv = await ana.call("GET", "wacloud/chats/573001112233"); assert.equal(conv.j.messages.length, 1); assert.equal(conv.j.messages[0].body, "Hola, ¿tienen envíos?");
+  // fuera de las 24 h (número que nunca escribió) solo se permiten plantillas: se rechaza antes de llamar a Meta
+  const out = await ana.call("POST", "wacloud/chats/573009998877/send", { text: "hola" }); assert.equal(out.s, 409); assert.match(out.j.error, /24 horas/);
+  assert.equal((await ana.call("POST", "wacloud/chats/12ab/send", { text: "x" })).s, 400, "número no válido");
+  assert.equal((await ana.call("GET", "wacloud/media/999")).s, 404, "solo adjuntos de mensajes guardados");
+  assert.equal((await admin.call("PUT", "wacloud/config", { clear: true })).s, 200);
+  assert.equal((await ana.call("GET", "wacloud/status")).j.configured, false);
 });
 test("límites de intentos: siguen después de reiniciar el servidor", async () => {
   const bad = jar(); let last;

@@ -11,7 +11,8 @@
      SOTOS_NEKO_PASS contraseña de la sala (si no, se deriva de data/secrets.json)
    © 2026 Sebastian Sotomontes
    ============================================================ */
-import { execFile } from "node:child_process";
+import { dockerRun } from "./docker.mjs";
+import { NEKO_SCRIPT } from "./docker-politica.mjs";
 import { secret } from "./db.mjs";
 import { fail, json, readJson } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
@@ -23,9 +24,7 @@ const busy = { t: 0 };
 
 function openInNeko(url) {
   // la barra de direcciones de Firefox: Ctrl+T, escribir, Enter (Firefox corre con --no-remote)
-  const script = `xdotool search --onlyvisible --class firefox windowactivate --sync %@ >/dev/null 2>&1; xdotool key --clearmodifiers ctrl+t; sleep 0.3; xdotool type --delay 6 -- "$1"; xdotool key Return`;
-  return new Promise((res, rej) => execFile("docker", ["exec", "-u", "neko", "-e", "DISPLAY=:99.0", CONTAINER, "sh", "-c", script, "sh", url],
-    { timeout: 20000, windowsHide: true }, (e) => e ? rej(new Error("No se pudo abrir la dirección en el navegador virtual")) : res()));
+  return dockerRun(["exec", "-u", "neko", "-e", "DISPLAY=:99.0", CONTAINER, "sh", "-c", NEKO_SCRIPT, "sh", url]).then(r => { if (!r.ok) throw new Error("No se pudo abrir la dirección en el navegador virtual"); });
 }
 
 export async function handleNeko(req, res, parts) {

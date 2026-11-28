@@ -10,7 +10,7 @@
 | **Tipo** | Escritorio web · ordenador en la nube |
 | **Plataforma** | Cualquier navegador moderno (Chrome, Edge, Firefox, Safari), en computador, tableta o celular |
 | **Servidor** | Este equipo (Windows, Linux, macOS), servidor Linux o Docker |
-| **Versión** | 3.8.0 |
+| **Versión** | 3.9.0 |
 | **Estado** | Funcional |
 | **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office · Neko |
 | **Licencia** | [MIT](LICENSE) |
@@ -36,7 +36,7 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 ## Novedades
 
-**Versión 3.8.0** ([historial completo](CHANGELOG.md)): se cierran todos los puntos de la auditoría de seguridad ([detalle](docs/AUDITORIA-2026-11.md)). Trae una **bóveda de extremo a extremo** (se cifra en tu navegador), **copias fuera del servidor cifradas**, **actualizaciones firmadas**, cuotas exactas, respaldo de Immich, pruebas automáticas, el clima con MET Norway y la app **Archivos comprimidos** (ZIP, RAR con contraseña, 7z, TAR). Licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md). En 3.7.0: versión de **seguridad**. Se cerraron los fallos críticos de la auditoría: red saliente con filtro único y sin DNS rebinding, proxy solo con sesión, todas las apps aisladas con CSP, navegador virtual solo para el administrador y registro cerrado por defecto. En 3.6.9: ocho apps nuevas. Para el trabajo y la casa: **Facturas**, **Ventas** (CRM), **Horas** y **Finanzas**. Con datos en vivo: **Sismos** y **Estación espacial**. Además, **Ajedrez** con motor propio y **Datos** para tablas y gráficas. La Gioconda de Pixel art ahora sale del cuadro real. En 3.6.8: el **SDK puede usar internet** (permiso `net`), **cifrado SOTO en el navegador** y ocho apps nuevas: SOTO, Claves, Clima, Monedas, Enciclopedia, Tablero, Visor 3D y Editor de fotos; además, la Gioconda como ejemplo de Pixel art. En 3.6.7: **diez apps nuevas en la Tienda**: Lector de libros, Solitario, Palabras, Rompecabezas, Caja de ritmos, Afinador, Pixel art, Memes y stickers, Diario, y Películas y series. En 3.6.6: **carpetas con contraseña** en Archivos y en la Bóveda, la Bóveda guarda **carpetas enteras** y se pueden **seleccionar varios elementos arrastrando un recuadro**. En 3.6.5: los enlaces para compartir se ven y se abren desde la ventana de compartir, usan la dirección pública de Sotos y avisan si solo funcionan dentro de casa; la ventana de compartir ya no queda detrás de las demás. En 3.6.4: **actualizar con un botón**, también en Docker y en NAS: cuando sale una versión nueva el administrador ve «Actualizar», la toca y Sotos se instala, se reinicia y la página se recarga sola. En 3.6.3: los enlaces para compartir se copian también entrando por la IP (Docker, NAS, red local), **Carpetas del NAS** (ver, reproducir, copiar y guardar archivos en las carpetas compartidas del NAS) y **Administración → Servicios** para instalar Office, Diagramas, Cine, Fotos o el navegador virtual después de instalar Sotos. Antes, en 3.6.2: Panel de control y los temas Núcleo y Circuito.
+**Versión 3.9.0** ([historial completo](CHANGELOG.md)): llega **WhatsApp Business con la API oficial de Meta**: una bandeja compartida para el número de tu empresa, sin riesgo de bloqueo. Además, las instalaciones con git solo avanzan a un commit firmado, y Sotos puede usar Docker a través de un **ayudante** aparte, sin tener él mismo acceso de administrador al equipo. En 3.8.0: se cierran todos los puntos de la auditoría de seguridad ([detalle](docs/AUDITORIA-2026-11.md)). Trae una **bóveda de extremo a extremo** (se cifra en tu navegador), **copias fuera del servidor cifradas**, **actualizaciones firmadas**, cuotas exactas, respaldo de Immich, pruebas automáticas, el clima con MET Norway y la app **Archivos comprimidos** (ZIP, RAR con contraseña, 7z, TAR). Licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md). En 3.7.0: versión de **seguridad**. Se cerraron los fallos críticos de la auditoría: red saliente con filtro único y sin DNS rebinding, proxy solo con sesión, todas las apps aisladas con CSP, navegador virtual solo para el administrador y registro cerrado por defecto. En 3.6.9: ocho apps nuevas. Para el trabajo y la casa: **Facturas**, **Ventas** (CRM), **Horas** y **Finanzas**. Con datos en vivo: **Sismos** y **Estación espacial**. Además, **Ajedrez** con motor propio y **Datos** para tablas y gráficas. La Gioconda de Pixel art ahora sale del cuadro real. En 3.6.8: el **SDK puede usar internet** (permiso `net`), **cifrado SOTO en el navegador** y ocho apps nuevas: SOTO, Claves, Clima, Monedas, Enciclopedia, Tablero, Visor 3D y Editor de fotos; además, la Gioconda como ejemplo de Pixel art. En 3.6.7: **diez apps nuevas en la Tienda**: Lector de libros, Solitario, Palabras, Rompecabezas, Caja de ritmos, Afinador, Pixel art, Memes y stickers, Diario, y Películas y series. En 3.6.6: **carpetas con contraseña** en Archivos y en la Bóveda, la Bóveda guarda **carpetas enteras** y se pueden **seleccionar varios elementos arrastrando un recuadro**. En 3.6.5: los enlaces para compartir se ven y se abren desde la ventana de compartir, usan la dirección pública de Sotos y avisan si solo funcionan dentro de casa; la ventana de compartir ya no queda detrás de las demás. En 3.6.4: **actualizar con un botón**, también en Docker y en NAS: cuando sale una versión nueva el administrador ve «Actualizar», la toca y Sotos se instala, se reinicia y la página se recarga sola. En 3.6.3: los enlaces para compartir se copian también entrando por la IP (Docker, NAS, red local), **Carpetas del NAS** (ver, reproducir, copiar y guardar archivos en las carpetas compartidas del NAS) y **Administración → Servicios** para instalar Office, Diagramas, Cine, Fotos o el navegador virtual después de instalar Sotos. Antes, en 3.6.2: Panel de control y los temas Núcleo y Circuito.
 
 **Versión 3.6**: **temas de época** (Prado, Cristal, Vidrio, Mosaico y Aluminio) con íconos, fondos y sonidos propios, **tu cuenta a un clic en tu foto**, **Contribuir y donaciones**, y **descargas al servidor**.
 
@@ -457,7 +457,8 @@ Cada servicio se activa solo si su variable está en `server/.env`; si no está,
 | ONLYOFFICE o Euro-Office | `scripts/onlyoffice-dev.ps1 -Motor eurooffice` | 8099 | `OO_URL` | Editores de oficina completos |
 | Navegador virtual (Neko) | `scripts/neko-dev.ps1` | 8098 | `NEKO_URL` | Páginas que no se dejan incrustar |
 | draw.io propio | `scripts/drawio-dev.ps1` | 8097 | `DRAWIO_URL` | Diagramas sin depender del sitio público |
-| WhatsApp | `scripts/whatsapp-dev.ps1` | 8790 | `WA_URL` | WhatsApp nativo, una sesión por cuenta |
+| WhatsApp (no oficial) | `scripts/whatsapp-dev.ps1` | 8790 | `WA_URL` | WhatsApp personal, una sesión por cuenta (cliente no oficial: riesgo de bloqueo) |
+| WhatsApp Business (oficial) | — (se configura en Administración) | — | — | El número de la empresa con la API oficial de Meta |
 | Jellyfin (Cine) | `scripts/jellyfin-dev.ps1` | 8096 (solo local, publicado en `/jellyfin`) | `JELLYFIN_URL` | Videos y música tipo streaming |
 | Immich (Fotos) | `scripts/immich-dev.ps1` | 2283 (solo local) | `IMMICH_URL` | Fotos con caras, búsqueda y recuerdos |
 | ffmpeg | instalado en el sistema | — | `FFMPEG_PATH`, `FFPROBE_PATH` | Películas MKV, audio AC3/DTS y subtítulos |
@@ -479,6 +480,8 @@ Cada servicio se activa solo si su variable está en `server/.env`; si no está,
 | `SOTOS_PUSH_CONTACT` | — | Contacto del servidor para los servicios de avisos (mailto: o https:) |
 | `JELLYFIN_URL` · `IMMICH_URL` | — | Activan Cine y Fotos (los escriben `scripts/jellyfin-dev.ps1` e `immich-dev.ps1`) |
 | `PX_PORT` · `PX_HOST` · `PX_PUBLIC` | — | Proxy del navegador en otro puerto o dominio |
+| `SOTOS_DOCKER_HELPER` · `SOTOS_DOCKER_HELPER_TOKEN` | — | Usar Docker a través del ayudante (ver «Seguridad: ayudante de Docker») |
+| `WA_GRAPH_VERSION` | `v23.0` | Versión de la API de Meta para WhatsApp Business |
 
 La lista completa está en la [guía técnica](docs/README.en.md#3-environment-variables).
 
@@ -608,18 +611,60 @@ Papel y tinta: superficies de color crema, bordes de tinta y sombras desplazadas
 - El contenido compartido se sirve con `nosniff` y en una caja aislada; HTML y SVG nunca se muestran en el origen de Sotos.
 - El HTML de los documentos se limpia al abrir, al pegar y al imprimir.
 - En servidor, el servicio corre con usuario propio, sistema de archivos de solo lectura salvo sus datos y sin privilegios nuevos.
+- Las actualizaciones van firmadas con ed25519: los paquetes y, en las instalaciones con git, el commit exacto de cada versión.
+- Las copias que salen del servidor van cifradas, y la bóveda se cifra en el navegador (extremo a extremo).
+- Sotos solo puede pedirle a Docker lo que necesitan sus servicios (`server/docker-politica.mjs`): imágenes de una lista fija, sin `--privileged`, sin montar `docker.sock` ni carpetas fuera de sus datos, y sin `exec` arbitrarios.
+
+### Seguridad: ayudante de Docker
+
+Quien puede usar Docker puede, en la práctica, controlar todo el equipo. Por eso, en un servidor expuesto a internet, Sotos puede correr **sin** acceso a Docker y pedirle lo que necesita a un proceso aparte, el ayudante. El ayudante escucha solo en el propio equipo, exige un token y únicamente ejecuta lo que permite la política.
+
+```bash
+# 1) el ayudante, con un usuario que sí está en el grupo docker
+SOTOS_DATA=/srv/sotos/datos SOTOS_DOCKER_HELPER_TOKEN=<secreto de 32+ caracteres> node server/docker-ayudante.mjs
+# 2) Sotos, con su usuario de siempre (fuera del grupo docker), en server/.env:
+SOTOS_DOCKER_HELPER=http://127.0.0.1:8793
+SOTOS_DOCKER_HELPER_TOKEN=<el mismo secreto>
+```
+
+En **Administración → Servicios** se ve el modo en uso. Sin ayudante, Sotos usa Docker él mismo, con la misma política, y el panel avisa del riesgo.
+
+### WhatsApp Business (API oficial)
+
+Para una empresa, Sotos se conecta a la **API oficial de WhatsApp Business** de Meta. No usa ningún cliente no oficial, así que no hay riesgo de bloqueo por eso.
+
+1. En [developers.facebook.com](https://developers.facebook.com) crea una app de empresa, agrégale el producto **WhatsApp** y registra el número.
+2. Crea un usuario del sistema con un **token permanente** que tenga los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
+3. En **Administración → WhatsApp Business** escribe:
+   - el identificador del número;
+   - el de la cuenta de WhatsApp Business (WABA), para las plantillas;
+   - el token;
+   - la clave secreta de la app.
+
+   Pulsa **Probar conexión**.
+4. En Meta → WhatsApp → Configuración, pega la dirección del webhook y el token de verificación que muestra Sotos, y suscríbete a **messages**. Meta solo entrega a direcciones **HTTPS públicas**.
+5. Elige qué cuentas atienden la bandeja. Esas personas la ven en la app **WhatsApp**.
+
+Sotos respeta las reglas de Meta:
+- **Texto libre:** solo dentro de las 24 horas desde el último mensaje del cliente.
+- **Fuera de esa ventana:** solo plantillas aprobadas.
+- **Webhook:** cada mensaje entrante se comprueba con la firma de Meta, y los reintentos no se duplican.
+- **Token:** nunca llega al navegador; los adjuntos se descargan a través de Sotos.
+
+Meta cobra según el país y el tipo de conversación.
 
 ## Limitaciones conocidas
 
 - Algunos sitios con protección contra bots o aplicaciones muy pesadas (inicios de sesión de grandes plataformas, banca) no funcionan a través del proxy. Para ellos está el botón para abrirlos en una pestaña real.
 - Entrando por IP sin HTTPS, el navegador no deja a Sotos leer el portapapeles para la opción de pegar del menú; `Ctrl + V` sigue funcionando.
 - El servidor de documentos necesita Docker y unos 4 GB de RAM.
-- El navegador virtual (y con él WhatsApp) es uno por servidor: lo comparte quien tenga acceso a él.
+- El navegador virtual es uno por servidor: lo comparte quien tenga acceso a él.
+- WhatsApp Business (oficial) admite un número por servidor.
 - La interfaz en inglés traduce lo que se ve con un diccionario: algún texto poco común puede quedar en español.
 - Windows solo acepta la unidad WebDAV por HTTPS; por HTTP hay que usar una app como RaiDrive o Cyberduck.
 - Immich no funciona bajo una subruta: se abre en su propio puerto (o subdominio) del mismo servidor.
 
-**Créditos:** React, Vite, mammoth, docx, ExcelJS, PptxGenJS, JSZip, pdf.js, libarchive.js, Material Symbols, fuentes Onest, Hanken Grotesk, Space Grotesk, Lato y JetBrains Mono, Caddy, ONLYOFFICE Docs, Euro-Office, Neko, el servicio de clima Open-Meteo y las tasas de ExchangeRate-API. Fondos fotográficos de dominio público (CC0). Gracias a Basted y Lyanna.
+**Créditos:** React, Vite, mammoth, docx, ExcelJS, PptxGenJS, JSZip, pdf.js, libarchive.js, Material Symbols, fuentes Onest, Hanken Grotesk, Space Grotesk, Lato y JetBrains Mono, Caddy, ONLYOFFICE Docs, Euro-Office, Neko, el pronóstico de MET Norway (CC BY 4.0), la búsqueda de lugares de OpenStreetMap/Nominatim (ODbL), el descompresor unRAR de RARLAB y las tasas de ExchangeRate-API (licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md)). Fondos fotográficos de dominio público (CC0). Gracias a Basted y Lyanna.
 
 Homenaje a inevio. Sotos no está afiliado a inevio ni a sus dueños.
 

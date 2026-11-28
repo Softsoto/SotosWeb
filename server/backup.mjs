@@ -14,7 +14,7 @@
    ============================================================ */
 import fs from "node:fs";
 import zlib from "node:zlib";
-import { spawn } from "node:child_process";
+import { dockerSpawn } from "./docker.mjs";
 import path from "node:path";
 import { db, DATA_DIR } from "./db.mjs";
 
@@ -39,7 +39,7 @@ async function backupImmich(dir, acc) {
   const dump = path.join(dir, "servicios-db"); fs.mkdirSync(dump, { recursive: true });
   try {
     await new Promise((ok, bad) => {
-      const p = spawn("docker", ["exec", "immich_postgres", "pg_dumpall", "--clean", "--if-exists", "-U", env.DB_USERNAME || "postgres"], { windowsHide: true });
+      const p = dockerSpawn(["exec", "immich_postgres", "pg_dumpall", "--clean", "--if-exists", "-U", env.DB_USERNAME || "postgres"]);
       const gz = zlib.createGzip(), file = fs.createWriteStream(path.join(dump, "immich.sql.gz")); let err = "";
       p.stdout.pipe(gz).pipe(file); p.stderr.on("data", d => { err = (err + d).slice(-500); });
       p.on("error", bad); p.on("close", c => c === 0 ? file.on("close", ok) : bad(new Error(err.trim() || "pg_dumpall terminó con código " + c)));

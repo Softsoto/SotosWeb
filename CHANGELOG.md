@@ -3,6 +3,44 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## 3.9.0 — 28 de noviembre de 2026
+
+Cierra los tres puntos que quedaban de la auditoría ([detalle](docs/AUDITORIA-2026-11.md)).
+
+### WhatsApp Business con la API oficial de Meta
+- **Bandeja compartida del número de la empresa** en la app WhatsApp:
+  - Ves los chats, respondes, envías archivos de Sotos y usas plantillas aprobadas.
+  - Ves cuándo cada mensaje se entrega y se lee.
+  - Recibes fotos, audios, documentos y ubicaciones.
+- **Sin cliente no oficial**, así que no hay riesgo de bloqueo por eso.
+  - El token de Meta queda en el servidor y nunca llega al navegador.
+  - Los mensajes entrantes llegan por un webhook firmado (HMAC), y los reintentos de Meta no se duplican.
+- **Reglas de Meta:**
+  - Texto libre solo dentro de las 24 horas desde el último mensaje del cliente; después, solo plantillas.
+  - Sotos lo avisa y bloquea el envío antes de intentarlo.
+- **Administración → WhatsApp Business:**
+  - Datos de la app de Meta, con dirección del webhook y token de verificación listos para copiar.
+  - Botón «Probar conexión».
+  - Elección de qué cuentas atienden.
+- El WhatsApp personal no oficial sigue disponible aparte, con su aviso de riesgo, y se cambia de uno a otro desde la misma app.
+
+### Docker sin permisos de administrador
+- **Punto único para Docker con política estricta.** Sotos solo puede pedir lo que necesitan sus servicios:
+  - Imágenes de una lista fija.
+  - Sin `--privileged`, sin red del equipo y sin montar `docker.sock` ni carpetas fuera de los datos.
+  - El compose de Immich se revisa antes de arrancarlo.
+- **Ayudante de Docker** (`server/docker-ayudante.mjs`): un proceso aparte, el único con acceso a Docker, solo en el propio equipo y con token. Sotos puede correr con un usuario sin acceso a Docker.
+- **Administración → Servicios** muestra el modo en uso y avisa si Sotos usa Docker directo.
+
+### Actualizaciones con git firmadas
+- **Las instalaciones con git solo avanzan al commit firmado de cada versión.** El commit va en la lista firmada; si la etiqueta de GitHub no coincide, no se instala nada.
+
+### Pruebas
+- **23 pruebas automáticas** (antes 18), que ahora cubren también:
+  - Política de Docker y ayudante.
+  - Webhook, permisos y ventana de 24 horas de WhatsApp Business.
+  - Firma del commit para git.
+
 ## 3.8.0 — 28 de noviembre de 2026
 
 Cierra el resto de la auditoría de seguridad. El estado de cada punto, cómo se corrigió y cómo se probó está en [docs/AUDITORIA-2026-11.md](docs/AUDITORIA-2026-11.md).

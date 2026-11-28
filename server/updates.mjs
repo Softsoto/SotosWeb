@@ -52,11 +52,11 @@ const FIRMA_PUB = crypto.createPublicKey(`-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAwtRJMXotwsOmSQhwnC4YlTtWiVUK0IYnCVMIZMXqRXA=
 -----END PUBLIC KEY-----`);
 /** comprueba la firma de la lista de huellas y devuelve la huella firmada del archivo pedido */
-export function verifiedSum(sumsText, sigB64, fileName, pub = FIRMA_PUB) {
+export function verifiedSum(sumsText, sigB64, fileName, pub = FIRMA_PUB, hexLen = 64) {
   let sig; try { sig = Buffer.from(String(sigB64 || "").trim(), "base64"); } catch { sig = null; }
   if (!sig || sig.length !== 64) throw new Error("La versión publicada no trae una firma válida: no se instaló nada");
   if (!crypto.verify(null, Buffer.from(sumsText, "utf8"), pub, sig)) throw new Error("La firma de la versión no es de Sotos: no se instaló nada");
-  const line = String(sumsText).split(/\r?\n/).map(l => l.trim().split(/\s+/)).find(([h, n]) => n === fileName && /^[0-9a-f]{64}$/.test(h || ""));
+  const line = String(sumsText).split(/\r?\n/).map(l => l.trim().split(/\s+/)).find(([h, n]) => n === fileName && new RegExp(`^[0-9a-f]{${hexLen}}$`).test(h || ""));
   if (!line) throw new Error("El paquete no está en la lista firmada: no se instaló nada");
   return line[0];
 }
@@ -144,11 +144,19 @@ async function installInData(top, log) {
   fs.renameSync(next, APP_IN_DATA);
 }
 
-/** copia de desarrollo: git pull y compilar el escritorio */
+/** copia con git: se avanza SOLO al commit que la versión firmada declara (no a lo que haya en la rama) */
 async function updateGit(info, log) {
-  log("Bajando la versión nueva de GitHub (git pull)…");
-  try { await run("git", ["pull", "--ff-only"], ROOT); }
-  catch (e) { throw new Error("git pull no pudo traer los cambios: " + e.message); }
+  if (!info.sums || !info.sig) throw new Error("La versión publicada no está firmada: no se instaló nada");
+  const txt = async (u) => { const x = await fetch(u, { signal: AbortSignal.timeout(30_000) }); if (!x.ok) throw new Error("No se pudo descargar la firma de la versión"); return x.text(); };
+  const want = verifiedSum(await txt(info.sums), await txt(info.sig), "git:v" + info.latest, undefined, 40); // commit firmado
+  log(`Bajando la versión ${info.latest} de GitHub (git fetch)…`);
+  try { await run("git", ["fetch", "--no-tags", "origin", `refs/tags/v${info.latest}:refs/tags/v${info.latest}`], ROOT); }
+  catch (e) { throw new Error("git fetch no pudo traer la versión: " + e.message); }
+  const got = await new Promise((ok, bad) => execFile("git", ["rev-parse", `v${info.latest}^{commit}`], { cwd: ROOT, windowsHide: true }, (e, o) => e ? bad(e) : ok(String(o).trim())));
+  if (got !== want) throw new Error("La etiqueta de GitHub no es el commit firmado de esta versión: no se instaló nada");
+  log("Firma del commit verificada. Avanzando el código…");
+  try { await run("git", ["merge", "--ff-only", want], ROOT); }
+  catch (e) { throw new Error("No se pudo avanzar a la versión firmada (¿hay cambios propios en esta copia?): " + e.message); }
   if (cmp(currentVersion(), info.latest) < 0) throw new Error(`git pull no trajo la ${info.latest}: esta copia sigue otra rama o tiene cambios propios`);
   const web = path.join(ROOT, "web");
   if (!fs.existsSync(path.join(web, "node_modules"))) { log("Instalando lo que necesita el escritorio (npm ci)…"); await run("npm", ["ci", "--include=dev"], web); }

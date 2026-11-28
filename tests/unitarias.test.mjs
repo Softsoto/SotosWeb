@@ -45,6 +45,10 @@ test("firma de las actualizaciones: solo la lista firmada con la clave de Sotos"
   assert.throws(() => verifiedSum(sums.replace("aaaa", "bbbb"), sig, "sotos-9.9.9.tar.gz", publicKey), /no es de Sotos/);
   assert.throws(() => verifiedSum(sums, "", "sotos-9.9.9.tar.gz", publicKey), /firma válida/);
   assert.throws(() => verifiedSum(sums, sig, "otro.tar.gz", publicKey), /lista firmada/);
+  // instalaciones con git: la lista firmada trae el commit exacto de la etiqueta
+  const conGit = sums + "c".repeat(40) + "  git:v9.9.9\n", sig2 = crypto.sign(null, Buffer.from(conGit), privateKey).toString("base64");
+  assert.equal(verifiedSum(conGit, sig2, "git:v9.9.9", publicKey, 40), "c".repeat(40));
+  assert.throws(() => verifiedSum(conGit, sig2, "git:v9.9.8", publicKey, 40), /lista firmada/);
 });
 
 test("manifiesto del SDK: permisos y sitios", () => {

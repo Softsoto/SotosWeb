@@ -71,8 +71,16 @@ if (process.platform === "win32") {
 fs.rmSync(path.join(OUT, "stage"), { recursive: true, force: true });
 
 // huellas
+// el commit exacto de la versión (para las instalaciones con git): la etiqueta v<versión> tiene que existir y ser HEAD, sin cambios sin guardar
+let gitLine = "";
+try {
+  const sh = (a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" }).trim();
+  const tag = sh(["rev-parse", `v${V}^{commit}`]), head = sh(["rev-parse", "HEAD"]), dirty = sh(["status", "--porcelain", "--untracked-files=no"]);
+  if (tag !== head || dirty) throw new Error(tag !== head ? "la etiqueta no es HEAD" : "hay cambios sin guardar");
+  gitLine = `${tag}  git:v${V}`;
+} catch (e) { console.error(`\n  ✗ Para firmar, primero haz commit y crea la etiqueta v${V} en HEAD (${e.message.split("\n")[0]}).`); process.exit(1); }
 const sums = fs.readdirSync(OUT).filter(f => !f.endsWith(".txt") && !f.endsWith(".sig") && fs.statSync(path.join(OUT, f)).isFile()).map(f => `${crypto.createHash("sha256").update(fs.readFileSync(path.join(OUT, f))).digest("hex")}  ${f}`);
-fs.writeFileSync(path.join(OUT, "SHA256SUMS.txt"), sums.join("\n") + "\n");
+fs.writeFileSync(path.join(OUT, "SHA256SUMS.txt"), [...sums, gitLine].join("\n") + "\n");
 // firma ed25519 de la lista (la clave privada vive fuera del repositorio; sin ella no se publica)
 const FIRMA = process.env.SOTOS_FIRMA_KEY || path.resolve(ROOT, "..", "SotosOS-firma", "sotos-firma.pem");
 if (!fs.existsSync(FIRMA)) { console.error("\n  ✗ Falta la clave de firma (" + FIRMA + "): sin firma, los servidores no instalan la versión."); process.exit(1); }

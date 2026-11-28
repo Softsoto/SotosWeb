@@ -38,7 +38,7 @@ export function AdminApp({ tab: openTab, nonce }) {
     <div className="app admin-app">
       <div className="app-side">
         <div className="side-label">Administración</div>
-        {[["resumen", "monitoring", "Resumen"], ["usuarios", "group", "Usuarios"], ["registro", "history", "Registro"], ["copias", "backup", "Copias"], ["apps", "extension", "Apps"], ["servicios", "widgets", "Servicios"], ["servidor", "dns", "Servidor"]].map(([id, icon, label]) =>
+        {[["resumen", "monitoring", "Resumen"], ["usuarios", "group", "Usuarios"], ["registro", "history", "Registro"], ["copias", "backup", "Copias"], ["apps", "extension", "Apps"], ["servicios", "widgets", "Servicios"], ["whatsapp", "work", "WhatsApp Business"], ["servidor", "dns", "Servidor"]].map(([id, icon, label]) =>
           <div key={id} className={"side-item" + (tab === id ? " active" : "")} onClick={() => setTab(id)}><Ic name={icon} /><span>{label}</span></div>)}
       </div>
       <div className="app-main scroll" style={{ padding: "18px 22px", display: "block" }}>
@@ -78,6 +78,7 @@ export function AdminApp({ tab: openTab, nonce }) {
         {tab === "copias" && <Backups />}
         {tab === "apps" && <ServerApps />}
         {tab === "servicios" && <ServerServices />}
+        {tab === "whatsapp" && <WaBusiness users={users || []} />}
       </div>
 
       {files && <UserFiles u={files} onClose={() => setFiles(null)} onChanged={() => { loadUsers(); loadStats(); }} />}
@@ -327,7 +328,10 @@ function ServerServices() {
     <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Sotos funciona sin ellos. Cada uno corre en su propio contenedor de Docker en este servidor.</div>
     {d.docker
       ? <div className="admin-warn soft" style={{ marginBottom: 12 }}><Ic name="check_circle" /><div>Docker {d.docker} disponible{d.container ? `. Sotos corre en un contenedor${d.network ? ` y los servicios irán en la red ${d.network}` : ""}.` : "."}</div></div>
-      : <div className="admin-warn" style={{ marginBottom: 12 }}><Ic name="error" /><div>Sotos no puede usar Docker en este servidor{d.dockerError ? ` (${d.dockerError})` : ""}. {d.container ? "En un NAS, monta /var/run/docker.sock en el contenedor de Sotos y arráncalo con SOTOS_UID=0 (ver docker-compose.nas.yml)." : "Instala Docker y vuelve a abrir esta pestaña."}</div></div>}
+      : <div className="admin-warn" style={{ marginBottom: 12 }}><Ic name="error" /><div>Sotos no puede usar Docker en este servidor{d.dockerError ? ` (${d.dockerError})` : ""}. {d.container ? "En un NAS, monta /var/run/docker.sock en el contenedor de Sotos y arráncalo con SOTOS_UID=0 (ver docker-compose.nas.yml), o usa el ayudante de Docker." : "Instala Docker y vuelve a abrir esta pestaña."}</div></div>}
+    {d.docker && (d.dockerMode === "ayudante"
+      ? <div className="faint" style={{ fontSize: 12.5, margin: "-6px 0 12px" }}><Ic name="verified_user" size={14} /> Docker se usa por el ayudante: Sotos no tiene acceso directo a Docker y solo puede pedir lo que permite su política.</div>
+      : <div className="admin-warn" style={{ marginBottom: 12 }}><Ic name="warning" /><div><b>Docker directo.</b> Sotos usa Docker él mismo, lo que en la práctica equivale a ser administrador del equipo (aunque solo pide lo que permite su política). En un servidor expuesto a internet, usa el <b>ayudante de Docker</b>: un proceso aparte, el único con acceso a Docker (ver «Seguridad: ayudante de Docker» en el README).</div></div>)}
     <div className="admin-files">
       {SERVICE_INFO.map(([id, icon, name, desc]) => { const on = d.services[id], st = state[id];
         return <label key={id} className="admin-file" style={{ gridTemplateColumns: "auto 1fr auto", alignItems: "center", cursor: on || !d.docker ? "default" : "pointer" }}>
@@ -388,6 +392,46 @@ const S3_PRESETS = {
   aws: { label: "Amazon S3", endpoint: "https://s3.us-east-1.amazonaws.com", region: "us-east-1", help: "Crea un bucket y un usuario IAM con permiso sobre él (PutObject, GetObject, DeleteObject, ListBucket)." },
   minio: { label: "MinIO / otro", endpoint: "http://192.168.1.50:9000", region: "us-east-1", help: "Cualquier servicio compatible con S3, también uno propio en tu NAS." },
 };
+/* WhatsApp Business: API oficial de Meta. Un número de empresa, una bandeja que atienden las cuentas elegidas. */
+function WaBusiness({ users }) {
+  const [c, setC] = useState(null), [f, setF] = useState(null), [busy, setBusy] = useState(""), [check, setCheck] = useState(null);
+  const load = () => api("GET", "wacloud/config").then(r => { setC(r); setF({ phoneId: r.phoneId, wabaId: r.wabaId, token: "", appSecret: "", verifyToken: r.verifyToken, users: r.users }); }).catch(e => toast(e.message, { error: true }));
+  useEffect(() => { load(); }, []);
+  if (!f) return <div className="faint">Cargando…</div>;
+  const set = (k) => (e) => setF(s => ({ ...s, [k]: e.target.value }));
+  const act = async (what, fn) => { setBusy(what); try { await fn(); } catch (e) { toast(e.message, { error: true }); } setBusy(""); };
+  const body = () => ({ phoneId: f.phoneId, wabaId: f.wabaId, verifyToken: f.verifyToken, users: f.users, ...(f.token ? { token: f.token } : {}), ...(f.appSecret ? { appSecret: f.appSecret } : {}) });
+  const save = () => act("save", async () => { await api("PUT", "wacloud/config", body()); toast("WhatsApp Business guardado", { icon: "check" }); load(); });
+  const test = () => act("test", async () => { await api("PUT", "wacloud/config", body()); const r = await api("POST", "wacloud/config/test"); setCheck(r); toast(`Conectado: ${r.name || ""} ${r.number || ""}`, { icon: "check_circle" }); load(); });
+  const off = () => act("off", async () => { await api("PUT", "wacloud/config", { clear: true }); toast("WhatsApp Business desactivado"); load(); });
+  const hook = location.origin + "/api/wacloud/webhook";
+  const all = f.users === "all", chosen = Array.isArray(f.users) ? f.users : [];
+  const toggle = (id) => setF(s => ({ ...s, users: chosen.includes(id) ? chosen.filter(x => x !== id) : [...chosen, id] }));
+  return <div className="admin-update">
+    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}><Ic name="work" size={24} style={{ color: "var(--accent)" }} />
+      <div style={{ flex: 1 }}><b>WhatsApp Business (API oficial de Meta)</b><div className="faint" style={{ fontSize: 12.5 }}>El número de tu empresa en Sotos, con la API autorizada por Meta: sin riesgo de bloqueo por usar un cliente no oficial. Las cuentas que elijas atienden los chats desde la app WhatsApp.</div></div></div>
+    <div className={c.configured ? "faint" : "admin-warn soft"} style={{ fontSize: 12.5, margin: "6px 0 10px" }}><Ic name={c.configured ? "check_circle" : "info"} size={15} /> {c.configured ? `Configurado${c.number ? ` · ${c.number}` : ""}.` : "Sin configurar. Necesitas una app de Meta con el producto WhatsApp (developers.facebook.com) y un número registrado."}</div>
+    <div className="admin-line"><span>Identificador del número</span><input className="sc-input" value={f.phoneId} onChange={set("phoneId")} placeholder="Phone number ID" style={{ width: 220, margin: 0 }} /></div>
+    <div className="admin-line"><span>Cuenta de WhatsApp Business</span><input className="sc-input" value={f.wabaId} onChange={set("wabaId")} placeholder="WABA ID (para las plantillas)" style={{ width: 220, margin: 0 }} /></div>
+    <div className="admin-line"><span>Token de acceso</span><input className="sc-input" type="password" value={f.token} onChange={set("token")} placeholder={c.token ? `${c.token} (guardado)` : "Token permanente de un usuario del sistema"} style={{ width: 340, margin: 0 }} autoComplete="new-password" /></div>
+    <div className="admin-line"><span>Clave secreta de la app</span><input className="sc-input" type="password" value={f.appSecret} onChange={set("appSecret")} placeholder={c.appSecret ? `${c.appSecret} (guardada)` : "App secret (para comprobar el webhook)"} style={{ width: 340, margin: 0 }} autoComplete="new-password" /></div>
+    <div className="admin-line"><span>Webhook</span><code style={{ fontSize: 12, userSelect: "all" }}>{hook}</code><button className="tb-btn" onClick={() => navigator.clipboard?.writeText(hook).then(() => toast("Copiado"))}><Ic name="content_copy" size={16} /></button></div>
+    <div className="admin-line"><span>Token de verificación</span><input className="sc-input" value={f.verifyToken} onChange={set("verifyToken")} placeholder="Se genera solo al guardar" style={{ width: 300, margin: 0 }} /></div>
+    <div className="faint" style={{ fontSize: 12, margin: "0 0 8px" }}>En Meta → tu app → WhatsApp → Configuración: pega la dirección del webhook y el token de verificación, y suscríbete al campo <b>messages</b>. Meta solo entrega a direcciones <b>HTTPS públicas</b>.</div>
+    <div className="admin-line" style={{ alignItems: "flex-start" }}><span>Quién atiende</span><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <button className={"chip" + (all ? " on" : "")} onClick={() => setF(s => ({ ...s, users: all ? [] : "all" }))}>Todas las cuentas</button>
+      {!all && users.filter(u => u.role !== "admin" && !u.disabled).map(u => <button key={u.id} className={"chip" + (chosen.includes(u.id) ? " on" : "")} onClick={() => toggle(u.id)}>{u.name}</button>)}
+      <span className="faint" style={{ fontSize: 12, alignSelf: "center" }}>Los administradores siempre tienen acceso.</span></div></div>
+    {check && <div className="faint" style={{ fontSize: 12.5, margin: "6px 0" }}><Ic name="verified" size={15} /> {check.name} · {check.number}{check.quality ? ` · calidad ${check.quality}` : ""}</div>}
+    <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+      <button className="tb-btn primary" disabled={!!busy} onClick={save}><Ic name="save" /> Guardar</button>
+      <button className="tb-btn" disabled={!!busy || !f.phoneId} onClick={test}><Ic name="network_check" /> {busy === "test" ? "Probando…" : "Probar conexión"}</button>
+      {c.configured && <button className="tb-btn" disabled={!!busy} onClick={off}><Ic name="link_off" /> Desactivar</button>}
+    </div>
+    <div className="faint" style={{ fontSize: 12, marginTop: 10 }}>Meta cobra por conversación según el país y el tipo de plantilla; las respuestas dentro de las 24 h a un cliente que escribió son gratis. El token se guarda en el servidor y nunca llega al navegador.</div>
+  </div>;
+}
+
 function Offsite() {
   const [d, setD] = useState(null), [f, setF] = useState(null), [busy, setBusy] = useState(""), [preset, setPreset] = useState(null);
   const load = () => api("GET", "admin/offsite").then(r => { setD(r); const c = r.config; setF({ kind: c?.kind || "folder", keep: c?.keep || 7, folder: c?.folder || "", endpoint: c?.s3?.endpoint || "", region: c?.s3?.region || "", bucket: c?.s3?.bucket || "", prefix: c?.s3?.prefix || "sotos", accessKey: c?.s3?.accessKey || "", secret: "" }); }).catch(() => {});

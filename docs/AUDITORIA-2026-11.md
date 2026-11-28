@@ -1,6 +1,6 @@
 # Auditoría de Sotos Web — noviembre de 2026
 
-Estado de cada hallazgo de las dos revisiones externas («Informe de auditoría y plan» y «Lo que bloquea la venta hoy») y de la revisión propia hecha al corregirlas. Versiones: **3.7.0** (críticos) y **3.8.0** (todo lo demás).
+Estado de cada hallazgo de las dos revisiones externas («Informe de auditoría y plan» y «Lo que bloquea la venta hoy») y de la revisión propia hecha al corregirlas. Versiones: **3.7.0** (críticos), **3.8.0** (todo lo demás) y **3.9.0** (los tres puntos que quedaban).
 
 Cada corrección tiene una prueba que se puede repetir:
 - **Automáticas** (`npm test`, que también corre en GitHub Actions con cada cambio):
@@ -51,8 +51,9 @@ Cada corrección tiene una prueba que se puede repetir:
 | Página de enlaces compartidos: `style` e imágenes remotas en `.docx` | **Corregido**: modo estricto, solo imágenes incrustadas y estilos de texto seguros. |
 | `OO_VERSION=latest` | **Corregido**: fijada en 9.1.0. |
 | Pruebas automáticas y CI | **Hecho**: `npm test` (18 casos) y GitHub Actions en cada cambio. |
-| Docker usado directamente por el proceso de Sotos (equivale a root) | **Pendiente, decisión de despliegue**: solo hace falta para instalar servicios desde Administración. En producción se recomienda instalar los servicios con Docker Compose y no montar `docker.sock`. |
-| Las actualizaciones en modo «git» no verifican firma | **Pendiente**: el modo git confía en el remoto; para producción, usar paquetes firmados. |
+| Docker usado directamente por el proceso de Sotos (equivale a root) | **Corregido** (3.9.0): todo pasa por un único punto (`server/docker.mjs`) con una política estricta (`server/docker-politica.mjs`): imágenes fijas, sin `--privileged`, `--cap-add`, red o PID del equipo, sin montar `docker.sock` ni carpetas fuera de los datos, compose de Immich revisado y solo dos `exec` fijos. Además existe el **ayudante de Docker** (`server/docker-ayudante.mjs`), un proceso aparte en 127.0.0.1 con token: Sotos corre sin acceso a Docker. El panel avisa cuando se usa Docker directo. Probado: `tests/docker.test.mjs` (permitidos, 15 casos prohibidos, compose malicioso, ayudante con token). |
+| Las actualizaciones en modo «git» no verifican firma | **Corregido** (3.9.0): la lista firmada incluye el commit exacto de cada versión (`git:vX.Y.Z`). El actualizador trae solo esa etiqueta, comprueba que apunta a ese commit y avanza con `merge --ff-only` a ese commit, no a lo que haya en la rama. Sin firma válida no toca nada. |
+| WhatsApp solo por un cliente no oficial (riesgo de bloqueo, términos de Meta) | **Corregido** (3.9.0): integración con la **API oficial de WhatsApp Business** (`server/wa-cloud.mjs`): webhook con firma HMAC, sin duplicados, ventana de 24 horas y plantillas, acceso por cuenta y token solo en el servidor. Probado de punta a punta sin red (`tests/servidor.test.mjs`) y en el navegador. |
 | Copias locales (`datos/copias`) sin cifrar | **Aceptado**: están en el mismo disco que los datos. Lo que sale del servidor sí va cifrado. |
 
 ## 5. Hallazgos de la revisión propia
@@ -92,7 +93,12 @@ Detalle en [LICENCIAS.md](LICENCIAS.md). En resumen:
   - Se creó un ZIP con una carpeta y se volvió a abrir.
 - **Clima:** el widget y la app con MET Norway: hora local, salida y puesta del sol a pocos minutos de las reales.
 
-**Sin probar:**
+**Sin probar (3.9.0):**
+- WhatsApp Business contra la API real de Meta: hacen falta una app de Meta, un número y una dirección HTTPS pública. Se probaron el webhook firmado, la bandeja, los permisos y la ventana de 24 horas con mensajes simulados.
+- El ayudante de Docker instalando un servicio real: este equipo no tenía Docker encendido. Se probaron la política, el token y la ejecución de `docker info` por el ayudante.
+- Una actualización real con git firmada: se comprueba al pasar de 3.9.0 a la siguiente.
+
+**Sin probar (3.8.0):**
 - El volcado real de Immich, porque no había Docker encendido.
 - El envío de copias cifradas a un S3 real; sí se probó con destino «carpeta».
 - El Afinador y el Diagnóstico con micrófono o cámara de verdad.

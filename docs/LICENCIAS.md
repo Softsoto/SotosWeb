@@ -46,6 +46,7 @@ Se instalan aparte, desde Administración o con Docker. Al ser programas indepen
 | Jellyfin | GPL-2.0 | Cine |
 | draw.io | Apache-2.0 | Diagramas |
 | Neko | Apache-2.0 | Navegador virtual (solo para el administrador) |
-| WhatsApp (Baileys + libsignal) | MIT + **GPL-3.0** | **No oficial**: viola los términos de Meta y puede hacer que bloqueen el número. Viene apagado y npm lo instala en el servidor de quien lo activa; no va en los paquetes de Sotos. Para un negocio, usa la API oficial de WhatsApp Business. |
+| WhatsApp Business (API oficial de Meta) | Términos de Meta para WhatsApp Business; de pago por conversación | Integración propia de Sotos, sin bibliotecas de terceros. Es lo recomendado para un negocio. |
+| WhatsApp personal (Baileys + libsignal) | MIT + **GPL-3.0** | **No oficial**: viola los términos de Meta y puede hacer que bloqueen el número. Viene apagado y npm lo instala en el servidor de quien lo activa; no va en los paquetes de Sotos. Para un negocio, usa WhatsApp Business (oficial), incluido en Sotos. |
 
 © 2026 Sebastian Sotomontes
