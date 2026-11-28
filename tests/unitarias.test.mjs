@@ -68,6 +68,16 @@ test("cuota: reservas, cuarentena y limpieza tras un corte", async () => {
   db.prepare("UPDATE upload_reservations SET expires_at = 0").run(); o = cuota.sweep(() => false);
   assert.equal(o.purged, 1); assert.equal(cuota.usage(uid), 0); assert.ok(!fs.existsSync(path.join(dir, ".cuarentena", "blob000001")));
 });
+test("secretos: sobre AES-GCM con propósito, clave equivocada y manipulación", async () => {
+  const s = await import("../server/secretos.mjs");
+  const k1 = crypto.randomBytes(32), k2 = crypto.randomBytes(32), env = s.seal("sotos:x:token:v1", "EAAG-secreto", k1);
+  assert.ok(s.isSealed(env) && !env.includes("EAAG"));
+  assert.equal(s.unseal("sotos:x:token:v1", env, k1), "EAAG-secreto");
+  assert.notEqual(s.seal("sotos:x:token:v1", "EAAG-secreto", k1), env, "IV aleatorio");
+  assert.throws(() => s.unseal("sotos:x:appSecret:v1", env, k1), "no se puede pegar en otro campo");
+  assert.throws(() => s.unseal("sotos:x:token:v1", env, k2), "clave equivocada");
+  const b = Buffer.from(env.slice(4), "base64"); b[b.length - 1] ^= 1; assert.throws(() => s.unseal("sotos:x:token:v1", "sv1:" + b.toString("base64"), k1), "manipulado");
+});
 test("bóveda: longitud SOTV exacta", async () => {
   const { sotvLength } = await import("../server/vault.mjs");
   assert.deepEqual([0, 1, 1048575, 1048576, 1048577].map(sotvLength), [32, 33, 1048607, 1048608, 1048625]);

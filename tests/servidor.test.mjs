@@ -3,7 +3,7 @@
 // © 2026 Sebastian Sotomontes
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http"; import crypto from "node:crypto";
+import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http"; import crypto from "node:crypto"; import { DatabaseSync } from "node:sqlite";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
 const PORT = 18000 + Math.floor(Math.random() * 1500), PX = PORT + 1, B = `http://127.0.0.1:${PORT}`;
@@ -176,8 +176,24 @@ test("WhatsApp Business (API oficial): webhook firmado, acceso por cuenta y vent
   const out = await ana.call("POST", "wacloud/chats/573009998877/send", { text: "hola" }); assert.equal(out.s, 409); assert.match(out.j.error, /24 horas/);
   assert.equal((await ana.call("POST", "wacloud/chats/12ab/send", { text: "x" })).s, 400, "número no válido");
   assert.equal((await ana.call("GET", "wacloud/media/999")).s, 404, "solo adjuntos de mensajes guardados");
-  assert.equal((await admin.call("PUT", "wacloud/config", { clear: true })).s, 200);
-  assert.equal((await ana.call("GET", "wacloud/status")).j.configured, false);
+  // W-02: en la base de datos no queda ningún secreto en claro, y el GET los enmascara
+  const sq = new DatabaseSync(path.join(DATA, "sotos.db")), row = () => sq.prepare("SELECT value FROM settings WHERE key = 'wacloud'").get()?.value || "";
+  for (const s of ["x".repeat(20), secretApp, "verifica-ci"]) assert.ok(!row().includes(s), "secreto en claro en SQLite: " + s.slice(0, 6));
+  const g = await admin.call("GET", "wacloud/config"); assert.ok(!JSON.stringify(g.j).includes("verifica-ci"), "el token de verificación no vuelve en cada GET");
+  assert.equal((await admin.call("POST", "wacloud/config/verify-token")).j.verifyToken, "verifica-ci", "se muestra solo con la acción explícita");
+  assert.equal((await ana.call("POST", "wacloud/config/verify-token")).s, 403);
+  // W-01: una configuración antigua (secretos en claro) se migra sola, una vez y sin perder nada
+  const legacy = { phoneId: "123456789012", token: "EAAG" + "y".repeat(40), appSecret: "cd56".repeat(8), verifyToken: "legado-ci", users: [anaId] };
+  sq.prepare("UPDATE settings SET value = ? WHERE key = 'wacloud'").run(JSON.stringify(legacy));
+  assert.equal(await (await fetch(hook + "?hub.mode=subscribe&hub.verify_token=legado-ci&hub.challenge=r2")).text(), "r2", "la configuración migrada sigue funcionando");
+  for (const s of ["y".repeat(20), "cd56".repeat(8), "legado-ci"]) assert.ok(!row().includes(s), "migrada y cifrada: " + s.slice(0, 6));
+  const once = row(); await admin.call("GET", "wacloud/config"); assert.equal(row(), once, "migrar dos veces no cambia nada");
+  // un sobre manipulado: error claro y no se sobrescribe ni se borra lo guardado
+  const bad = JSON.parse(once); bad.token = bad.token.slice(0, -6) + (bad.token.slice(-6, -5) === "A" ? "B" : "A") + bad.token.slice(-5);
+  sq.prepare("UPDATE settings SET value = ? WHERE key = 'wacloud'").run(JSON.stringify(bad));
+  const e = await admin.call("GET", "wacloud/config"); assert.ok(e.j.secretsError, "avisa que no se pueden descifrar"); assert.equal(e.j.configured, false);
+  assert.equal(row(), JSON.stringify(bad), "nada se sobrescribió"); assert.equal((await fetch(hook, { method: "POST", body: payload, headers: { "x-hub-signature-256": sig } })).status, 401, "sin secretos válidos el webhook se cierra");
+  sq.prepare("UPDATE settings SET value = ? WHERE key = 'wacloud'").run(once); sq.close();
 });
 test("límites de intentos: siguen después de reiniciar el servidor", async () => {
   const bad = jar(); let last;
@@ -186,6 +202,9 @@ test("límites de intentos: siguen después de reiniciar el servidor", async () 
   await new Promise(r => setTimeout(r, 5600)); // se guardan cada 5 s
   await stop(); await start();
   const r = await bad.call("POST", "auth/login", { email: "ana@ci.test", password: "Ana-ci-2026x" }); assert.equal(r.s, 429, "el bloqueo sobrevivió al reinicio");
+  // los secretos cifrados de WhatsApp se abren después de reiniciar
+  assert.equal(await (await fetch(B + "/api/wacloud/webhook?hub.mode=subscribe&hub.verify_token=legado-ci&hub.challenge=r3")).text(), "r3", "secretos legibles tras reiniciar");
+  assert.equal((await admin.call("PUT", "wacloud/config", { clear: true })).s, 200); assert.equal((await ana.call("GET", "wacloud/status")).j.configured, false);
   // Q-04: las reservas también sobreviven al reinicio (bea sigue sin espacio para otra subida grande)
   assert.equal(await putBlob(bea.cookie, "reserva05", 400 * 1024), 507, "reservas persistentes tras reiniciar");
 });

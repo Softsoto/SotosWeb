@@ -17,6 +17,7 @@ import { db, getSetting, setSetting, now } from "./db.mjs";
 import { fail, json, readJson, readBody, rateLimit } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
 import { userNode, blobPath, notify } from "./fs.mjs";
+import { seal, unseal, isSealed } from "./secretos.mjs";
 
 const GRAPH = "https://graph.facebook.com/" + (/^v\d{1,2}\.\d$/.test(process.env.WA_GRAPH_VERSION || "") ? process.env.WA_GRAPH_VERSION : "v23.0");
 const WINDOW = 24 * 3600_000, WAID = /^\d{6,15}$/, MEDIA_ID = /^\d{1,32}$/;
@@ -30,7 +31,37 @@ db.exec(`CREATE TABLE IF NOT EXISTS wac_contacts (wa_id TEXT PRIMARY KEY, name T
 CREATE TABLE IF NOT EXISTS wac_messages (id TEXT PRIMARY KEY, wa_id TEXT NOT NULL, dir TEXT NOT NULL, type TEXT NOT NULL, body TEXT, media TEXT, ts INTEGER NOT NULL, status TEXT, by_user TEXT);
 CREATE INDEX IF NOT EXISTS wac_messages_chat ON wac_messages(wa_id, ts);`);
 
-const cfg = () => getSetting("wacloud", null) || {};
+/* secretos de Meta: en la base de datos solo van cifrados (secretos.mjs), cada uno con su propósito */
+const SECRETS = ["token", "appSecret", "verifyToken"], purpose = (f) => `sotos:wacloud:${f}:v1`;
+function openAll(raw) { const out = { ...raw }; for (const f of SECRETS) if (raw[f]) out[f] = unseal(purpose(f), raw[f]); return out; }
+function store(plain) { // cifra y guarda; comprueba que lo guardado se puede abrir antes de dar por buena la escritura
+  if (!plain) { setSetting("wacloud", null); return; }
+  const raw = { ...plain }; for (const f of SECRETS) if (plain[f]) raw[f] = seal(purpose(f), plain[f]);
+  openAll(raw); setSetting("wacloud", raw);
+}
+/** migración única e idempotente de la configuración antigua (secretos en claro) dentro de una transacción */
+function migrateLegacy() {
+  const raw = getSetting("wacloud", null); if (!raw || SECRETS.every(f => !raw[f] || isSealed(raw[f]))) return false;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const cur = getSetting("wacloud", null); // otra petición pudo migrarla mientras tanto
+    if (cur && SECRETS.some(f => cur[f] && !isSealed(cur[f]))) {
+      const plain = { ...cur }; for (const f of SECRETS) if (cur[f] && isSealed(cur[f])) plain[f] = unseal(purpose(f), cur[f]);
+      store(plain);
+      const check = openAll(getSetting("wacloud", null)); if (SECRETS.some(f => (check[f] || "") !== (plain[f] || ""))) throw new Error("la verificación no coincide");
+    }
+    db.exec("COMMIT"); return true;
+  } catch (e) { try { db.exec("ROLLBACK"); } catch {} console.error("[wacloud] no se pudieron cifrar los secretos (se conservan como estaban):", e.message); return false; }
+}
+try { migrateLegacy(); } catch {}
+/** configuración con los secretos abiertos; si la clave no sirve, sin secretos y con el error (nunca se sobrescribe nada) */
+const cfg = () => {
+  const raw = getSetting("wacloud", null); if (!raw) return {};
+  if (SECRETS.some(f => raw[f] && !isSealed(raw[f]))) migrateLegacy();
+  const now2 = getSetting("wacloud", null) || {};
+  try { return openAll(now2); }
+  catch { const out = { ...now2 }; for (const f of SECRETS) delete out[f]; out.secretsError = "No se pudieron descifrar los secretos de WhatsApp Business (¿cambió SOTOS_SECRETS_KEY o el archivo clave-secretos.key?). No se borró nada: restaura la clave o vuelve a escribir el token y la clave secreta."; return out; }
+};
 const configured = (c = cfg()) => !!(c.phoneId && c.token && c.appSecret && c.verifyToken);
 const allowed = (u, c = cfg()) => configured(c) && (u.role === "admin" || c.users === "all" || (Array.isArray(c.users) && c.users.includes(u.id)));
 const audience = (c = cfg()) => db.prepare("SELECT id, role FROM users").all().filter(u => allowed(u, c)).map(u => u.id);
@@ -119,23 +150,29 @@ export async function handleWaCloud(req, res, parts) {
   if (a === "config") {
     if (u.role !== "admin") fail(403, "Solo para administradores");
     const k = cfg();
-    if (req.method === "GET" && !b) return json(res, 200, { configured: configured(k), phoneId: k.phoneId || "", wabaId: k.wabaId || "", token: mask(k.token), appSecret: mask(k.appSecret), verifyToken: k.verifyToken || "", users: k.users || [], number: k.number || "" });
+    if (req.method === "GET" && !b) return json(res, 200, { configured: configured(k), phoneId: k.phoneId || "", wabaId: k.wabaId || "", token: mask(k.token), appSecret: mask(k.appSecret), verifyToken: mask(k.verifyToken), hasVerifyToken: !!k.verifyToken, users: k.users || [], number: k.number || "", secretsError: k.secretsError || null });
+    if (req.method === "POST" && b === "verify-token") { // mostrarlo es una acción explícita (para pegarlo en Meta)
+      rateLimit("wac-reveal:" + u.id, 10, 600_000); if (!k.verifyToken) fail(404, "Aún no hay token de verificación");
+      return json(res, 200, { verifyToken: k.verifyToken });
+    }
     if (req.method === "PUT" && !b) {
       const x = await readJson(req, 16384), next = { ...k };
       for (const f of ["phoneId", "wabaId"]) if (x[f] !== undefined) { const v = String(x[f] || "").trim(); if (v && !/^\d{5,32}$/.test(v)) fail(400, "Identificador no válido: " + f); next[f] = v; }
       if (x.token) { const v = String(x.token).trim(); if (!/^[A-Za-z0-9_\-.|]{20,1000}$/.test(v)) fail(400, "Token no válido"); next.token = v; }
       if (x.appSecret) { const v = String(x.appSecret).trim(); if (!/^[0-9a-f]{16,128}$/i.test(v)) fail(400, "Clave secreta de la app no válida"); next.appSecret = v; }
-      if (x.verifyToken !== undefined) next.verifyToken = String(x.verifyToken || "").trim().slice(0, 200) || crypto.randomBytes(18).toString("hex");
+      if (x.verifyToken !== undefined) next.verifyToken = String(x.verifyToken || "").trim().slice(0, 200) || crypto.randomBytes(18).toString("hex"); // "" = generar uno nuevo
       if (!next.verifyToken) next.verifyToken = crypto.randomBytes(18).toString("hex");
       if (x.users !== undefined) next.users = x.users === "all" ? "all" : (Array.isArray(x.users) ? x.users.map(String).filter(id => /^[A-Za-z0-9_-]{1,64}$/.test(id)).slice(0, 500) : []);
-      if (x.clear) { setSetting("wacloud", null); return json(res, 200, { ok: true }); }
-      setSetting("wacloud", next); return json(res, 200, { ok: true, verifyToken: next.verifyToken });
+      if (x.clear) { store(null); return json(res, 200, { ok: true }); }
+      delete next.secretsError;
+      if (k.secretsError && (!next.token || !next.appSecret)) fail(409, "Los secretos guardados no se pueden descifrar: escribe de nuevo el token y la clave secreta de la app");
+      store(next); return json(res, 200, { ok: true, ...(x.verifyToken !== undefined || !k.verifyToken ? { verifyToken: next.verifyToken } : {}) });
     }
     if (req.method === "POST" && b === "test") {
       if (!k.phoneId || !k.token) fail(400, "Falta el identificador del número o el token");
       rateLimit("wac-test:" + u.id, 10, 600_000);
       const j = await graph(`${k.phoneId}?fields=display_phone_number,verified_name,quality_rating`);
-      setSetting("wacloud", { ...k, number: j.display_phone_number || "" });
+      store({ ...k, number: j.display_phone_number || "" });
       return json(res, 200, { number: j.display_phone_number, name: j.verified_name, quality: j.quality_rating });
     }
     fail(405, "Método no permitido");

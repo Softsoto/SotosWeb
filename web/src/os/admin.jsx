@@ -396,12 +396,14 @@ const S3_PRESETS = {
 /* WhatsApp Business: API oficial de Meta. Un número de empresa, una bandeja que atienden las cuentas elegidas. */
 function WaBusiness({ users }) {
   const [c, setC] = useState(null), [f, setF] = useState(null), [busy, setBusy] = useState(""), [check, setCheck] = useState(null);
-  const load = () => api("GET", "wacloud/config").then(r => { setC(r); setF({ phoneId: r.phoneId, wabaId: r.wabaId, token: "", appSecret: "", verifyToken: r.verifyToken, users: r.users }); }).catch(e => toast(e.message, { error: true }));
+  const load = () => api("GET", "wacloud/config").then(r => { setC(r); setF({ phoneId: r.phoneId, wabaId: r.wabaId, token: "", appSecret: "", verifyToken: "", users: r.users }); }).catch(e => toast(e.message, { error: true }));
   useEffect(() => { load(); }, []);
   if (!f) return <div className="faint">Cargando…</div>;
   const set = (k) => (e) => setF(s => ({ ...s, [k]: e.target.value }));
   const act = async (what, fn) => { setBusy(what); try { await fn(); } catch (e) { toast(e.message, { error: true }); } setBusy(""); };
-  const body = () => ({ phoneId: f.phoneId, wabaId: f.wabaId, verifyToken: f.verifyToken, users: f.users, ...(f.token ? { token: f.token } : {}), ...(f.appSecret ? { appSecret: f.appSecret } : {}) });
+  const body = () => ({ phoneId: f.phoneId, wabaId: f.wabaId, users: f.users, ...(f.verifyToken ? { verifyToken: f.verifyToken } : {}), ...(f.token ? { token: f.token } : {}), ...(f.appSecret ? { appSecret: f.appSecret } : {}) });
+  const reveal = () => act("reveal", async () => { const r = await api("POST", "wacloud/config/verify-token"); setF(s => ({ ...s, verifyToken: r.verifyToken })); });
+  const regen = () => act("regen", async () => { const r = await api("PUT", "wacloud/config", { verifyToken: "" }); setF(s => ({ ...s, verifyToken: r.verifyToken || "" })); toast("Token de verificación nuevo: cámbialo también en Meta", { icon: "key" }); load(); });
   const save = () => act("save", async () => { await api("PUT", "wacloud/config", body()); toast("WhatsApp Business guardado", { icon: "check" }); load(); });
   const test = () => act("test", async () => { await api("PUT", "wacloud/config", body()); const r = await api("POST", "wacloud/config/test"); setCheck(r); toast(`Conectado: ${r.name || ""} ${r.number || ""}`, { icon: "check_circle" }); load(); });
   const off = () => act("off", async () => { await api("PUT", "wacloud/config", { clear: true }); toast("WhatsApp Business desactivado"); load(); });
@@ -411,13 +413,16 @@ function WaBusiness({ users }) {
   return <div className="admin-update">
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}><Ic name="work" size={24} style={{ color: "var(--accent)" }} />
       <div style={{ flex: 1 }}><b>WhatsApp Business (API oficial de Meta)</b><div className="faint" style={{ fontSize: 12.5 }}>El número de tu empresa en Sotos, con la API autorizada por Meta: sin riesgo de bloqueo por usar un cliente no oficial. Las cuentas que elijas atienden los chats desde la app WhatsApp.</div></div></div>
+    {c.secretsError && <div className="admin-warn" style={{ fontSize: 12.5, margin: "6px 0" }}><Ic name="lock" size={15} /> {c.secretsError}</div>}
     <div className={c.configured ? "faint" : "admin-warn soft"} style={{ fontSize: 12.5, margin: "6px 0 10px" }}><Ic name={c.configured ? "check_circle" : "info"} size={15} /> {c.configured ? `Configurado${c.number ? ` · ${c.number}` : ""}.` : "Sin configurar. Necesitas una app de Meta con el producto WhatsApp (developers.facebook.com) y un número registrado."}</div>
     <div className="admin-line"><span>Identificador del número</span><input className="sc-input" value={f.phoneId} onChange={set("phoneId")} placeholder="Phone number ID" style={{ width: 220, margin: 0 }} /></div>
     <div className="admin-line"><span>Cuenta de WhatsApp Business</span><input className="sc-input" value={f.wabaId} onChange={set("wabaId")} placeholder="WABA ID (para las plantillas)" style={{ width: 220, margin: 0 }} /></div>
     <div className="admin-line"><span>Token de acceso</span><input className="sc-input" type="password" value={f.token} onChange={set("token")} placeholder={c.token ? `${c.token} (guardado)` : "Token permanente de un usuario del sistema"} style={{ width: 340, margin: 0 }} autoComplete="new-password" /></div>
     <div className="admin-line"><span>Clave secreta de la app</span><input className="sc-input" type="password" value={f.appSecret} onChange={set("appSecret")} placeholder={c.appSecret ? `${c.appSecret} (guardada)` : "App secret (para comprobar el webhook)"} style={{ width: 340, margin: 0 }} autoComplete="new-password" /></div>
     <div className="admin-line"><span>Webhook</span><code style={{ fontSize: 12, userSelect: "all" }}>{hook}</code><button className="tb-btn" onClick={() => navigator.clipboard?.writeText(hook).then(() => toast("Copiado"))}><Ic name="content_copy" size={16} /></button></div>
-    <div className="admin-line"><span>Token de verificación</span><input className="sc-input" value={f.verifyToken} onChange={set("verifyToken")} placeholder="Se genera solo al guardar" style={{ width: 300, margin: 0 }} /></div>
+    <div className="admin-line"><span>Token de verificación</span><input className="sc-input" value={f.verifyToken} onChange={set("verifyToken")} placeholder={c.hasVerifyToken ? `${c.verifyToken} (guardado)` : "Se genera solo al guardar"} style={{ width: 260, margin: 0 }} autoComplete="off" />
+      {c.hasVerifyToken && !f.verifyToken && <button className="tb-btn" disabled={!!busy} onClick={reveal}><Ic name="visibility" size={16} /> Mostrar</button>}
+      {c.hasVerifyToken && <button className="tb-btn" disabled={!!busy} onClick={regen} title="Generar uno nuevo"><Ic name="refresh" size={16} /></button>}</div>
     <div className="faint" style={{ fontSize: 12, margin: "0 0 8px" }}>En Meta → tu app → WhatsApp → Configuración: pega la dirección del webhook y el token de verificación, y suscríbete al campo <b>messages</b>. Meta solo entrega a direcciones <b>HTTPS públicas</b>.</div>
     <div className="admin-line" style={{ alignItems: "flex-start" }}><span>Quién atiende</span><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
       <button className={"chip" + (all ? " on" : "")} onClick={() => setF(s => ({ ...s, users: all ? [] : "all" }))}>Todas las cuentas</button>
