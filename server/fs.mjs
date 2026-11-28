@@ -165,7 +165,7 @@ export async function handleFs(req, res, parts) {
     if (req.method === "PUT") {
       const len = Number(req.headers["content-length"] || 0);
       if (len > MAX_FILE) fail(413, `El archivo supera el máximo de ${MAX_FILE / 1048576} MB`);
-      const usedNow = () => db.prepare("SELECT used FROM fs_state WHERE user_id = ?").get(user.id)?.used || 0;
+      const usedNow = () => (db.prepare("SELECT used FROM fs_state WHERE user_id = ?").get(user.id)?.used || 0) + (() => { try { return db.prepare("SELECT COALESCE(SUM(size),0) s FROM vault_files WHERE user_id = ?").get(user.id).s; } catch { return 0; } })(); // la bóveda también cuenta
       let used = usedNow();
       if (used + (inflight.get(user.id) || 0) + len > user.quota) fail(507, "No queda espacio en tu cuenta");
       fs.mkdirSync(path.dirname(p), { recursive: true });

@@ -89,6 +89,19 @@ test("copia de seguridad: incluye Immich (configuración y fotos) aunque Docker 
   if (!info.immich.db) assert.ok(info.immich.dbError, "sin Docker queda anotado por qué no hay volcado de la base");
   assert.ok(!fs.existsSync(path.join(dir, "clave-copias.key")), "la clave de copias nunca va en una copia");
 });
+test("bóveda de extremo a extremo: el servidor solo guarda bytes opacos y respeta la cuota", async () => {
+  const salt = Buffer.alloc(16, 3).toString("base64"), ver = "ab".repeat(32);
+  let r = await ana.call("POST", "vault/e2e/setup", { salt, verifier: ver }); assert.equal(r.s, 200); const tok = r.j.token;
+  assert.equal((await ana.call("POST", "vault/e2e/unlock", { verifier: "cd".repeat(32) })).s, 403, "verificador equivocado");
+  const st = await ana.call("GET", "vault"); assert.equal(st.j.version, 2); assert.equal(st.j.salt, salt); assert.equal(st.j.adminCanSee, false);
+  const put = (bytes, lids = "[]") => fetch(B + `/api/vault/e2e/files?meta=${encodeURIComponent(Buffer.from("opaco").toString("base64"))}&lids=${encodeURIComponent(lids)}&size=${bytes}`, { method: "PUT", headers: { "x-sotos": "1", cookie: ana.cookie, "x-vault": tok }, body: Buffer.alloc(bytes, 9) });
+  assert.equal((await put(1000)).status, 200, "un archivo pequeño entra");
+  const big = await put(2 * 1048576).then(x => x.status, e => /ECONNRESET|EPIPE/.test(e.cause?.code || "") ? 507 : e.message); assert.equal(big, 507, "la bóveda también cuenta en la cuota (1 MB)");
+  assert.equal((await put(10, "no-es-json")).status, 400, "huellas malformadas: 400, no 500");
+  const l = await fetch(B + "/api/vault/e2e/files", { headers: { "x-sotos": "1", cookie: ana.cookie, "x-vault": tok } }).then(x => x.json());
+  assert.equal(l.items.length, 1); assert.equal(l.items[0].meta, Buffer.from("opaco").toString("base64"), "el servidor solo devuelve lo cifrado que recibió");
+  assert.equal((await admin.call("GET", "admin/users")).s, 200);
+});
 test("navegador virtual: solo el administrador", async () => {
   const r = await ana.call("GET", "neko"); assert.equal(r.s, 200); assert.equal(r.j.enabled, false);
 });
