@@ -3,6 +3,10 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## 3.9.1 — 28 de noviembre de 2026
+
+- **El widget del clima vuelve a funcionar en el modo invitado.** Desde 3.8.0 pedía una sesión iniciada; ahora los invitados también lo ven, con un límite de consultas por dirección IP.
+
 ## 3.9.0 — 28 de noviembre de 2026
 
 Cierra los tres puntos que quedaban de la auditoría ([detalle](docs/AUDITORIA-2026-11.md)).

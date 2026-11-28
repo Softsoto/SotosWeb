@@ -7,7 +7,7 @@
      GET /api/clima/buscar?q=      → { results: [{ name, admin, country, cc, lat, lon }] }
    © 2026 Sebastian Sotomontes
    ============================================================ */
-import { fail, json, rateLimit } from "./http.mjs";
+import { fail, json, rateLimit, clientIp } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
 import { fetchSeguro } from "./red.mjs";
 
@@ -24,10 +24,12 @@ let lastNominatim = 0;
 const get = async (url) => { const r = await fetchSeguro(url, { protocols: ["https:"], headers: { "user-agent": UA, accept: "application/json" }, timeout: 15_000 }); if (!r.ok) throw new Error("El servicio respondió " + r.status); return r.json(); };
 
 export async function handleClima(req, res, parts) {
-  const u = requireUser(req); const q = new URL(req.url, "http://x").searchParams;
+  // también para invitados (el escritorio sin cuenta muestra el widget): sin sesión, el límite va por IP
+  let who; try { who = "u:" + requireUser(req).id; } catch { who = "ip:" + clientIp(req); rateLimit("clima-ip:" + who, 120, 600_000); }
+  const q = new URL(req.url, "http://x").searchParams;
   if (parts[0] === "buscar") {
     const text = String(q.get("q") || "").trim().slice(0, 80); if (text.length < 2) return json(res, 200, { results: [] });
-    rateLimit("clima-buscar:" + u.id, 30, 600_000);
+    rateLimit("clima-buscar:" + who, 30, 600_000);
     const data = await cached("n:" + text.toLowerCase(), 24 * 3600_000, async () => {
       const wait = 1100 - (Date.now() - lastNominatim); if (wait > 0) await new Promise(r => setTimeout(r, wait)); lastNominatim = Date.now(); // 1 consulta por segundo
       const list = await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=es&featureType=settlement&q=${encodeURIComponent(text)}`);
