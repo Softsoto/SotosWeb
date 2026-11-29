@@ -10,7 +10,7 @@
 | **Tipo** | Escritorio web · ordenador en la nube |
 | **Plataforma** | Cualquier navegador moderno (Chrome, Edge, Firefox, Safari), en computador, tableta o celular |
 | **Servidor** | Este equipo (Windows, Linux, macOS), servidor Linux o Docker |
-| **Versión** | 3.9.1 |
+| **Versión** | 3.10.0 |
 | **Estado** | Funcional |
 | **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office · Neko |
 | **Licencia** | [MIT](LICENSE) |
@@ -482,6 +482,8 @@ Cada servicio se activa solo si su variable está en `server/.env`; si no está,
 | `PX_PORT` · `PX_HOST` · `PX_PUBLIC` | — | Proxy del navegador en otro puerto o dominio |
 | `SOTOS_DOCKER_HELPER` · `SOTOS_DOCKER_HELPER_TOKEN` | — | Usar Docker a través del ayudante (ver «Seguridad: ayudante de Docker») |
 | `WA_GRAPH_VERSION` | `v23.0` | Versión de la API de Meta para WhatsApp Business |
+| `SOTOS_DOCKER_DIRECT` | — | `1` permite que Sotos use Docker directamente en producción (sin ayudante) |
+| `SOTOS_SECRETS_KEY` | archivo `clave-secretos.key` | Clave (32 bytes, hex o base64) para cifrar secretos en la base de datos; mejor fuera del disco de datos |
 
 La lista completa está en la [guía técnica](docs/README.en.md#3-environment-variables).
 

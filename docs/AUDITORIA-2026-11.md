@@ -93,6 +93,26 @@ Detalle en [LICENCIAS.md](LICENCIAS.md). En resumen:
   - Se creó un ZIP con una carpeta y se volvió a abrir.
 - **Clima:** el widget y la app con MET Norway: hora local, salida y puesta del sol a pocos minutos de las reales.
 
+## 8. Plan de endurecimiento (3.10.0)
+
+| Punto del plan | Estado | Prueba |
+|---|---|---|
+| Q-01..Q-04 Cuotas con reservas persistentes | **Hecho** (`server/cuota.mjs`, `fs.mjs`) | `servidor.test` (sin Content-Length, paralelas, sin enlazar, copiar, `replace` con tamaños falsos, reinicio) y `unitarias.test` (cuarentena y limpieza) |
+| V-01..V-03 Bóveda E2E: longitud SOTV exacta y reservas | **Hecho** (`vault.mjs`) | size=0, menor, mayor, negativo, no entero, vacío, marca, exacto y dos a la vez |
+| D-01 Rutas canónicas (enlaces simbólicos) | **Hecho** (`docker-politica.mjs` realPath/insideReal) | `docker.test` con *junction* real |
+| D-02 Compose efectivo contra lista cerrada | **Hecho** (`docker compose config --format json` en modo directo y en el ayudante) | Compose oficial pasa; anclas, forma larga, variables, imagen o servicio ajeno, entrypoint, driver_opts y red externa se rechazan |
+| D-03 Ayudante remoto HTTP, modo directo en producción | **Hecho** (`docker.mjs`) | HTTP a otra IP rechazado sin enviar el token; producción cerrada salvo `SOTOS_DOCKER_DIRECT=1` |
+| W-01/W-02 Secretos de WhatsApp | **Hecho** (`secretos.mjs`, sobres `sv1` con AAD por campo) | SQLite sin secretos en claro, migración idempotente, sobre manipulado sin sobrescribir, lectura tras reinicio |
+| U-01 Actualizador git reversible | **Hecho** (worktree temporal, historial, `reset --keep`) | `actualizador.test`: firma y etiqueta equivocadas, cambios propios, compilado y arranque fallidos, falla al activar con vuelta sola, vuelta manual |
+| B-01 Immich real | **Pendiente**: necesita Docker encendido y un Immich de laboratorio. Lo que sí está: la copia sin volcado queda marcada como **parcial** y el panel lo avisa | — |
+| B-02 S3 | **Hecho contra un S3 simulado** (servidor local en memoria). **Falta un bucket real** | `copias.test`: sin nombres ni contenido a la vista, archivo editado del mismo tamaño, rotación, restauración funcional (un Sotos nuevo arranca sobre lo restaurado y lee el archivo) y clave equivocada |
+
+Hallazgos propios durante el endurecimiento, corregidos:
+- Copiar un archivo y `replace` aceptaban los tamaños del navegador.
+- En S3, `copia.json` subía sin cifrar.
+- Un archivo editado con el mismo tamaño no se volvía a subir.
+- La limpieza de S3 borraba contenido si una lista no se podía leer.
+
 **Sin probar (3.9.0):**
 - WhatsApp Business contra la API real de Meta: hacen falta una app de Meta, un número y una dirección HTTPS pública. Se probaron el webhook firmado, la bandeja, los permisos y la ventana de 24 horas con mensajes simulados.
 - El ayudante de Docker instalando un servicio real: este equipo no tenía Docker encendido. Se probaron la política, el token y la ejecución de `docker info` por el ayudante.
