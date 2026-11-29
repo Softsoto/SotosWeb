@@ -13,7 +13,7 @@
 | **Versión** | 3.10.0 |
 | **Estado** | Funcional |
 | **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office · Neko |
-| **Licencia** | [MIT](LICENSE) |
+| **Licencia** | [Comercial](LICENSE): gratis para uso personal y de prueba; hasta la 3.9.1, MIT |
 | **Repositorio** | Este mismo: código completo, capturas, instaladores e historial. Antes estaba repartido en `SotosWeb-src` y la vitrina; ahora todo vive aquí. |
 
 ---

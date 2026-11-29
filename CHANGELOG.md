@@ -3,7 +3,9 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
-## 3.10.0 — 28 de noviembre de 2026
+## 3.10.0 — 29 de noviembre de 2026
+
+> **Cambio de licencia.** Desde esta versión Sotos es software comercial: gratis para uso personal y de prueba; venderlo, redistribuirlo u ofrecerlo como servicio requiere una licencia comercial. Las versiones 3.9.1 y anteriores siguen siendo MIT. El SDK para crear apps (\sdk/\) sigue siendo MIT. Ver [LICENSE](LICENSE).
 
 Endurecimiento: cierra el plan de implementación de la revisión de 3.9.0. El detalle de cada punto y cómo se probó está en [docs/AUDITORIA-2026-11.md](docs/AUDITORIA-2026-11.md).
 
