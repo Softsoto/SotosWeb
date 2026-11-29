@@ -7,6 +7,7 @@ import { tz as regionTz } from "./region.js";
 import * as vfs from "./vfs.js";
 import { useVfs, fmtSize } from "./vfs.js";
 import { zf } from "./a11y.js";
+import { DEMO } from "./config.js";
 const { useState: useSw, useEffect: useEw } = React;
 
 const WIDGET_TYPES = [
@@ -207,6 +208,8 @@ function WeatherWidget({ id }) {
   const [editing, setEditing] = useSw(false), [q, setQ] = useSw(""), [opts, setOpts] = useSw([]);
   useEw(() => {
     let live = true; setErr(null);
+    // en el demo no hay servidor que consulte el pronóstico: se muestra uno de ejemplo (marcado como tal)
+    if (DEMO) { setData({ temp: 18, code: 2, day: true, max: 21, min: 11, fuente: "Ejemplo del demo" }); return () => { live = false; }; }
     const load = () => fetch(`/api/clima?lat=${city.lat}&lon=${city.lon}`, { headers: { "x-sotos": "1" } })
       .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))).then(d => live && setData(d)).catch(() => live && setErr("Sin conexión"));
     load(); const t = setInterval(load, 15 * 60_000);
@@ -232,7 +235,7 @@ function WeatherWidget({ id }) {
       <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>{cur ? Math.round(cur.temp) + "°" : "—"}</div>
       <div className="faint" style={{ fontSize: 12.5 }}>{city.name}{desc ? " · " + desc : ""}</div>
       <div className="faint" style={{ fontSize: 11.5, marginTop: 2 }}>{err || (cur ? `Máx ${Math.round(cur.max)}° · Mín ${Math.round(cur.min)}°` : "Cargando…")}</div>
-      <div className="faint" style={{ fontSize: 9.5, marginTop: 2, opacity: .7 }}>{cur ? "Datos: MET Norway" : ""}</div>
+      <div className="faint" style={{ fontSize: 9.5, marginTop: 2, opacity: .7 }}>{cur ? (DEMO ? "Ejemplo del demo" : "Datos: MET Norway") : ""}</div>
     </div>
   );
 }

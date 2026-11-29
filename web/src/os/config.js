@@ -21,4 +21,4 @@ export async function loadPxTicket() {
 // Demo público (sitio estático, sin servidor): solo modo invitado y sin proxy del navegador.
 // Se compila con VITE_DEMO=1 (npm run build:demo).
 export const DEMO = import.meta.env.VITE_DEMO === "1";
-export const SHOWCASE_URL = "https://github.com/Softsoto/SotosWeb";
+export const SHOWCASE_URL = "https://sotomontes.com/sotos-web/"; // página del proyecto (con precios, descarga y demo)

@@ -40,7 +40,7 @@ function DemoWelcome({ onClose, onApp }) {
         <div className="muted" style={{ fontSize: 13.5, lineHeight: 1.55 }}>Un ordenador completo dentro del navegador. En el demo no hay servidor: todo lo que hagas se guarda <b>solo en este navegador</b>. Con Sotos instalado tendrás cuentas, nube, compartir y el navegador con proxy.</div>
         <div className="demo-tips">{tips.map(([i, t]) => <div key={i}><Ic name={i} size={18} /><span>{t}</span></div>)}</div>
         <div className="wl-btns">
-          <button className="tb-btn primary" onClick={onClose}><Ic name="arrow_forward" /> Empezar</button>
+          <button className="tb-btn primary" onClick={() => { onClose(); setTimeout(() => window.dispatchEvent(new Event("sotos-tour")), 250); }}><Ic name="arrow_forward" /> Empezar</button>
           <a className="tb-btn" href={SHOWCASE_URL} target="_blank" rel="noopener"><Ic name="info" /> Conocer el proyecto</a>
         </div>
         <div className="faint" style={{ fontSize: 11.5, marginTop: 10 }}>© 2026 Sebastian Sotomontes</div>
@@ -657,7 +657,7 @@ function OS() {
   const tourKey = () => vfs.getState().user?.id || "invitado";
   const endTour = useCh(() => { setTour(false); setSettings(s => { const seen = [...new Set([...(s.tourSeen || []), tourKey()])].slice(-50); const n = { ...s, tourSeen: seen }; save("sotos", n); return n; }); }, []);
   useEh(() => { const go = () => setTour(true); window.addEventListener("sotos-tour", go); return () => window.removeEventListener("sotos-tour", go); }, []);
-  useEh(() => { if (stage !== "desktop" || (settings.tourSeen || []).includes(tourKey())) return; const t = setTimeout(() => setTour(true), 1200); return () => clearTimeout(t); }, [stage]); // la primera vez que esta cuenta entra
+  useEh(() => { if (DEMO || stage !== "desktop" || (settings.tourSeen || []).includes(tourKey())) return; // en el demo lo abre «Empezar» de su bienvenida const t = setTimeout(() => setTour(true), 1200); return () => clearTimeout(t); }, [stage]); // la primera vez que esta cuenta entra
   const setProfile = useCh((p) => setProfileR(prev => { const n = { ...prev, ...p }; save("sotos_profile", n); return n; }), []);
   useEh(() => save("sotos_dock", dockCfg), [dockCfg]);
   const dockCfgRef = useRh(dockCfg); dockCfgRef.current = dockCfg;
