@@ -1,21 +1,26 @@
-MIT License
+Sotos — Licencia de uso
 
-Copyright (c) 2026 Sebastian Sotomontes
+Copyright © 2026 Sebastian Sotomontes. Todos los derechos reservados.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Desde la versión 3.10.0, Sotos es software comercial; ya no es software libre.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Puedes, sin pagar:
+  · descargar Sotos e instalarlo en tus propios equipos o servidores para uso personal, o para evaluarlo antes de comprar una licencia;
+  · usar el demo en línea.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+No puedes, sin una licencia comercial escrita de Sebastian Sotomontes:
+  · venderlo, alquilarlo, sublicenciarlo ni redistribuirlo, completo o en parte;
+  · ofrecerlo como servicio a terceros (alojamiento, nube, reventa);
+  · publicar versiones modificadas o trabajos derivados;
+  · quitar o cambiar los avisos de autoría, de licencia o de marca.
+
+Las versiones 3.9.1 y anteriores se publicaron con licencia MIT y la conservan. Esta licencia
+se aplica a la versión 3.10.0 y a las siguientes.
+
+Sotos incluye componentes de terceros, cada uno con su propia licencia, listados en
+docs/LICENCIAS.md. Esta licencia no cambia los términos de esos componentes.
+
+Sotos se entrega «tal cual», sin garantía de ningún tipo. En ningún caso el autor será
+responsable por daños derivados de su uso.
+
+Contacto para licencias comerciales: https://sotomontes.com

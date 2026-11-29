@@ -3,6 +3,64 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## 3.10.0 — 29 de noviembre de 2026
+
+> **Cambio de licencia.** Desde esta versión Sotos es software comercial: gratis para uso personal y de prueba; venderlo, redistribuirlo u ofrecerlo como servicio requiere una licencia comercial. Las versiones 3.9.1 y anteriores siguen siendo MIT. El SDK para crear apps (\sdk/\) sigue siendo MIT. Ver [LICENSE](LICENSE).
+
+Endurecimiento: cierra el plan de implementación de la revisión de 3.9.0. El detalle de cada punto y cómo se probó está en [docs/AUDITORIA-2026-11.md](docs/AUDITORIA-2026-11.md).
+
+### Cuotas exactas
+- **Reservas de espacio que no se pierden:** cada subida aparta su espacio de forma atómica y lo conserva hasta que el archivo aparece en tus carpetas, también después de un reinicio. Subir sin terminar de guardar, varias subidas a la vez o reintentar ya no sirven para pasarse de la cuota.
+- **Contenido abandonado:** lo que se sube y nunca llega a usarse pasa a cuarentena a las 24 horas y se borra a los 7 días.
+- **Tamaños reales:** el tamaño de cada archivo sale del disco, no de lo que diga el navegador. Copiar un archivo también pide espacio.
+- **Bóveda:** cada archivo cifrado tiene que medir exactamente lo que corresponde a su tamaño, y comparte las reservas con Archivos.
+
+### Docker
+- **Rutas reales:** se resuelven los enlaces simbólicos, así que una carpeta enlazada no sirve para montar algo fuera de los datos de Sotos.
+- **Compose de Immich:** se valida el modelo final (anclas, variables y volúmenes ya resueltos) contra una lista cerrada de servicios, imágenes, montajes, redes y puertos.
+- **Modo directo cerrado en producción:** se activa a propósito con `SOTOS_DOCKER_DIRECT=1` (el Compose del NAS ya lo trae). El ayudante solo acepta HTTP en el propio equipo, o HTTPS.
+
+### WhatsApp Business
+- **Secretos cifrados:** el token, la clave secreta y el token de verificación se guardan cifrados (AES-256-GCM).
+- **Migración:** la configuración anterior se migra sola.
+- **Token de verificación:** solo se muestra con el botón «Mostrar».
+
+### Actualizaciones
+- **En dos fases:** con git, la versión nueva se compila y se prueba aparte. Solo después se activa, y si falla vuelve sola a la anterior.
+- **Volver atrás:** «Volver a la versión anterior», protegido con contraseña.
+- **Sin tocar datos reales:** la prueba de arranque usa datos temporales, también en los paquetes.
+
+### Copias
+- **S3 sin nombres a la vista:** los objetos tienen nombres opacos, y la lista y la información de la copia van cifradas.
+- **Archivos editados:** un archivo editado que mide lo mismo también se vuelve a enviar.
+- **Limpieza segura:** si alguna lista no se puede leer, no se borra nada.
+- **Copias parciales:** una copia sin la base de datos de Fotos queda marcada como parcial y el panel lo avisa.
+- **Restaurar:** el script lee el formato nuevo y el anterior.
+
+### Nuevo
+- **Accesibilidad** (Panel de control):
+  - **Puntero:** velocidad del doble clic, abrir con un solo clic, puntero grande o blanco, anillo al hacer clic y botones más grandes.
+  - **Teclado:** foco siempre visible y teclas especiales (Ctrl, Alt y Mayús se quedan presionadas).
+  - **Visión:** tamaño de todo (del 80 al 175 %), alto contraste, filtros para daltonismo, enlaces subrayados, más espacio entre letras, sin movimiento y sin transparencias.
+  - **Lectura y avisos:** lectura en voz alta (Ctrl + Alt + L), avisos más largos y avisos visuales.
+  - **Comodidad:** luz nocturna.
+- **Anuncios (intranet):** el administrador publica para todas las cuentas, para los administradores o para personas elegidas.
+  - **Formatos:** banners arriba del escritorio, avisos importantes con imagen y notificaciones en la campana.
+  - **Opciones:** enlace, nivel, fechas de inicio y fin, fijado, y cuántas personas lo vieron.
+  - **En vivo:** llegan sin recargar.
+- **Recorrido de bienvenida:** la primera vez que una cuenta entra. Se vuelve a ver desde Ayuda → Recorrido por Sotos.
+- **Íconos ilustrados:** en todos los applets del Panel de control en los temas de época, y un ícono propio para cada categoría de la Tienda.
+
+### Arreglos
+- **Botones de ventana:** minimizar, maximizar y cerrar quedan centrados en todos los temas (en Núcleo y Circuito estaban corridos). En Aluminio el área de clic es más grande.
+- **Nombres del escritorio:** se cortan antes de la extensión («Bienvenido / .txt»).
+- **WhatsApp Business:** la bandeja se actualiza sola al llegar un mensaje.
+- **«Tamaño de todo»:** arrastrar ventanas, widgets e íconos, la selección con recuadro y los menús contextuales siguen al puntero.
+
+### Otros
+- **`scripts/crear-admin.mjs`:** crea o recupera una cuenta de administrador desde el servidor.
+- **Pruebas:** 45 automáticas, entre ellas una restauración completa que arranca un Sotos nuevo sobre la copia.
+
 ## 3.9.1 — 28 de noviembre de 2026
 
 - **El widget del clima vuelve a funcionar en el modo invitado.** Desde 3.8.0 pedía una sesión iniciada; ahora los invitados también lo ven, con un límite de consultas por dirección IP.

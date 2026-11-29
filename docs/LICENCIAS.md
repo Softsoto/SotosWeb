@@ -1,6 +1,6 @@
 # Licencias de terceros
 
-Sotos Web es software libre con licencia MIT (© 2026 Sebastian Sotomontes). Esta página lista lo que usa de otros y bajo qué condiciones. Todo permite el uso comercial; donde hay una condición, se indica.
+Sotos Web es software comercial (© 2026 Sebastian Sotomontes; ver [LICENSE](../LICENSE)). Las versiones hasta la 3.9.1 son MIT. Esta página lista lo que usa de otros y bajo qué condiciones. Todo permite el uso comercial; donde hay una condición, se indica.
 
 ## Bibliotecas incluidas en el escritorio
 
