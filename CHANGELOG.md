@@ -35,6 +35,26 @@ Endurecimiento: cierra el plan de implementación de la revisión de 3.9.0. El d
 - **Copias parciales:** una copia sin la base de datos de Fotos queda marcada como parcial y el panel lo avisa.
 - **Restaurar:** el script lee el formato nuevo y el anterior.
 
+### Nuevo
+- **Accesibilidad** (Panel de control):
+  - **Puntero:** velocidad del doble clic, abrir con un solo clic, puntero grande o blanco, anillo al hacer clic y botones más grandes.
+  - **Teclado:** foco siempre visible y teclas especiales (Ctrl, Alt y Mayús se quedan presionadas).
+  - **Visión:** tamaño de todo (del 80 al 175 %), alto contraste, filtros para daltonismo, enlaces subrayados, más espacio entre letras, sin movimiento y sin transparencias.
+  - **Lectura y avisos:** lectura en voz alta (Ctrl + Alt + L), avisos más largos y avisos visuales.
+  - **Comodidad:** luz nocturna.
+- **Anuncios (intranet):** el administrador publica para todas las cuentas, para los administradores o para personas elegidas.
+  - **Formatos:** banners arriba del escritorio, avisos importantes con imagen y notificaciones en la campana.
+  - **Opciones:** enlace, nivel, fechas de inicio y fin, fijado, y cuántas personas lo vieron.
+  - **En vivo:** llegan sin recargar.
+- **Recorrido de bienvenida:** la primera vez que una cuenta entra. Se vuelve a ver desde Ayuda → Recorrido por Sotos.
+- **Íconos ilustrados:** en todos los applets del Panel de control en los temas de época, y un ícono propio para cada categoría de la Tienda.
+
+### Arreglos
+- **Botones de ventana:** minimizar, maximizar y cerrar quedan centrados en todos los temas (en Núcleo y Circuito estaban corridos). En Aluminio el área de clic es más grande.
+- **Nombres del escritorio:** se cortan antes de la extensión («Bienvenido / .txt»).
+- **WhatsApp Business:** la bandeja se actualiza sola al llegar un mensaje.
+- **«Tamaño de todo»:** arrastrar ventanas, widgets e íconos, la selección con recuadro y los menús contextuales siguen al puntero.
+
 ### Otros
 - **`scripts/crear-admin.mjs`:** crea o recupera una cuenta de administrador desde el servidor.
 - **Pruebas:** 45 automáticas, entre ellas una restauración completa que arranca un Sotos nuevo sobre la copia.

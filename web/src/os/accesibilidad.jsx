@@ -87,6 +87,6 @@ export function Accesibilidad({ settings, update }) {
         <b style={{ minWidth: 70 }}>{a.nightLight ? a.nightLight + " %" : "Apagada"}</b></div>
     </Row>
 
-    <div style={{ marginTop: 18 }}><button className="tb-btn" disabled={!changed} onClick={() => { update("a11y", { ...A11Y_DEFAULTS }); toast("Accesibilidad como al principio", { icon: "restart_alt" }); }}><Ic name="restart_alt" size={16} /> Volver a lo de siempre</button></div>
+    <div style={{ marginTop: 18, display: "flex", gap: 8, flexWrap: "wrap" }}><button className="tb-btn" onClick={() => window.dispatchEvent(new Event("sotos-tour"))}><Ic name="help" size={16} /> Ver el recorrido de bienvenida</button><button className="tb-btn" disabled={!changed} onClick={() => { update("a11y", { ...A11Y_DEFAULTS }); toast("Accesibilidad como al principio", { icon: "restart_alt" }); }}><Ic name="restart_alt" size={16} /> Volver a lo de siempre</button></div>
   </div>;
 }

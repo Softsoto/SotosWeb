@@ -2759,3 +2759,20 @@ select.wg-input { padding: 0 4px; }
 .anuncio-check { display: flex !important; align-items: center; gap: 8px; font-weight: 500 !important; }
 @media (max-width: 760px) { .anuncio-card { grid-template-columns: 1fr; } .anuncio-card img { width: 100%; height: 160px; } .anuncio-2, .anuncio-kinds { grid-template-columns: 1fr; } .anuncio-banner-txt span { display: none; } }
 .anuncio-editor label.tb-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; justify-self: start; }
+
+/* ============ RECORRIDO DE BIENVENIDA ============ */
+.recorrido { position: fixed; inset: 0; z-index: 9800; }
+.recorrido-velo { position: absolute; inset: 0; background: rgba(10, 12, 16, .55); }
+.recorrido-hueco { position: absolute; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(10, 12, 16, .55); outline: 2px solid var(--accent); outline-offset: 2px; transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease; pointer-events: none; }
+.recorrido-card { position: absolute; width: min(380px, calc(100vw - 28px)); background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px; padding: 18px 18px 14px; box-shadow: 0 18px 50px -12px rgba(0,0,0,.5); display: grid; gap: 10px; transition: left .25s ease, top .25s ease; }
+.recorrido-head { display: flex; align-items: center; gap: 10px; }
+.recorrido-head h2 { margin: 0; font-size: 17px; }
+.recorrido-ico { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); flex: none; }
+.recorrido-card p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-dim); }
+.recorrido-card > .tb-btn { justify-self: start; }
+.recorrido-foot { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.recorrido-dots { display: flex; gap: 5px; flex: 1; }
+.recorrido-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
+.recorrido-dots span.on { background: var(--accent); width: 18px; border-radius: 4px; }
+.recorrido-skip { margin-right: auto; }
+html[data-a11y-motion="off"] .recorrido-hueco, html[data-a11y-motion="off"] .recorrido-card { transition: none; }

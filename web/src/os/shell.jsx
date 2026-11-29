@@ -60,6 +60,7 @@ import { setRegion, tz as regionTz } from "./region.js";
 import { loadInstalled, subscribeInstalled } from "./installed.js";
 import { applyA11y } from "./a11y.js";
 import { zf } from "./a11y.js";
+import { Recorrido } from "./recorrido.jsx"; // recorrido de bienvenida
 import { AnunciosLayer } from "./anuncios.jsx"; // banners y avisos del tablón (intranet)
 // nombre del escritorio: si no cabe, corta antes de la extensión («Bienvenido / .txt»), no en una letra suelta
 const breakName = (n) => { const i = String(n).lastIndexOf("."); return i > 0 ? <>{n.slice(0, i)}<wbr />{n.slice(i)}</> : n; };
@@ -146,6 +147,7 @@ function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout,
       { label: "Dock " + (settings.dock === "left" ? "abajo" : "a la izquierda"), icon: "dock_to_bottom", act: () => update("dock", settings.dock === "left" ? "bottom" : "left") },
     ],
     Ayuda: [
+      { label: "Recorrido por Sotos", icon: "help", act: () => window.dispatchEvent(new Event("sotos-tour")) },
       { label: "Acerca de Sotos", icon: "info", act: () => onApp("settings") },
       { label: "Centro de soporte", icon: "support", act: () => onApp("chat") },
     ],
@@ -650,6 +652,12 @@ function OS() {
 
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const update = useCh((k, v) => setSettings(s => { const n = { ...s, [k]: v }; save("sotos", n); return n; }), []);
+  // recorrido de bienvenida: una vez por cuenta (o por invitado) en este navegador, y cuando se pida desde Ayuda
+  const [tour, setTour] = useSh(false);
+  const tourKey = () => vfs.getState().user?.id || "invitado";
+  const endTour = useCh(() => { setTour(false); setSettings(s => { const seen = [...new Set([...(s.tourSeen || []), tourKey()])].slice(-50); const n = { ...s, tourSeen: seen }; save("sotos", n); return n; }); }, []);
+  useEh(() => { const go = () => setTour(true); window.addEventListener("sotos-tour", go); return () => window.removeEventListener("sotos-tour", go); }, []);
+  useEh(() => { if (stage !== "desktop" || (settings.tourSeen || []).includes(tourKey())) return; const t = setTimeout(() => setTour(true), 1200); return () => clearTimeout(t); }, [stage]); // la primera vez que esta cuenta entra
   const setProfile = useCh((p) => setProfileR(prev => { const n = { ...prev, ...p }; save("sotos_profile", n); return n; }), []);
   useEh(() => save("sotos_dock", dockCfg), [dockCfg]);
   const dockCfgRef = useRh(dockCfg); dockCfgRef.current = dockCfg;
@@ -914,6 +922,7 @@ function OS() {
       </>}
       {acct && <AccountPanel profile={shownProfile} anchor={acct} onClose={() => setAcct(null)} onApp={openApp} onLogout={logout} />}
       {stage === "desktop" && <AnunciosLayer openApp={openApp} />}
+      {stage === "desktop" && tour && <Recorrido openApp={openApp} onDone={endTour} />}
       {spot && <Spotlight onOpen={openItem} onApp={openApp} onClose={() => setSpot(false)} />}
       {shareId && <ShareDialog id={shareId} onClose={() => setShareId(null)} />}
       {sendId && <SendToDialog nodeId={sendId} onClose={() => setSendId(null)} />}
