@@ -657,7 +657,7 @@ function OS() {
   const tourKey = () => vfs.getState().user?.id || "invitado";
   const endTour = useCh(() => { setTour(false); setSettings(s => { const seen = [...new Set([...(s.tourSeen || []), tourKey()])].slice(-50); const n = { ...s, tourSeen: seen }; save("sotos", n); return n; }); }, []);
   useEh(() => { const go = () => setTour(true); window.addEventListener("sotos-tour", go); return () => window.removeEventListener("sotos-tour", go); }, []);
-  useEh(() => { if (DEMO || stage !== "desktop" || (settings.tourSeen || []).includes(tourKey())) return; // en el demo lo abre «Empezar» de su bienvenida const t = setTimeout(() => setTour(true), 1200); return () => clearTimeout(t); }, [stage]); // la primera vez que esta cuenta entra
+  useEh(() => { if (DEMO || stage !== "desktop" || (settings.tourSeen || []).includes(tourKey())) return; /* en el demo lo abre «Empezar» de su bienvenida */ const t = setTimeout(() => setTour(true), 1200); return () => clearTimeout(t); }, [stage]); // la primera vez que esta cuenta entra
   const setProfile = useCh((p) => setProfileR(prev => { const n = { ...prev, ...p }; save("sotos_profile", n); return n; }), []);
   useEh(() => save("sotos_dock", dockCfg), [dockCfg]);
   const dockCfgRef = useRh(dockCfg); dockCfgRef.current = dockCfg;
