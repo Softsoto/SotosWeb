@@ -1,0 +1,80 @@
+/* ============================================================
+   Sotos — accesibilidad (después de los temas: gana en todos)
+   © 2026 Sebastian Sotomontes
+   ============================================================ */
+
+/* alto contraste: superficies sólidas, texto puro y bordes marcados, en claro y oscuro */
+html[data-a11y-contrast][data-theme="light"] {
+  --surface: #ffffff !important; --surface-2: #ffffff !important; --surface-3: #f0f0f0 !important;
+  --text: #000000 !important; --text-dim: #1a1a1a !important; --text-faint: #333333 !important;
+  --border: #000000 !important; --border-strong: #000000 !important; --bar: #ffffff !important; --bar-text: #000000 !important;
+  --dock: #ffffff !important; --hover: rgba(0, 0, 0, .14) !important;
+}
+html[data-a11y-contrast][data-theme="dark"] {
+  --surface: #000000 !important; --surface-2: #000000 !important; --surface-3: #141414 !important;
+  --text: #ffffff !important; --text-dim: #f0f0f0 !important; --text-faint: #d6d6d6 !important;
+  --border: #ffffff !important; --border-strong: #ffffff !important; --bar: #000000 !important; --bar-text: #ffffff !important;
+  --dock: #000000 !important; --hover: rgba(255, 255, 255, .2) !important;
+}
+html[data-a11y-contrast] .window, html[data-a11y-contrast] .modal, html[data-a11y-contrast] .ctx-menu { border: 2px solid var(--text) !important; }
+html[data-a11y-contrast] .faint, html[data-a11y-contrast] .muted { color: var(--text-dim) !important; opacity: 1 !important; }
+
+/* sin movimiento */
+html[data-a11y-motion="off"] *, html[data-a11y-motion="off"] *::before, html[data-a11y-motion="off"] *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+/* sin transparencias ni desenfoques */
+html[data-a11y-solid] *, html[data-a11y-solid] *::before, html[data-a11y-solid] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-a11y-solid] { --bar: var(--surface) !important; --dock: var(--surface) !important; }
+
+/* lectura */
+html[data-a11y-underline] a, html[data-a11y-underline] .cp-link, html[data-a11y-underline] .login-alt { text-decoration: underline !important; text-underline-offset: 2px; }
+html[data-a11y-spacing] body *:not(.material-symbols-rounded) { letter-spacing: .035em !important; word-spacing: .12em !important; } /* los íconos son ligaduras: con espaciado se romperían */
+html[data-a11y-spacing] :is(p, li, .wa-text, .cp-desc, .faint, .muted) { line-height: 1.65 !important; }
+
+/* teclado: foco siempre visible */
+html[data-a11y-focus] :focus-visible, html[data-a11y-focus] :is(button, a, input, select, textarea, [tabindex]):focus {
+  outline: 3px solid var(--accent) !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent) !important;
+}
+
+/* áreas de clic más grandes */
+html[data-a11y-big] .tb-btn { min-height: 38px !important; padding-left: 12px !important; padding-right: 12px !important; }
+html[data-a11y-big] .tb-btn.icon { min-width: 38px !important; }
+html[data-a11y-big] .win-ctrls button { min-width: 40px !important; min-height: 32px !important; }
+html[data-a11y-big] .desk-icon { padding: 10px 6px !important; }
+html[data-a11y-big] :is(.cp-side-link, .side-item, .file-row) { min-height: 38px !important; }
+
+/* puntero grande o claro (dibujado por Sotos) */
+html[data-a11y-cursor], html[data-a11y-cursor] * { cursor: var(--a11y-cursor) !important; }
+html[data-a11y-cursor] :is(a, button, [role="button"], .desk-icon, .file-cell, .file-row, .dock-item, label, select, summary, .tb-btn) { cursor: var(--a11y-cursor-hand) !important; }
+html[data-a11y-cursor] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+
+/* anillo al hacer clic, destello de aviso, luz nocturna y teclas especiales */
+.a11y-ring { position: fixed; width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 3px solid var(--accent); border-radius: 50%; pointer-events: none; z-index: 2147483000; animation: a11y-ring .55s ease-out forwards; }
+@keyframes a11y-ring { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.a11y-flash { position: fixed; inset: 0; border: 8px solid #c4532f; pointer-events: none; z-index: 2147483000; animation: a11y-flash .5s ease-out forwards; }
+@keyframes a11y-flash { from { opacity: 1; } to { opacity: 0; } }
+#sotos-a11y-night { position: fixed; inset: 0; background: #ff9437; mix-blend-mode: multiply; pointer-events: none; z-index: 2147482000; }
+#sotos-a11y-keys { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 2147483000; pointer-events: none;
+  background: var(--surface); color: var(--text); border: 2px solid var(--text); border-radius: 6px; padding: 6px 14px; font: 600 14px/1.2 var(--ui); }
+
+/* Panel de control → Accesibilidad */
+.a11y { max-width: 860px; }
+.a11y-head { display: flex; gap: 12px; align-items: flex-start; margin: 26px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); }
+.a11y-head:first-of-type { border-top: 0; }
+.a11y-head h3 { margin: 0; font-size: 15.5px; }
+.a11y-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--text-dim); }
+.a11y-head > .material-symbols-rounded { color: var(--accent); margin-top: 1px; }
+.a11y-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px 18px; margin: 6px 0 4px; font-size: 13px; }
+.a11y-keys > div { display: flex; gap: 10px; align-items: baseline; }
+.a11y-keys kbd { font: 600 12px/1 var(--mono); padding: 4px 6px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--surface-2); white-space: nowrap; }
+.a11y-probe { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px dashed var(--border-strong); border-radius: 6px; background: none; color: var(--text); font-size: 12.5px; }
+.a11y-probe.ok { border-style: solid; border-color: var(--accent); color: var(--accent); }
+
+/* alto contraste: lo elegido se ve siempre (relleno invertido o borde) */
+html[data-a11y-contrast] :is(.seg-opt.on, .chip.on, .tb-btn.primary) { background: var(--text) !important; color: var(--surface) !important; }
+html[data-a11y-contrast] :is(.side-item.active, .cp-side-link.on, .file-cell.sel, .file-row.sel, .wa-chat.sel, .desk-icon.sel) { outline: 2px solid var(--text) !important; outline-offset: -2px; }
+
+/* botones de ventana: el símbolo siempre centrado (sin el relleno por defecto de <button>, que en botones chicos lo corría) */
+.window .win-ctrls button { padding: 0 !important; display: grid; place-items: center; }
+.window .win-ctrls button > svg { display: block; flex: none; }

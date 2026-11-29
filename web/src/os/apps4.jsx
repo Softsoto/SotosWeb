@@ -32,7 +32,7 @@ function Segmented({ options, value, onChange }) {
   return (
     <div style={{ display: "flex", gap: 2, background: "var(--surface-2)", padding: 3, borderRadius: 9, border: "1px solid var(--border)" }}>
       {options.map(o => (
-        <button key={o.v} className={"seg-opt" + (value === o.v ? " on" : "")} onClick={() => onChange(o.v)}
+        <button key={o.v} className={"seg-opt" + (value === o.v ? " on" : "")} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
           style={{ display: "flex", alignItems: "center", gap: 5, padding: "6px 12px", borderRadius: 7, border: "none", fontSize: 13, fontWeight: 600,
             background: value === o.v ? "var(--surface)" : "transparent", color: value === o.v ? "var(--text)" : "var(--text-dim)",
             boxShadow: value === o.v ? "var(--shadow-card)" : "none" }}>
@@ -542,6 +542,9 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
 const Stars = ({ value = 0, size = 15, onPick }) => <span className="stars">{[1, 2, 3, 4, 5].map(i => onPick
   ? <button key={i} type="button" className={"star-btn" + (i <= Math.round(value) ? " on" : "")} title={`${i} estrella${i > 1 ? "s" : ""}`} onClick={() => onPick(i)}><Ic name="star" size={size} style={{ fontVariationSettings: "'FILL' 1" }} /></button>
   : <Ic key={i} name="star" size={size} className={i <= Math.round(value) ? "on" : ""} style={{ fontVariationSettings: "'FILL' 1" }} />)}</span>;
+/* un ícono propio por categoría de la Tienda (todos están en la fuente de íconos) */
+const CAT_ICON = { Todo: "apps", Compras: "shopping_cart", Correo: "mail", Creatividad: "palette", Entretenimiento: "live_tv", Herramientas: "build", Internet: "public",
+  Juegos: "sports_esports", Multimedia: "movie", "Música": "music_note", Negocios: "work", Personal: "person", Productividad: "task_alt", Seguridad: "shield", Social: "groups", Web: "language" };
 function StoreApp({ openApp }) {
   const mode = useVfs(s => s.mode), cloud = mode === "cloud";
   const [, tick] = useS4(0);
@@ -556,7 +559,7 @@ function StoreApp({ openApp }) {
     <div className="app">
       <div className="app-side" style={{ width: 180, flexBasis: 180 }}>
         <div className="side-label">Tienda</div>
-        {cats.map(c => <SideItem key={c} icon={c === "Todo" ? "apps" : "category"} label={c} active={cat === c} onClick={() => setCat(c)} />)}
+        {cats.map(c => <SideItem key={c} icon={CAT_ICON[c] || "category"} label={c} active={cat === c} onClick={() => setCat(c)} />)}
         <div className="side-label">Instaladas</div>
         {items.filter(a => isInstalled(a.id)).map(a => <SideItem key={a.id} icon={a.icon} label={a.name} color={a.color} onClick={() => openApp(a.id)} />)}
       </div>

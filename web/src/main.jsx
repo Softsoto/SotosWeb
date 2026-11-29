@@ -17,6 +17,7 @@ import "@fontsource/jetbrains-mono/600.css";
 import "./os/fonts/simbolos.css"; // íconos: solo los que usa Sotos (node scripts/iconos.mjs)
 import "./os/styles.css";
 import "./os/epocas.css"; // temas de época (Prado, Cristal, Vidrio, Mosaico, Aluminio)
+import "./os/a11y.css"; // accesibilidad: después de los temas para ganar en todos
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { AppGuard } from "./os/ui.jsx";

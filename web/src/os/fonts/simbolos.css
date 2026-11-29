@@ -1,4 +1,4 @@
-/* Material Symbols Rounded (Apache 2.0, Google) · subconjunto de 364 íconos generado por scripts/iconos.mjs */
+/* Material Symbols Rounded (Apache 2.0, Google) · subconjunto de 370 íconos en dos fuentes, generado por scripts/iconos.mjs */
 @font-face {
   font-family: "Material Symbols Rounded";
   font-style: normal;
@@ -23,3 +23,12 @@
   text-rendering: optimizeLegibility;
   font-feature-settings: "liga";
 }
+
+@font-face {
+  font-family: "Material Symbols Rounded B";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("./material-symbols-sotos-b.woff2") format("woff2");
+}
+.material-symbols-rounded.ms-b { font-family: "Material Symbols Rounded B"; }

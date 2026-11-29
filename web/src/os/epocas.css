@@ -406,7 +406,7 @@
 [data-skin="prado"][data-variant="circuito"] .window.focused .titlebar .title { box-shadow: 0 0 10px var(--ci-glow); }
 [data-skin="prado"][data-variant="circuito"] .taskbar { box-shadow: 0 -2px 14px var(--ci-glow); }
 [data-skin="prado"][data-variant="circuito"] .startmenu { box-shadow: 0 0 16px var(--ci-glow); }
-[data-skin="prado"][data-variant] .window .win-ctrls button { width: 21px !important; height: 21px !important; border-radius: 50% !important; color: var(--va-ctl-ink); box-shadow: 0 1px 2px var(--era-shade); }
+[data-skin="prado"][data-variant] .window .win-ctrls button { width: 21px !important; height: 21px !important; padding: 0 !important; border-radius: 50% !important; color: var(--va-ctl-ink); box-shadow: 0 1px 2px var(--era-shade); }
 /* Inicio: una píldora de gel, sin texto */
 [data-skin="prado"][data-variant] .era-prado .tb-start { width: 86px; margin: 2px 6px 2px 4px; padding: 0; justify-content: center; border-radius: 14px !important; border: 1px solid var(--va-edge); }
 [data-skin="prado"][data-variant] .era-prado .tb-start-text { display: none; }
@@ -790,6 +790,9 @@
 [data-skin="aluminio"] .window .titlebar .win-ctrls { order: -1; display: flex; align-items: center; gap: 8px; padding: 0; }
 [data-skin="aluminio"] .window .titlebar .win-ctrls button { width: 12px !important; height: 12px !important; min-width: 0; padding: 0 !important; margin: 0; border-radius: 50% !important; border: 0.5px solid var(--era-lights-edge); display: grid; place-items: center; color: transparent; box-shadow: none; }
 [data-skin="aluminio"] .win-ctrls button svg { width: 8px; height: 8px; }
+/* los semáforos miden 12 px como en Mac, pero el área de clic es más grande (sin cambiar cómo se ven) */
+[data-skin="aluminio"] .window .titlebar .win-ctrls button { position: relative; }
+[data-skin="aluminio"] .window .titlebar .win-ctrls button::before { content: ""; position: absolute; inset: -5px -4px; border-radius: 50%; }
 [data-skin="aluminio"] .win-ctrls .wc-close { order: 1; background: var(--era-lights-close); }
 [data-skin="aluminio"] .win-ctrls .wc-min { order: 2; background: var(--era-lights-min); }
 [data-skin="aluminio"] .win-ctrls .wc-max { order: 3; background: var(--era-lights-max); }

@@ -61,11 +61,29 @@ O.escritorio = [["metal", "M26 46h12l2 8H24ZM20 56h24", { sw: 1.2 }], ["ink", "M
 O.inbox = [["metal", "M6 34l8-24h36l8 24v20H6Z"], ["paper", "M16 14h32l6 20H42l-3 6H25l-3-6H10Z"], ["main", "M24 20h16M22 26h20", { line: 1, sw: 1.6 }]];
 O.compartido = [["gold", "M6 14a3 3 0 0 1 3-3h15l5 5h26a3 3 0 0 1 3 3v29H6Z"], ["gold", "M4 26a3 3 0 0 1 3-3h50a3 3 0 0 1 3 3l-3 25a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3Z"], ["blue", "M24 38a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"], ["green", "M40 34a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"], ["paper", "M28 42l8-3", { line: 1, sw: 2 }]];
 O.files = O.folder;
+/* Panel de control: los applets que faltaban (mismo trazo y tonos que el resto) */
+O.acceso = [["blue", "M32 5a27 27 0 1 1 0 54 27 27 0 0 1 0-54Z"], ["hl", "M14 18a23 23 0 0 1 22-9", { line: 1, sw: 2.4, o: 0.6 }],
+  ["paper", "M32 12a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"], ["paper", "M15 25l17 3 17-3 1 5-12 3v8l6 14-5 2-7-13-7 13-5-2 6-14v-8l-12-3Z"]];
+O.copias = [["metal", "M8 36h48v20H8Z"], ["ink", "M14 46h22", { line: 1, sw: 2, o: 0.6 }], ["green", "M45 43h6v6h-6Z"],
+  ["sky", "M18 30a10 10 0 0 1 2-19 13 13 0 0 1 24 2 9 9 0 0 1 2 17Z"], ["hl", "M21 14a10 10 0 0 1 13-4", { line: 1, sw: 1.8, o: 0.6 }], ["green", "M28 33V23h-5l9-9 9 9h-5v10Z"]];
+O.cuentas = [["orange", "M26 9a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z"], ["blue", "M7 54c0-13 8-21 19-21s19 8 19 21Z"], ["hl", "M20 13a8 8 0 0 1 9-2", { line: 1, sw: 1.8, o: 0.6 }],
+  ["metal", "M47 32h5l1 3 3 1 2-2 4 4-2 2 1 3 3 1v5l-3 1-1 3 2 2-4 4-2-2-3 1-1 3h-5l-1-3-3-1-2 2-4-4 2-2-1-3-3-1v-5l3-1 1-3-2-2 4-4 2 2 3-1Z"], ["paper2", "M49.5 40a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"]];
+O.dispositivos = [["ink", "M5 10h42v29H5Z"], ["sky", "M8 13h36v23H8Z"], ["hl", "M8 13h36v7H8Z", { o: 0.35 }], ["metal", "M20 39h12l2 6H18Z"],
+  ["ink", "M41 24h18v34H41Z"], ["sky", "M43.5 28h13v24h-13Z"], ["metal", "M48 54.5h4", { line: 1, sw: 1.6 }]];
+O.reloj = [["metal", "M32 5a27 27 0 1 1 0 54 27 27 0 0 1 0-54Z"], ["paper", "M32 10a22 22 0 1 1 0 44 22 22 0 0 1 0-44Z"], ["ink", "M32 14v4M32 46v4M14 32h4M46 32h4", { line: 1, sw: 2.2 }],
+  ["ink", "M32 32V19M32 32l9 6", { line: 1, sw: 3.2 }], ["red", "M30 30h4v4h-4Z", { nostroke: 1 }], ["hl", "M15 24a19 19 0 0 1 14-11", { line: 1, sw: 2, o: 0.55 }]];
+O.predeterminados = [["paper", "M6 12h40v42H6Z"], ["main", "M6 12h40v8H6Z"], ["ink", "M12 30h22M12 38h16M12 46h20", { line: 1, sw: 1.8, o: 0.55 }],
+  ["green", "M36 32 54 14M43 13h12v12", { line: 1, sw: 4.2 }]];
+O.programas = [["wood", "M8 24l24-10 24 10v26L32 60 8 50Z"], ["gold", "M8 24l24 10 24-10L32 14Z"], ["wood", "M32 34v26", { line: 1, sw: 1.6 }],
+  ["hl", "M13 26l19 8", { line: 1, sw: 1.6, o: 0.5 }], ["paper", "M21 19l21-8", { line: 1, sw: 3.4 }]];
+O.seguridad = [["green", "M32 6l22 8v14c0 14-9 25-22 30C19 53 10 42 10 28V14Z"], ["hl", "M32 10l18 7v6H14v-6Z", { o: 0.35 }],
+  ["paper", "M28 20h8v8h8v8h-8v8h-8v-8h-8v-8h8Z"]];
+O.sonido = [["metal", "M7 24h11l15-12v40L18 40H7Z"], ["hl", "M9 26h9", { line: 1, o: 0.5 }], ["main", "M41 23c4 5 4 13 0 18M47 16c8 8 8 24 0 32", { line: 1, sw: 3.6 }]];
 /** símbolo de Material → objeto de época (panel lateral, menús) */
 export const ICON_OBJECT = { cloud: "drive", cloud_done: "drive", desktop_windows: "escritorio", computer: "escritorio", description: "docs", image: "gallery", photo_library: "gallery", music_note: "music", movie: "video", download: "descargas",
   rocket_launch: "folder", folder: "folder", folder_open: "folder", inbox: "inbox", move_to_inbox: "inbox", folder_shared: "compartido", group: "worlds", groups: "worlds", diversity_3: "worlds", delete: "trash",
   mail: "mail", calendar_month: "calendar", event: "calendar", task_alt: "tasks", checklist: "tasks", contacts: "contacts", person: "contacts", settings: "settings", tune: "settings", lock: "vault", shield: "admin",
-  admin_panel_settings: "admin", shopping_bag: "store", sports_esports: "games", language: "browser", public: "web", terminal: "terminal", code: "code", palette: "paint", draw: "whiteboard", chat: "chat", chat_bubble: "chat" };
+  admin_panel_settings: "admin", accessibility_new: "acceso", backup: "copias", manage_accounts: "cuentas", devices_other: "dispositivos", devices: "dispositivos", schedule: "reloj", wallpaper: "gallery", open_in_new: "predeterminados", apps: "programas", health_and_safety: "seguridad", volume_up: "sonido", speaker: "sonido", shopping_bag: "store", sports_esports: "games", language: "browser", public: "web", terminal: "terminal", code: "code", palette: "paint", draw: "whiteboard", chat: "chat", chat_bubble: "chat" };
 const ALIAS = { pdfmeta: "pdf", informes: "docs", panel: "launchpad", pinball: "games", audioext: "music", diagnostico: "settings" };
 export const hasObject = (app) => !!O[ALIAS[app] || app];
 

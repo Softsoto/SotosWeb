@@ -40,6 +40,7 @@ import { handleMail, publicUrl } from "./mail.mjs";
 import { handleNeko } from "./neko.mjs";
 import { handleWa } from "./wa.mjs";
 import { handleWaCloud } from "./wa-cloud.mjs";
+import { handleAnuncios } from "./anuncios.mjs";
 import { handleMedia } from "./media.mjs";
 import { handleVault } from "./vault.mjs";
 import { handleDav, handleDavKeys } from "./dav.mjs";
@@ -142,6 +143,7 @@ async function handleApi(req, res) {
     case "neko": return handleNeko(req, res, rest);
     case "wa": return handleWa(req, res, rest);
     case "wacloud": return handleWaCloud(req, res, rest); // WhatsApp Business, API oficial de Meta
+    case "anuncios": return handleAnuncios(req, res, rest); // tablón de anuncios (intranet)
     case "media": return handleMedia(req, res, rest);
     case "vault": return handleVault(req, res, rest);
     case "dav-keys": return handleDavKeys(req, res, rest);

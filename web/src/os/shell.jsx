@@ -58,6 +58,11 @@ import { NotificationBell } from "./notifications.jsx";
 import { SendToDialog, useInboxCount } from "./inbox.jsx";
 import { setRegion, tz as regionTz } from "./region.js";
 import { loadInstalled, subscribeInstalled } from "./installed.js";
+import { applyA11y } from "./a11y.js";
+import { zf } from "./a11y.js";
+import { AnunciosLayer } from "./anuncios.jsx"; // banners y avisos del tablón (intranet)
+// nombre del escritorio: si no cabe, corta antes de la extensión («Bienvenido / .txt»), no en una letra suelta
+const breakName = (n) => { const i = String(n).lastIndexOf("."); return i > 0 ? <>{n.slice(0, i)}<wbr />{n.slice(i)}</> : n; };
 
 // registro de componentes de app (antes se resolvían con window[app.comp])
 // las apps se descargan al abrirlas (carga inicial más liviana); con el escritorio listo se precargan en segundo plano
@@ -76,8 +81,9 @@ const APP_LOADERS = {
   tasks: () => import("./tasks.jsx"),
   panel: () => import("./panel-control.jsx"),
   comprimidos: () => import("./comprimidos.jsx"),
+  anuncios: () => import("./anuncios.jsx"),
 };
-const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", BrowserApp: "apps3", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" };
+const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", BrowserApp: "apps3", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios" };
 const lazyCache = {};
 const lazyComp = (name) => lazyCache[name] || (lazyCache[name] = React.lazy(() => APP_LOADERS[COMP_MODULE[name]]().then(m => ({ default: m[name] }))));
 const APP_COMPONENTS = { ...Vault, ...Worlds, ...Contacts, ...Donar, ...Descargas, ...Nas, ...Object.fromEntries(Object.keys(COMP_MODULE).map(k => [k, lazyComp(k)])) };
@@ -400,7 +406,7 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
   const dropOnDesk = (e) => {
     let d; try { d = JSON.parse(e.dataTransfer.getData(DESK_MIME)); } catch { return; }
     const box = iconsRef.current.getBoundingClientRect();
-    let c = Math.max(0, Math.round((e.clientX - d.dx - box.left) / GRID.w)), r = Math.min(rows - 1, Math.max(0, Math.round((e.clientY - d.dy - box.top) / GRID.h)));
+    let c = Math.max(0, Math.round((e.clientX - d.dx - box.left) / zf() / GRID.w)), r = Math.min(rows - 1, Math.max(0, Math.round((e.clientY - d.dy - box.top) / zf() / GRID.h)));
     const taken = (c2, r2) => keys.some(k => k !== d.key && cells[k].c === c2 && cells[k].r === r2);
     if (taken(c, r)) { // la celda está ocupada: la libre más cercana
       let best = null; for (let cc = 0; cc < c + 3; cc++) for (let rr = 0; rr < rows; rr++) if (!taken(cc, rr)) { const dist = Math.hypot(cc - c, rr - r); if (!best || dist < best.dist) best = { c: cc, r: rr, dist }; }
@@ -458,7 +464,7 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
                   onFocus={e => { const i = e.target.value.lastIndexOf("."); e.target.setSelectionRange(0, i > 0 && it.type !== "folder" ? i : e.target.value.length); }}
                   onChange={e => setTmp(e.target.value)} onBlur={commitRename}
                   onKeyDown={e => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenaming(null); }} />
-              : <span className="lbl">{it.name}</span>}
+              : <span className="lbl">{breakName(it.name)}</span>}
           </div>
         ))}
         <div className={"desk-icon desk-trash" + (trashHot ? " sel" : "")} style={at("trash")} draggable onDragStart={e => startDeskDrag(e, "trash")} onDoubleClick={() => openApp("trash")} onClick={() => TOUCH() && openApp("trash")}
@@ -671,6 +677,7 @@ function OS() {
     Object.entries(WIN_STYLES[settings.winStyle]).forEach(([k, v]) => r.style.setProperty(k, v));
     if (settings.skin === "grafito" || eraOf(settings.skin)) ["--win-radius", "--win-shadow", "--win-border", "--ui"].forEach(k => r.style.removeProperty(k)); // las épocas traen sus propias ventanas y letra
   }, [settings.theme, settings.accent, settings.font, settings.winStyle, settings.skin, settings.wallGray, settings.logo]);
+  useEh(() => { applyA11y(settings.a11y); }, [settings.a11y]); // Panel de control → Accesibilidad
 
   // fondo: degradado de la lista o imagen del usuario ("file:<id>")
   const wallFileId = String(settings.wallpaper).startsWith("file:") ? settings.wallpaper.slice(5) : null;
@@ -906,6 +913,7 @@ function OS() {
         <Dock position={settings.skin === "grafito" ? "left rail" : settings.skin === "aluminio" ? "bottom shelf" : settings.dock} order={dockCfg} running={running} minimized={minimizedApps} badges={badges} onApp={openApp} dockApi={dockApi} />
       </>}
       {acct && <AccountPanel profile={shownProfile} anchor={acct} onClose={() => setAcct(null)} onApp={openApp} onLogout={logout} />}
+      {stage === "desktop" && <AnunciosLayer openApp={openApp} />}
       {spot && <Spotlight onOpen={openItem} onApp={openApp} onClose={() => setSpot(false)} />}
       {shareId && <ShareDialog id={shareId} onClose={() => setShareId(null)} />}
       {sendId && <SendToDialog nodeId={sendId} onClose={() => setSendId(null)} />}

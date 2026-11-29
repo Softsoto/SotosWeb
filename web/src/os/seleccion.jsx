@@ -8,6 +8,7 @@
    © 2026 Sebastian Sotomontes
    ============================================================ */
 import React, { useRef, useState } from "react";
+import { zf } from "./a11y.js";
 
 export function useMarquee({ box, items, idOf, sel, setSel }) {
   const [rect, setRect] = useState(null); // en coordenadas del contenido desplazable
@@ -20,7 +21,7 @@ export function useMarquee({ box, items, idOf, sel, setSel }) {
     const additive = e.ctrlKey || e.metaKey || e.shiftKey;
     const base = additive ? [...selRef.current] : [];
     if (!additive) setSel([]);
-    const at = (cx, cy) => ({ x: cx - r0.left + el.scrollLeft, y: cy - r0.top + el.scrollTop });
+    const at = (cx, cy) => ({ x: (cx - r0.left) / zf() + el.scrollLeft, y: (cy - r0.top) / zf() + el.scrollTop }); // en píxeles del contenido (ampliados)
     const s = at(e.clientX, e.clientY);
     live.current = { s, moved: false, last: { cx: e.clientX, cy: e.clientY } };
     const update = (cx, cy) => {
@@ -30,9 +31,9 @@ export function useMarquee({ box, items, idOf, sel, setSel }) {
       const x = Math.min(s.x, p.x), y = Math.min(s.y, p.y), w = Math.abs(p.x - s.x), h = Math.abs(p.y - s.y);
       setRect({ x, y, w, h });
       // en coordenadas de la pantalla, para compararlo con cada elemento
-      const R = el.getBoundingClientRect(), left = x - el.scrollLeft + R.left, top = y - el.scrollTop + R.top;
+      const z = zf(), R = el.getBoundingClientRect(), left = (x - el.scrollLeft) * z + R.left, top = (y - el.scrollTop) * z + R.top, sw = w * z, sh = h * z;
       const hits = [];
-      el.querySelectorAll(items).forEach(it => { const b = it.getBoundingClientRect(); if (b.right > left && b.left < left + w && b.bottom > top && b.top < top + h) { const id = idOf(it); if (id) hits.push(id); } });
+      el.querySelectorAll(items).forEach(it => { const b = it.getBoundingClientRect(); if (b.right > left && b.left < left + sw && b.bottom > top && b.top < top + sh) { const id = idOf(it); if (id) hits.push(id); } });
       setSel([...new Set([...base, ...hits])]);
     };
     const move = (ev) => { live.current.last = { cx: ev.clientX, cy: ev.clientY }; ev.preventDefault(); update(ev.clientX, ev.clientY); };

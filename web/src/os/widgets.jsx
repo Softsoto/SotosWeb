@@ -6,6 +6,7 @@ import { Ic, toast } from "./ui.jsx";
 import { tz as regionTz } from "./region.js";
 import * as vfs from "./vfs.js";
 import { useVfs, fmtSize } from "./vfs.js";
+import { zf } from "./a11y.js";
 const { useState: useSw, useEffect: useEw } = React;
 
 const WIDGET_TYPES = [
@@ -269,7 +270,7 @@ function Widget({ w, shifted, onMove, onClose, note, onNote, onOpen }) {
   const start = (e) => {
     if (e.target.closest(".wg-note, .wg-x, button, input, select")) return;
     drag.current = { sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y };
-    const move = (ev) => { const d = drag.current; if (!d) return; onMove(w.id, Math.max(40, d.ox + ev.clientX - d.sx), Math.max(36, d.oy + ev.clientY - d.sy)); };
+    const move = (ev) => { const d = drag.current; if (!d) return; onMove(w.id, Math.max(40, d.ox + (ev.clientX - d.sx) / zf()), Math.max(36, d.oy + (ev.clientY - d.sy) / zf())); };
     const up = () => { drag.current = null; window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
     window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
   };

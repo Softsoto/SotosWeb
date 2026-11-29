@@ -8,6 +8,9 @@ import { playUi } from "./sonidos.js";
 import ReactDOM from "react-dom";
 import { TYPE_META } from "./data.jsx";
 import { TileGlyph } from "./glyphs.jsx";
+import { motionReduced, flash, toastMs } from "./a11y.js";
+import ICONOS_B from "./fonts/iconos-b.json";
+import { zf } from "./a11y.js";
 const { useState, useRef, useEffect, useCallback } = React;
 
 // App icon tile
@@ -18,7 +21,7 @@ function Tile({ icon, color, size = 46, style, app }) {
     <div className={"tile" + (obj ? " has-object" : "")} data-app={app} style={{ width: size, height: size, background: era ? undefined : color, "--c": color, fontSize: size, ...style }}>
       {obj && era === "aluminio" && <EraPlate era="aluminio-claro" />}
       {obj ? <EraObject app={app} era={era} size={size} /> : era && <EraPlate era={era} />}
-      <span className="material-symbols-rounded">{icon}</span>
+      <span className={msClass(icon)}>{icon}</span>
       {app && <TileGlyph app={app} />}
     </div>
   );
@@ -27,10 +30,12 @@ function Tile({ icon, color, size = 46, style, app }) {
 // Material symbol shorthand
 // en desarrollo avisa si se usa un ícono que no está en el subconjunto de la fuente (node scripts/iconos.mjs)
 let ICONOS = null; const avisados = new Set();
+const MS_B = new Set(ICONOS_B); // íconos de la segunda fuente (scripts/iconos.mjs los reparte en dos)
+export const msClass = (name) => "material-symbols-rounded" + (MS_B.has(name) ? " ms-b" : "");
 if (import.meta.env?.DEV) import("./fonts/iconos.json").then(m => { ICONOS = new Set(m.default); }).catch(() => {});
 function Ic({ name, size, style, className }) {
   if (ICONOS && name && !ICONOS.has(name) && !avisados.has(name)) { avisados.add(name); console.warn(`[íconos] «${name}» no está en la fuente: ejecuta node scripts/iconos.mjs`); }
-  return <span className={"material-symbols-rounded " + (className||"")} style={{ fontSize: size, ...style }}>{name}</span>;
+  return <span className={msClass(name) + " " + (className||"")} style={{ fontSize: size, ...style }}>{name}</span>;
 }
 
 /* -------------------- Movimiento de ventanas --------------------
@@ -38,7 +43,7 @@ function Ic({ name, size, style, className }) {
    Abrir: de escala .9 / opacidad .05 a 1. Cerrar: a escala .9 / opacidad 0.
    Minimizar: se encoge y se desliza hacia el dock; restaurar hace el camino inverso. */
 export const MOTION = { slow: 325, normal: 217, fast: 108, ease: "ease" };
-const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+const reduced = () => { if (motionReduced()) return true; try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } }; // también «Reducir movimiento» de Accesibilidad
 const winEl = (id) => document.querySelector(`.window[data-win-id="${id}"]`);
 // destino del minimizado: el icono de la app en el dock (en el riel lateral, solo en horizontal)
 function dockOffset(el, appId) {
@@ -139,12 +144,12 @@ function Win({ win, app, focused, onFocus, onClose, onMin, onMax, onMove, onResi
   const onDrag = useCallback((e) => {
     const d = drag.current; if (!d) return;
     if (d.type === "move") {
-      const nx = d.ox + (e.clientX - d.sx);
-      const ny = Math.max(30, d.oy + (e.clientY - d.sy));
+      const z = zf(), nx = d.ox + (e.clientX - d.sx) / z; // con «Tamaño de todo» el puntero va en píxeles de pantalla
+      const ny = Math.max(30, d.oy + (e.clientY - d.sy) / z);
       onMove(nx, ny);
     } else {
-      const nw = Math.max(360, d.ow + (e.clientX - d.sx));
-      const nh = Math.max(260, d.oh + (e.clientY - d.sy));
+      const z = zf(), nw = Math.max(360, d.ow + (e.clientX - d.sx) / z);
+      const nh = Math.max(260, d.oh + (e.clientY - d.sy) / z);
       onResize(nw, nh);
     }
   }, [onMove, onResize]);
@@ -235,9 +240,10 @@ function ContextMenu({ x, y, items, onSelect, onClose }) {
   const [pos, setPos] = useState({ left: x, top: y, ready: false });
   React.useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
-    const w = el.offsetWidth, h = el.offsetHeight, W = window.innerWidth, H = window.innerHeight, m = 6;
-    const left = x + w + m > W ? Math.max(m, x - w) : x;
-    const top = y + h + m > H ? Math.max(m, Math.min(y - h, H - h - m)) : y;
+    const z = zf(), X = x / z, Y = y / z; // el puntero va en píxeles de pantalla; el menú, en los ampliados
+    const w = el.offsetWidth, h = el.offsetHeight, W = window.innerWidth / z, H = window.innerHeight / z, m = 6;
+    const left = X + w + m > W ? Math.max(m, X - w) : X;
+    const top = Y + h + m > H ? Math.max(m, Math.min(Y - h, H - h - m)) : Y;
     setPos({ left, top, ready: true });
   }, [x, y, items.length]);
   // se pinta en la capa del escritorio (no dentro de la ventana) para que su posición sea siempre la del puntero
@@ -272,7 +278,7 @@ function Avatar({ profile, size = 40 }) {
 const toastSubs = new Set();
 let toastSeq = 0;
 function toast(msg, opts = {}) {
-  if (opts.error) playUi("error");
+  if (opts.error) { playUi("error"); flash(); } // Accesibilidad: aviso visual además del sonido
   const t = { id: ++toastSeq, msg, icon: opts.icon || (opts.error ? "error" : "check_circle"), error: !!opts.error, action: opts.action };
   toastSubs.forEach(f => f(t));
   return t.id;
@@ -280,7 +286,7 @@ function toast(msg, opts = {}) {
 function Toasts() {
   const [list, setList] = useState([]);
   useEffect(() => {
-    const add = (t) => { setList(l => [...l.slice(-3), t]); setTimeout(() => setList(l => l.filter(x => x.id !== t.id)), t.error ? 6000 : 3200); };
+    const add = (t) => { setList(l => [...l.slice(-3), t]); setTimeout(() => setList(l => l.filter(x => x.id !== t.id)), toastMs(t.error)); }; // la duración se ajusta en Accesibilidad
     toastSubs.add(add); return () => toastSubs.delete(add);
   }, []);
   return (

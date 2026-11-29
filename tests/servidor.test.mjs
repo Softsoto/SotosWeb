@@ -146,6 +146,36 @@ test("bóveda E2E (V-01..V-03): longitud cifrada exacta y reservas atómicas", a
   const [a, b] = await Promise.all([put(600 * 1024, sotv(600 * 1024)), put(600 * 1024, sotv(600 * 1024))]);
   assert.deepEqual([a, b].sort(), [200, 507].sort(), `una sola cabe (${a}, ${b})`);
 });
+test("anuncios (intranet): solo el administrador publica; cada cuenta ve lo suyo; imágenes comprobadas", async () => {
+  assert.equal((await ana.call("POST", "anuncios/admin", { kind: "banner", title: "x" })).s, 403, "una cuenta normal no publica");
+  const anaId = (await admin.call("GET", "admin/users")).j.items.find(u => u.email === "ana@ci.test").id;
+  const todos = await admin.call("POST", "anuncios/admin", { kind: "banner", level: "aviso", title: "Mantenimiento el viernes", body: "De 6 a 8 p. m.", link: "https://ejemplo.com/aviso", dismissible: true });
+  assert.equal(todos.s, 201);
+  const soloBea = await admin.call("POST", "anuncios/admin", { kind: "aviso", level: "info", title: "Solo para Bea", audience: [(await admin.call("GET", "admin/users")).j.items.find(u => u.email === "bea@ci.test").id], dismissible: false });
+  const futuro = await admin.call("POST", "anuncios/admin", { kind: "banner", title: "Todavía no", starts: Date.now() + 3600_000 });
+  const notif = await admin.call("POST", "anuncios/admin", { kind: "notificacion", title: "Nueva política de copias", body: "Lee el tablón" });
+  assert.equal((await admin.call("POST", "anuncios/admin", { kind: "banner", title: "malo", link: "javascript:alert(1)" })).s, 400, "solo enlaces https");
+  const vistos = (await ana.call("GET", "anuncios")).j.items.map(a => a.title);
+  assert.ok(vistos.includes("Mantenimiento el viernes") && vistos.includes("Nueva política de copias"));
+  assert.ok(!vistos.includes("Solo para Bea"), "un anuncio para otra cuenta no se ve"); assert.ok(!vistos.includes("Todavía no"), "lo programado no aparece antes de tiempo");
+  assert.ok((await bea.call("GET", "anuncios")).j.items.some(a => a.title === "Solo para Bea"));
+  const n = await ana.call("GET", "notifications"); assert.ok(JSON.stringify(n.j).includes("Nueva política de copias"), "la notificación llegó a la campana");
+  // imagen: se comprueba el contenido, no la extensión
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+  const up = (id, body) => fetch(B + `/api/anuncios/admin/${id}/imagen`, { method: "PUT", headers: { "x-sotos": "1", cookie: admin.cookie }, body });
+  assert.equal((await up(todos.j.item.id, png)).status, 200);
+  assert.equal((await up(todos.j.item.id, Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"))).status, 415, "SVG/HTML rechazado");
+  const img = await fetch(B + `/api/anuncios/${todos.j.item.id}/imagen`, { headers: { cookie: ana.cookie } });
+  assert.equal(img.status, 200); assert.equal(img.headers.get("content-type"), "image/png"); assert.equal(img.headers.get("x-content-type-options"), "nosniff");
+  assert.equal((await fetch(B + `/api/anuncios/${soloBea.j.item.id}/imagen`, { headers: { cookie: ana.cookie } })).status, 404, "ni la imagen de un anuncio ajeno");
+  // visto y cerrar
+  assert.equal((await ana.call("POST", `anuncios/${todos.j.item.id}/cerrar`)).s, 200);
+  assert.equal((await ana.call("GET", "anuncios")).j.items.find(a => a.id === todos.j.item.id).dismissed, true);
+  assert.equal((await bea.call("POST", `anuncios/${soloBea.j.item.id}/cerrar`)).s, 400, "lo que no se puede cerrar no se cierra");
+  const adm = (await admin.call("GET", "anuncios/admin")).j; assert.equal(adm.items.find(a => a.id === todos.j.item.id).seen, 1, "el administrador ve cuántos lo vieron");
+  for (const a of [todos, soloBea, futuro, notif]) assert.equal((await admin.call("DELETE", "anuncios/admin/" + a.j.item.id)).s, 200);
+  assert.equal((await ana.call("GET", "anuncios")).j.items.length, 0);
+});
 test("navegador virtual: solo el administrador", async () => {
   const r = await ana.call("GET", "neko"); assert.equal(r.s, 200); assert.equal(r.j.enabled, false);
 });

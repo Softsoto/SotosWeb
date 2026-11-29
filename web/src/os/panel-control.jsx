@@ -23,6 +23,7 @@ import { playEra, eraSoundsOn, setEraSounds } from "./sonidos.js";
 import { WALLS, PHOTO_WALLS, ERA_WALLS } from "./wallpapers.js";
 import { Sessions } from "./cuenta.jsx";
 import { SotosMark } from "./logo.jsx";
+import { Accesibilidad } from "./accesibilidad.jsx";
 const { useState, useEffect, useRef } = React;
 
 /* ---------------- catálogo ---------------- */
@@ -42,6 +43,7 @@ const APPLETS = {
   reloj:           { name: "Fecha y hora", icon: "schedule", k: "fecha hora reloj zona horaria 24 horas relojes" },
   region:          { name: "Región e idioma", icon: "language", k: "región idioma formato fecha zona horaria extensiones" },
   almacenamiento:  { name: "Almacenamiento", icon: "cloud", k: "almacenamiento espacio disco liberar papelera caché archivos grandes" },
+  accesibilidad:   { name: "Accesibilidad", icon: "accessibility_new", k: "accesibilidad puntero mouse ratón cursor doble clic teclado teclas foco visión tamaño texto zoom contraste daltonismo color lectura voz alta avisos movimiento animaciones transparencia luz nocturna comodidad" },
 };
 const CATS = [
   { id: "sistema", name: "Sistema y seguridad", icon: "shield", tasks: [["Revisar el estado de tu Sotos", "seguridad"], ["Hacer una copia de seguridad", "copias"], ["Ver la versión y el equipo", "sistema"]], items: ["seguridad", "copias", "sistema", "herramientas"] },
@@ -51,6 +53,7 @@ const CATS = [
   { id: "hardware", name: "Hardware y sonido", icon: "speaker", tasks: [["Probar altavoces y micrófono", "sonido"], ["Ver los dispositivos", "dispositivos"]], items: ["sonido", "dispositivos"] },
   { id: "reloj", name: "Reloj y región", icon: "schedule", tasks: [["Cambiar la fecha, la hora o la zona", "reloj"], ["Cambiar el idioma y los formatos", "region"]], items: ["reloj", "region"] },
   { id: "almacen", name: "Almacenamiento", icon: "cloud", tasks: [["Liberar espacio", "almacenamiento"]], items: ["almacenamiento"] },
+  { id: "accesibilidad", name: "Accesibilidad", icon: "accessibility_new", tasks: [["Ajustar el puntero y el doble clic", "accesibilidad"], ["Agrandar todo o subir el contraste", "accesibilidad"]], items: ["accesibilidad"] },
 ];
 const catOf = (id) => CATS.find(c => c.items.includes(id));
 const usableApplet = (id, user) => { const a = APPLETS[id]; return a && (!a.admin || user?.role === "admin") && (!a.cloud || !!user); };
@@ -78,7 +81,7 @@ export function ControlPanelApp(props) {
   useEffect(() => { setWinTitle?.(cur ? cur.name : cat ? cat.name : null); }, [page]);
   const setV = (v) => { setView(v); try { localStorage.setItem("sotos_cp_view", v); } catch {} };
   const ok = (id) => usableApplet(id, me);
-  const crumbs = [["Panel de control", "home"], ...(cat ? [[cat.name, "cat:" + cat.id]] : []), ...(cur ? [[cur.name, page]] : [])];
+  const crumbs = [["Panel de control", "home"], ...(cat && cat.name !== cur?.name ? [[cat.name, "cat:" + cat.id]] : []), ...(cur ? [[cur.name, page]] : [])]; // sin «Accesibilidad › Accesibilidad»
   const ctx = { ...props, go, me };
 
   let body;
@@ -151,6 +154,7 @@ const DESC = {
   reloj: "Reloj, formato de 12 o 24 horas, relojes de otras zonas y comprobación de la hora.",
   region: "Zona horaria, formato de fecha, idioma y extensiones de archivo.",
   almacenamiento: "Qué ocupa espacio, archivos más grandes, papelera y copia local del navegador.",
+  accesibilidad: "Puntero y doble clic, teclado, tamaño, contraste y colores, lectura en voz alta, avisos y luz nocturna.",
 };
 function Results({ q, go, ok }) {
   const words = q.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").split(/\s+/).filter(Boolean);
@@ -178,6 +182,7 @@ function Applet({ id, ctx }) {
     case "reloj": return <Reloj {...ctx} />;
     case "region": return <RegionPanel settings={ctx.settings} update={ctx.update} />;
     case "almacenamiento": return <Almacenamiento {...ctx} />;
+    case "accesibilidad": return <Accesibilidad {...ctx} />;
     default: return null;
   }
 }
