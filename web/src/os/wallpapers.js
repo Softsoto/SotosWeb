@@ -16,6 +16,7 @@ export const WALLS = [
   { id: "caribe",  name: "Caribe",    hint: "Mediodía frente al mar" },
   { id: "papel",   name: "Papel",     hint: "Liso, con la marca de Sotos" },
   { id: "tinta",   name: "Tinta",     hint: "Oscuro, para el tema nocturno" },
+  { id: "noche",   name: "Noche",     hint: "Estrellas sobre la laguna" },
 ];
 /* fondos de los temas de época (arte propio, dibujado por código) */
 export const ERA_WALLS = [
@@ -343,6 +344,28 @@ const SCENES = {
     ridge(H * 0.62, 150 * u, "#5d6f86", 1); ridge(H * 0.7, 120 * u, "#3f5068", 4); ridge(H * 0.8, 90 * u, "#29374b", 7); ridge(H * 0.9, 60 * u, "#1a2433", 9);
     g.fillStyle = "rgba(255,226,180,.08)"; g.fillRect(0, H * 0.55, W, H * 0.2);
   },
+  noche(g, k) {
+    const { W, H, u, rand } = k, hz = H * 0.66;
+    const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, "#05070c"); sky.addColorStop(0.7, "#0b1220"); sky.addColorStop(1, "#16243a");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    // vía láctea: banda tenue de puntos en diagonal
+    for (let i = 0; i < 1600; i++) { const t = rand(), x = t * W, y = H * (0.08 + t * 0.32) + (rand() - 0.5) * H * 0.22 * (0.4 + rand());
+      g.fillStyle = `rgba(214,226,245,${(0.06 + rand() * 0.28).toFixed(2)})`; g.fillRect(x, y, u * (rand() < 0.1 ? 1.6 : 0.9), u * (rand() < 0.1 ? 1.6 : 0.9)); }
+    k.stars(700, "#e6edf8", 0.66);
+    // montañas en silueta, de la lejana a la cercana
+    const far = k.ridge(hz - 10 * u, 120 * u, 2.6, 14 * u, "#111a29", 0.3);
+    k.ridge(hz + 4 * u, 70 * u, 4.2, 18 * u, "#0b111c", 0.3);
+    // ladera oscura a la derecha con bosque
+    g.fillStyle = "#070a10"; g.beginPath(); g.moveTo(W * 0.52, hz); g.quadraticCurveTo(W * 0.78, H * 0.3, W + 20, H * 0.18); g.lineTo(W + 20, hz); g.closePath(); g.fill();
+    for (let x = W * 0.55; x < W; x += 7 * u) { const h = (10 + rand() * 18) * u; g.beginPath(); g.moveTo(x - 4 * u, hz); g.lineTo(x, hz - h); g.lineTo(x + 4 * u, hz); g.fill(); }
+    // laguna: reflejo del cielo y luces de la orilla
+    const lake = g.createLinearGradient(0, hz, 0, H); lake.addColorStop(0, "#0e1726"); lake.addColorStop(1, "#04060a");
+    g.fillStyle = lake; g.fillRect(0, hz, W, H - hz);
+    for (let i = 0; i < 260; i++) { const x = rand() * W, y = hz + rand() * (H - hz); g.fillStyle = `rgba(200,215,240,${(0.04 + rand() * 0.12).toFixed(2)})`; g.fillRect(x, y, (8 + rand() * 40) * u, 0.8 * u); }
+    for (let x = W * 0.6; x < W * 0.92; x += (14 + rand() * 30) * u) { g.fillStyle = "rgba(240,214,150,.85)"; g.fillRect(x, hz - 2 * u, 3 * u, 2 * u);
+      g.fillStyle = "rgba(240,214,150,.18)"; g.fillRect(x, hz + 2 * u, 3 * u, (20 + rand() * 50) * u); }
+    void far;
+  },
   tinta(g, k) {
     const { W, H, u } = k;
     g.fillStyle = "#1c1b19"; g.fillRect(0, 0, W, H);
@@ -362,7 +385,7 @@ export function renderWall(id, w, h) {
   const rand = rng([...id].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7));
   const k = makeKit(g, w, h, rand);
   scene(g, k);
-  if (!id.startsWith("era-")) k.grain(id === "tinta" ? 0.06 : 0.1); // las épocas sin grano de papel
+  if (!id.startsWith("era-")) k.grain(id === "tinta" || id === "noche" ? 0.05 : 0.1); // las épocas sin grano de papel
   return c;
 }
 /** URL (blob) del fondo a la resolución de la pantalla, cacheada */

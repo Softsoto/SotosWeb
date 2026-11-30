@@ -29,7 +29,7 @@ function DemoWelcome({ onClose, onApp }) {
     ["folder", "Arrastra archivos o carpetas de tu PC a Archivos o al escritorio."],
     ["description", "Abre Plan de negocio.docx o Presupuesto marketing.xlsx: son archivos de Office reales."],
     ["terminal", "En la Terminal escribe help, ls o neofetch."],
-    ["wallpaper", "Cambia el fondo en Ajustes: ocho paisajes ilustrados."],
+    ["wallpaper", "Cambia el fondo en Ajustes: nueve paisajes ilustrados."],
     ["mouse", "Clic derecho en cualquier parte y Ctrl + K para buscar."],
   ];
   return (
@@ -588,7 +588,9 @@ function Spotlight({ onOpen, onApp, onClose }) {
 function OS() {
   const [settings, setSettings] = useSh(() => {
     try {
-      const s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem("sotos") || "{}") };
+      // el demo público abre en oscuro con acento azul y el fondo Noche, como la página del proyecto
+      const base = DEMO ? { ...DEFAULTS, theme: "dark", accent: "#2e9bdc", wallpaper: "noche" } : DEFAULTS;
+      const s = { ...base, ...JSON.parse(localStorage.getItem("sotos") || "{}") };
       // migrar la paleta anterior a la de identidad
       if (["#2f6fed", "#34c759", "#8e5cf6", "#ff375f", "#ff8a00", "#0aa5b5"].includes(s.accent)) s.accent = DEFAULTS.accent;
       // enlaces directos: ?tema=grafito|sotos y ?modo=oscuro|claro (útil para mostrar el demo)

@@ -2,7 +2,7 @@
 // Para el autocompletado: /// <reference path="sotos-sdk.d.ts" /> al inicio de tu app.js
 
 declare namespace Sotos {
-  type Permission = "files.read" | "files.write" | "storage" | "notify" | "user";
+  type Permission = "files.read" | "files.write" | "storage" | "notify" | "user" | "net" | "microphone" | "camera";
   interface FileRef { id: string; name: string; size: number; type: string; ext?: string; mtime?: number; /** vino de «Desde este equipo» */ local?: true }
   interface Theme { dark: boolean; accent: string }
   interface Info { app: { id: string; name: string; version: string }; lang: string; theme: Theme; user?: { name: string } }

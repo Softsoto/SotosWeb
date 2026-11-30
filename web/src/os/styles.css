@@ -1051,14 +1051,14 @@ html:has(body.is-share) { overflow: auto; }
   --ink: #1f1d1a; --ink-line: rgba(31,29,26,.62); --print-shadow: rgba(31,29,26,.16);
   --shadow-card: 0 1px 0 rgba(31,29,26,.06), 2px 2px 0 rgba(31,29,26,.07);
 }
-[data-theme="dark"] {
-  --surface: #23211e; --surface-2: #1b1a17; --surface-3: #2e2b27;
-  --text: #f1ebe0; --text-dim: #b7ae9f; --text-faint: #80786b;
-  --border: rgba(241,235,224,.1); --border-strong: rgba(241,235,224,.2);
-  --bar: #23211e; --bar-text: #f1ebe0; --dock: #23211e; --hover: rgba(241,235,224,.07);
-  --ink: #f1ebe0; --ink-line: rgba(241,235,224,.38); --print-shadow: rgba(0,0,0,.5);
+[data-theme="dark"] { /* carbón frío (antes gris café) */
+  --surface: #1b1e23; --surface-2: #14161a; --surface-3: #252930;
+  --text: #eceef1; --text-dim: #a4aab3; --text-faint: #6f7680;
+  --border: rgba(236,238,241,.09); --border-strong: rgba(236,238,241,.18);
+  --bar: #14161a; --bar-text: #eceef1; --dock: #1b1e23; --hover: rgba(236,238,241,.07);
+  --ink: #eceef1; --ink-line: rgba(236,238,241,.3); --print-shadow: rgba(0,0,0,.55);
   --shadow-card: 0 1px 0 rgba(0,0,0,.3), 2px 2px 0 rgba(0,0,0,.25);
-  --wall-fallback: #1c1b19;
+  --wall-fallback: #0d0f13;
 }
 body { background: var(--wall-fallback); }
 
@@ -1335,7 +1335,7 @@ img.track-cover { background: var(--surface-3); }
 .pdf-thumb.on .pdf-thumb-img { box-shadow: 0 0 0 3px var(--accent); }
 .pdf-thumb.on span { color: var(--accent); font-weight: 700; }
 .pdf-scroll { flex: 1; min-width: 0; padding: 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; background: #6b6862; }
-[data-theme="dark"] .pdf-scroll { background: #141311; }
+[data-theme="dark"] .pdf-scroll { background: #111317; }
 .pdf-page { position: relative; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); flex: 0 0 auto; }
 .pdf-page.active { outline: 3px solid var(--accent); }
 .pdf-page canvas { display: block; }
