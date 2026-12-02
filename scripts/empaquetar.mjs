@@ -7,7 +7,7 @@
 //   instalar-sotos.ps1 / .sh     instaladores de un solo archivo (descargan la última versión)
 //   SHA256SUMS.txt               huellas para comprobar las descargas
 // © 2026 Sebastian Sotomontes
-import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { execFileSync } from "node:child_process"; import { fileURLToPath } from "node:url";
+import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { execFileSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const V = fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim();
 const OUT = path.join(ROOT, "dist-paquetes"), NAME = `sotos-${V}`, STAGE = path.join(OUT, "stage", NAME);
@@ -30,6 +30,22 @@ log("Reuniendo los archivos…");
 for (const p of ["server", "web/dist", "web/src/os/tree-ops.js", "VERSION", "README.md", "CHANGELOG.md", "LICENSE", ".env.example", "instalar-sotos.ps1", "instalar-sotos.sh",
   "sdk", "scripts/restablecer-clave.mjs", "scripts/restaurar-copia.mjs", "scripts/whatsapp-dev.ps1", "scripts/jellyfin-dev.ps1", "scripts/immich-dev.ps1", "scripts/onlyoffice-dev.ps1", "scripts/drawio-dev.ps1", "scripts/neko-dev.ps1",
   "services/whatsapp/index.mjs", "services/whatsapp/package.json", "services/whatsapp/package-lock.json"]) copy(p);
+// módulos del escritorio que el servidor importa (../web/src/…): se buscan solos, con sus propias importaciones,
+// para que el paquete nunca arranque con ERR_MODULE_NOT_FOUND (pasó con apps-casa.js en 3.9–3.10)
+{
+  const seen = new Set(), queue = [];
+  const scan = (file) => { const txt = fs.readFileSync(file, "utf8");
+    for (const m of txt.matchAll(/(?:import|export)\s[^"']*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+      const spec = m[1] || m[2]; if (!spec.startsWith(".")) continue;
+      const abs = path.resolve(path.dirname(file), spec), rel = path.relative(ROOT, abs).replace(/\\/g, "/");
+      if (rel.startsWith("web/src/") && !seen.has(rel)) { seen.add(rel); queue.push(abs); }
+    } };
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory() && e.name !== "data" && e.name !== "node_modules") walk(p); else if (/\.m?js$/.test(e.name)) scan(p); } };
+  walk(path.join(ROOT, "server"));
+  while (queue.length) { const f = queue.shift(); if (!fs.existsSync(f)) throw new Error(`El servidor importa ${path.relative(ROOT, f)} y no existe`); scan(f); }
+  for (const rel of seen) copy(rel);
+  log(`Módulos del escritorio que usa el servidor: ${[...seen].map(r => path.basename(r)).join(", ") || "ninguno"}`);
+}
 // capturas que usa la presentación del asistente
 const TOUR = ["escritorio", "archivos", "word", "correo-html", "mundos-chat", "whatsapp", "video-mkv", "paint", "tema-grafito-dark", "notificaciones"];
 for (const t of TOUR) copy(`docs/capturas/${t}.jpg`);
@@ -67,6 +83,13 @@ if (process.platform === "win32") {
   const sedFile = path.join(ex, "sotos.sed"); fs.writeFileSync(sedFile, sed);
   try { execFileSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "iexpress.exe"), ["/N", "/Q", sedFile], { stdio: "pipe", timeout: 600_000 }); } catch (e) { console.error("  IExpress falló:", e.message); }
   if (!fs.existsSync(target)) console.error("  No se generó el .exe");
+}
+// prueba de arranque del paquete tal cual se publica (la misma que hace el actualizador): si no arranca, no se firma
+{
+  const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-prueba-"));
+  try { execFileSync(process.execPath, [path.join(STAGE, "server", "index.mjs")], { env: { ...process.env, SOTOS_SMOKE: "1", SOTOS_DATA: tmpData, NODE_ENV: "production" }, stdio: "pipe", timeout: 60_000 }); log("Prueba de arranque del paquete: bien"); }
+  catch (e) { console.error("\n  ✗ El paquete no arranca:\n" + String(e.stderr || e.message).split("\n").filter(Boolean).slice(0, 6).join("\n")); process.exit(1); }
+  finally { fs.rmSync(tmpData, { recursive: true, force: true }); }
 }
 fs.rmSync(path.join(OUT, "stage"), { recursive: true, force: true });
 

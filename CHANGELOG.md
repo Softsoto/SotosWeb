@@ -3,6 +3,16 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## 3.10.1 — 2 de diciembre de 2026
+
+### Arreglo
+- **La actualización a 3.10.0 no arrancaba en Docker, NAS y servidores instalados desde el paquete:** el paquete no traía `apps-casa.js`, que el servidor necesita, y el actualizador volvía a la versión anterior con «Cannot find module …/apps-casa.js». El empaquetador ahora incluye solo todo lo que el servidor importa del escritorio y prueba que el paquete arranque antes de firmarlo; si no arranca, no se publica.
+
+### También en esta versión
+- Modo oscuro en carbón frío con acento azul y fondo Noche.
+- Demo: «Empezar» abre el recorrido guiado; el clima de ejemplo se marca como tal.
+- SDK: tipos con los permisos `net`, `microphone` y `camera`.
+
 ## 3.10.0 — 29 de noviembre de 2026
 
 > **Cambio de licencia.** Desde esta versión Sotos es software comercial: gratis para uso personal y de prueba; venderlo, redistribuirlo u ofrecerlo como servicio requiere una licencia comercial. Las versiones 3.9.1 y anteriores siguen siendo MIT. El SDK para crear apps (\sdk/\) sigue siendo MIT. Ver [LICENSE](LICENSE).
