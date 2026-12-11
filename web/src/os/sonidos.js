@@ -5,6 +5,7 @@
    Se apagan en Ajustes → Apariencia → Sonidos del tema.
    © 2026 Sebastian Sotomontes
    ============================================================ */
+import { ERAS } from "./epocas.js";
 let ctx = null;
 const ac = () => { try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); return ctx; } catch { return null; } };
 const hz = (n) => 440 * Math.pow(2, (n - 69) / 12); // nota MIDI → Hz
@@ -23,7 +24,27 @@ function voice(a, { note, at = 0, dur = 0.6, type = "sine", gain = 0.12, detune 
 /** campana: fundamental + parciales inarmónicos que se apagan antes */
 const bell = (a, note, at, gain = 0.09, dur = 1.4) => { voice(a, { note, at, dur, gain }); voice(a, { note: note + 19.02, at, dur: dur * 0.5, gain: gain * 0.35 }); voice(a, { note: note + 28, at, dur: dur * 0.3, gain: gain * 0.15 }); };
 
+/** mazo de madera (tipo marimba): fundamental, su armónico a dos octavas que muere rápido y un golpe seco */
+const mallet = (a, note, at = 0, gain = 0.08, dur = 0.9) => {
+  voice(a, { note, at, dur, gain, attack: 0.004 });
+  voice(a, { note: note + 24, at, dur: dur * 0.22, gain: gain * 0.3, attack: 0.002 });
+  noise(a, { at, dur: 0.018, gain: gain * 0.25, hp: 3200 });
+};
+
 const SETS = {
+  // Grafito: marimba suave en pentatónica de re, seca y corta como un lápiz sobre papel
+  grafito: {
+    entrar: (a) => { voice(a, { note: 50, dur: 2.2, gain: 0.04, attack: 0.4 }); [62, 66, 69, 74, 78].forEach((n, i) => mallet(a, n, 0.15 + i * 0.11, 0.075 - i * 0.006, 1.3)); },
+    salir: (a) => { [74, 69, 66, 62].forEach((n, i) => mallet(a, n, i * 0.12, 0.065, 1.0)); voice(a, { note: 50, at: 0.3, dur: 1.4, gain: 0.03, attack: 0.2 }); },
+    aviso: (a) => { mallet(a, 81, 0, 0.07, 0.6); mallet(a, 86, 0.1, 0.06, 0.8); },
+    abrir: (a) => mallet(a, 86, 0, 0.035, 0.2),
+    cerrar: (a) => mallet(a, 74, 0, 0.03, 0.18),
+    minimizar: (a) => { mallet(a, 81, 0, 0.028, 0.15); mallet(a, 74, 0.05, 0.026, 0.2); },
+    maximizar: (a) => { mallet(a, 74, 0, 0.026, 0.15); mallet(a, 81, 0.05, 0.028, 0.2); },
+    inicio: (a) => { mallet(a, 78, 0, 0.03, 0.15); mallet(a, 86, 0.05, 0.025, 0.2); },
+    error: (a) => { mallet(a, 57, 0, 0.07, 0.4); mallet(a, 56, 0.11, 0.06, 0.5); },
+    vaciar: (a) => { noise(a, { dur: 0.3, gain: 0.05, hp: 900 }); mallet(a, 50, 0.04, 0.06, 0.45); },
+  },
   // 2002 (Núcleo): zumbido grave que sube como un arranque, soplo y destello metálico
   nucleo: {
     entrar: (a) => { voice(a, { note: 31, dur: 2.6, type: "sawtooth", gain: 0.025, attack: 0.7, glide: 12 }); voice(a, { note: 43, dur: 2.2, gain: 0.08, attack: 0.5, glide: 7 }); noise(a, { at: 0.2, dur: 1.2, gain: 0.03, hp: 2500 });
@@ -82,8 +103,8 @@ const noise = (a, { at = 0, dur = 0.12, gain = 0.05, hp = 1200 }) => { // soplo 
   const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; f.type = "highpass"; f.frequency.value = hp; g.gain.value = gain;
   src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
 };
-const TIMBRE = { prado: "triangle", cristal: "sine", vidrio: "sine", mosaico: "sine", aluminio: "triangle", nucleo: "triangle", circuito: "sawtooth" };
-const BASE = { prado: 72, cristal: 69, vidrio: 71, mosaico: 76, aluminio: 74, nucleo: 67, circuito: 62 };
+const TIMBRE = { grafito: "sine", prado: "triangle", cristal: "sine", vidrio: "sine", mosaico: "sine", aluminio: "triangle", nucleo: "triangle", circuito: "sawtooth" };
+const BASE = { grafito: 74, prado: 72, cristal: 69, vidrio: 71, mosaico: 76, aluminio: 74, nucleo: 67, circuito: 62 };
 for (const [set, ev] of Object.entries(SETS)) {
   const ty = TIMBRE[set], b = BASE[set];
   ev.cerrar ||= (a) => { voice(a, { note: b, dur: 0.12, type: ty, gain: 0.04, attack: 0.003, glide: -5 }); };
@@ -94,8 +115,13 @@ for (const [set, ev] of Object.entries(SETS)) {
   ev.vaciar ||= (a) => { noise(a, { dur: 0.35, gain: 0.06, hp: 600 }); voice(a, { note: b - 24, at: 0.05, dur: 0.25, type: "triangle", gain: 0.05, glide: -7 }); };
 }
 
-/** sonido de la interfaz según el tema actual (data-skin en <html>); solo suena en los temas de época */
-const ERA_SOUND = { prado: "prado", cristal: "cristal", vidrio: "vidrio", mosaico: "mosaico", aluminio: "aluminio", nucleo: "nucleo", circuito: "circuito" };
+/** qué juego de sonidos usa un tema (los de época y Grafito); null si el tema es silencioso */
+export const soundOf = (skin) => ERAS[skin]?.sound || (skin === "grafito" ? "grafito" : null);
+/** juegos que se pueden escuchar en el Panel de control → Sonido */
+export const SOUND_SCHEMES = [["grafito", "Grafito"], ...Object.values(ERAS).map(e => [e.sound, `${e.name} (${e.year})`])];
+
+/** sonido de la interfaz según el tema actual (data-skin en <html>); suena en los temas de época y en Grafito */
+const ERA_SOUND = { grafito: "grafito", prado: "prado", cristal: "cristal", vidrio: "vidrio", mosaico: "mosaico", aluminio: "aluminio", nucleo: "nucleo", circuito: "circuito" };
 let last = 0;
 export function playUi(event) {
   const d = document.documentElement.dataset, set = ERA_SOUND[d.variant] || ERA_SOUND[d.skin]; if (!set) return;

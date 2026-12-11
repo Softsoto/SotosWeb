@@ -1,5 +1,5 @@
 /* ============================================================
-   Sotos — Archivos comprimidos: abre ZIP, RAR (v4 y v5), 7z, TAR, GZ, BZ2 y XZ, muestra lo que tienen,
+   Sotos — Archivos comprimidos: abre ZIP, RAR (v4 y v5), 7z, TAR, GZ, BZ2, XZ e imágenes de disco ISO, muestra lo que tienen,
    extrae todo o solo lo elegido (también con contraseña) y crea ZIP con archivos y carpetas de Sotos.
    Motores: unRAR oficial de RARLAB en WebAssembly (node-unrar-js) para RAR, libarchive (BSD) vía libarchive.js (MIT) para el resto,
    y JSZip (MIT) para crear. Todo ocurre en el navegador; rutas saneadas y límites contra «bombas».
@@ -10,13 +10,14 @@ import * as vfs from "./vfs.js";
 import { fmtSize, fmtDate } from "./vfs.js";
 import { Ic, EmptyState, Modal, toast } from "./ui.jsx";
 import { pickFiles } from "./filepicker.jsx";
+import { rootOf } from "./decompress.js";
 import unrarWasm from "node-unrar-js/esm/js/unrar.wasm?url";
 const { useState, useEffect, useMemo, useRef } = React;
 
 const MAX_FILES = 20000, MAX_BYTES = 2 * 1024 ** 3;
 const clean = (p) => String(p || "").replace(/\\/g, "/").split("/").filter(s => s && s !== ".." && s !== ".").join("/");
-const baseName = (name) => name.replace(/\.(tar\.(gz|bz2|xz)|tgz|tbz2?|txz|zip|tar|gz|7z|rar|bz2|xz|cbz|cbr)$/i, "") || "Extraído";
-const fmtOf = (name) => (String(name).match(/\.(tar\.(?:gz|bz2|xz)|tgz|tbz2?|txz|zip|tar|gz|7z|rar|bz2|xz|cbz|cbr)$/i)?.[1] || "").toUpperCase();
+const baseName = (name) => name.replace(/\.(tar\.(gz|bz2|xz)|tgz|tbz2?|txz|zip|tar|gz|7z|rar|bz2|xz|cbz|cbr|iso)$/i, "") || "Extraído";
+const fmtOf = (name) => (String(name).match(/\.(tar\.(?:gz|bz2|xz)|tgz|tbz2?|txz|zip|tar|gz|7z|rar|bz2|xz|cbz|cbr|iso)$/i)?.[1] || "").toUpperCase();
 let libP = null;
 /* RAR: el descompresor oficial de RARLAB (unRAR, compilado a WebAssembly por node-unrar-js). Su licencia permite
    usarlo para descomprimir en cualquier programa, también comercial; solo prohíbe hacer un compresor RAR con él.
@@ -73,7 +74,9 @@ export function ArchiveApp({ fileId }) {
   const extract = async (which) => {
     const list = which || entries; if (!list?.length) return;
     const dest = await pickFiles({ mode: "folder", title: "Extraer en…" }); if (!dest) return;
-    const root = vfs.mkdir(dest.id, vfs.uniqueName(vfs.node(dest.id), baseName(name)));
+    // todo dentro de una sola carpeta → se extrae esa carpeta (sin «Fotos/Fotos»); si no, una carpeta con el nombre del comprimido
+    const { rootName, strip } = !which || which.length === entries.length ? rootOf(list.map(e => e.path), name) : { rootName: baseName(name), strip: 0 };
+    const root = vfs.mkdir(dest.id, vfs.uniqueName(vfs.node(dest.id), rootName));
     const dirs = new Map([["", root]]);
     const dirFor = (p) => { if (dirs.has(p)) return dirs.get(p); const i = p.lastIndexOf("/"); const par = dirFor(i < 0 ? "" : p.slice(0, i)); const id = vfs.mkdir(par, p.slice(i + 1)); dirs.set(p, id); return id; };
     let bytes = 0, n = 0;
@@ -81,7 +84,7 @@ export function ArchiveApp({ fileId }) {
       for (const e of list) {
         setBusy({ msg: `Extrayendo ${e.path}`, i: ++n, of: list.length });
         const f = await e.cf.extract(); bytes += f.size; if (bytes > MAX_BYTES) throw new Error("El contenido descomprimido supera 2 GB");
-        const i = e.path.lastIndexOf("/"); await vfs.create(dirFor(i < 0 ? "" : e.path.slice(0, i)), e.path.slice(i + 1), f);
+        const p = e.path.slice(strip), i = p.lastIndexOf("/"); await vfs.create(dirFor(i < 0 ? "" : p.slice(0, i)), p.slice(i + 1), f);
       }
       toast(`${n} archivo(s) extraído(s) en «${vfs.node(root)?.name}»`, { icon: "unarchive" });
     } catch (e) { toast("Se detuvo: " + (e.message || "no se pudo extraer") + (n > 1 ? ` (se extrajeron ${n - 1})` : ""), { error: true }); }
@@ -128,7 +131,7 @@ export function ArchiveApp({ fileId }) {
       </div>
       {busy && <div className="faint" style={{ padding: "6px 12px", fontSize: 12.5, borderBottom: "1px solid var(--border)" }}><Ic name="hourglass_top" size={14} /> {busy.msg}{busy.of ? ` (${busy.i} de ${busy.of})` : ""}</div>}
       <div className="scroll" style={{ flex: 1, minHeight: 0 }}>
-        {!entries && !busy && <EmptyState icon="folder_zip" text="Abre un ZIP, RAR, 7z o TAR (o arrástralo aquí) para ver lo que tiene y extraerlo. Con «Crear ZIP» comprimes archivos y carpetas de Sotos." />}
+        {!entries && !busy && <EmptyState icon="folder_zip" text="Abre un ZIP, RAR, 7z, TAR o una imagen de disco ISO (o arrástralos aquí) para ver lo que tienen y extraerlo. Con «Crear ZIP» comprimes archivos y carpetas de Sotos." />}
         {entries && <>
           <div className="file-row" style={{ gridTemplateColumns: "28px 1fr 110px 140px", fontWeight: 600, fontSize: 12, position: "sticky", top: 0, background: "var(--surface)" }}>
             <input type="checkbox" checked={!!shown.length && shown.every(e => sel.has(e.path))} onChange={ev => setSel(ev.target.checked ? new Set(shown.map(e => e.path)) : new Set())} /><span>Nombre</span><span style={{ textAlign: "right" }}>Tamaño</span><span>Modificado</span></div>

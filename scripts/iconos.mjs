@@ -9,7 +9,7 @@ const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileType
 // web/public/apps no se recorre: esas páginas no usan esta fuente (sus íconos de la Tienda están en web/src)
 const files = [...walk(path.join(ROOT, "web/src")), ...walk(path.join(ROOT, "server"))];
 // palabras del código que coinciden con un ícono pero nunca se usan como tal (lenguajes, códecs, términos técnicos)
-const IGNORE = new Set(["attachment", "cookie", "upgrade", "album", "drafts", "gif", "hardware", "sdk", "av1", "hevc", "2d", "eyebrow", "javascript", "php", "sql", "css", "html", "http", "iframe", "markdown", "toast", "uppercase", "lists", "csv", "api", "host", "domain", "script", "window", "input", "join", "post", "start", "step", "steps", "toolbar", "web",
+const IGNORE = new Set(["attachment", "cookie", "upgrade", "drafts", "gif", "hardware", "sdk", "av1", "hevc", "2d", "eyebrow", "javascript", "php", "sql", "css", "html", "http", "iframe", "markdown", "toast", "uppercase", "lists", "csv", "api", "host", "domain", "script", "window", "input", "join", "post", "start", "step", "steps", "toolbar", "web",
   // nombres de apps, campos y palabras sueltas del código que nunca se dibujan como ícono.
   // OJO: antes de agregar una, buscarla en listas de íconos (Paint, Juegos, Mundos, Contactos…): si se usa, sale como texto.
   "abc", "artist", "chips", "details", "diamond", "face", "flip", "height", "label", "light", "move", "orbit",

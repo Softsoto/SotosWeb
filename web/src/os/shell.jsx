@@ -4,6 +4,7 @@
    ============================================================ */
 import React from "react";
 import { APPS, APP_BY_ID, DOCK_IDS, ROUTE, WALLPAPERS, DEFAULT_SHORTCUTS, appAllowed } from "./data.jsx";
+import { APPLETS, usableApplet } from "./panel-applets.js";
 import { SotosLogo, SotosMark, BrandMark, setBrandLogo } from "./logo.jsx";
 import * as Vault from "./vault.jsx";
 import { Tile, Ic, Win, EmptyState, FileGlyph, ContextMenu, Avatar, toast, Toasts, animateWinOut, animateWinGeometry , AppGuard } from "./ui.jsx";
@@ -18,7 +19,7 @@ import { FilePickerHost } from "./filepicker.jsx";
 import { Taskbar, StartMenu, StartScreen } from "./taskbar.jsx";
 import { AccountPanel } from "./cuenta.jsx";
 import { eraOf, isWinSkin, baseSkin } from "./epocas.js";
-import { playEra, playUi } from "./sonidos.js";
+import { playEra, playUi, soundOf } from "./sonidos.js";
 import { wallUrl, isWall } from "./wallpapers.js";
 import { GlobalContextMenu } from "./context-menu.jsx";
 import { DEMO, SHOWCASE_URL } from "./config.js";
@@ -83,8 +84,9 @@ const APP_LOADERS = {
   panel: () => import("./panel-control.jsx"),
   comprimidos: () => import("./comprimidos.jsx"),
   anuncios: () => import("./anuncios.jsx"),
+  dns: () => import("./dns.jsx"),
 };
-const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", BrowserApp: "apps3", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios" };
+const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", BrowserApp: "apps3", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios", DnsApp: "dns" };
 const lazyCache = {};
 const lazyComp = (name) => lazyCache[name] || (lazyCache[name] = React.lazy(() => APP_LOADERS[COMP_MODULE[name]]().then(m => ({ default: m[name] }))));
 const APP_COMPONENTS = { ...Vault, ...Worlds, ...Contacts, ...Donar, ...Descargas, ...Nas, ...Object.fromEntries(Object.keys(COMP_MODULE).map(k => [k, lazyComp(k)])) };
@@ -361,6 +363,20 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
     { id: "browser", icon: "language", color: APP_BY_ID.browser.color, label: "Navegador" },
     { id: "launchpad", icon: "apps", color: APP_BY_ID.launchpad.color, label: "Aplicaciones" },
   ];
+  // accesos directos (carpetas de cualquier lugar y apps) que se sueltan en el escritorio: abren lo original, no lo mueven
+  const links = (settings.deskLinks || []).filter(l => l.kind === "app" ? APP_BY_ID[l.id] && !apps.some(a => a.id === l.id) : vfs.node(l.id) && vfs.parentOf(l.id)?.id !== DESKTOP);
+  const linkKey = (l) => "lnk:" + l.kind + ":" + l.id;
+  const linksRef = useRh(settings.deskLinks); linksRef.current = settings.deskLinks;
+  const addLink = (kind, id) => {
+    const cur = linksRef.current || [], name = kind === "app" ? APP_BY_ID[id]?.name : vfs.node(id)?.name; if (!name) return;
+    if (kind === "node" && vfs.parentOf(id)?.id === DESKTOP) return;
+    if (cur.some(l => l.kind === kind && l.id === id) || (kind === "app" && apps.some(a => a.id === id))) { toast(`«${name}» ya está en el escritorio`); return; }
+    update("deskLinks", [...cur, { kind, id }]); toast(`Acceso directo a «${name}» en el escritorio`, { icon: "desktop_windows" });
+  };
+  const removeLink = (key) => update("deskLinks", (linksRef.current || []).filter(l => linkKey(l) !== key));
+  const openLink = (l) => l.kind === "app" ? openApp(l.id) : openItem(vfs.node(l.id));
+  const [lctx, setLctx] = useSh(null);
+  useEh(() => { const f = (e) => addLink(e.detail.kind, e.detail.id); window.addEventListener("sotos-desk-link", f); return () => window.removeEventListener("sotos-desk-link", f); }, []);
   const EMPTY = [
     { id: "newfolder", label: "Nueva carpeta", icon: "create_new_folder" },
     { id: "newtxt", label: "Nuevo documento de texto", icon: "note_add" },
@@ -394,7 +410,7 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
   const [vh, setVh] = useSh(window.innerHeight);
   useEh(() => { const r = () => setVh(window.innerHeight); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
   const rows = Math.max(1, Math.floor((vh - 150) / GRID.h));
-  const keys = [...apps.map(a => "app:" + a.id), ...items.map(it => it.id), "trash"];
+  const keys = [...apps.map(a => "app:" + a.id), ...links.map(linkKey), ...items.map(it => it.id), "trash"];
   const saved = settings.iconPos || {};
   const cells = (() => { // posición de cada icono: la guardada o la siguiente celda libre (por columnas)
     const out = {}, used = new Set(); const k = (c, r) => c + ":" + r;
@@ -429,6 +445,7 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
   useEh(() => {
     const key = (e) => {
       if (!sel || renaming || !deskActive.current || e.target.closest("input,textarea,[contenteditable=true]")) return;
+      if (sel.startsWith("lnk:")) { const l = (linksRef.current || []).find(x => linkKey(x) === sel); if (!l) return; if (e.key === "Delete") { removeLink(sel); setSel(null); } else if (e.key === "Enter") openLink(l); return; }
       const n = vfs.node(sel); if (!n) return;
       if (e.key === "Delete") runItemAction("trash", [n], helpers);
       else if (e.key === "F2") startRename(sel);
@@ -441,8 +458,24 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
 
   return (
     <div className="desk-layer" {...deskDrop}
-      onDragOver={e => { if (isDesk(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; return; } deskDrop.onDragOver(e); }}
-      onDrop={e => { if (isDesk(e)) { e.preventDefault(); dropOnDesk(e); return; } deskDrop.onDrop(e); }}
+      onDragOver={e => { if (isDesk(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; return; }
+        if ([...e.dataTransfer.types].includes(APP_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = "link"; return; } deskDrop.onDragOver(e); }}
+      onDrop={e => {
+        if (isDesk(e)) { e.preventDefault(); dropOnDesk(e); return; }
+        const types = [...e.dataTransfer.types];
+        if (types.includes(APP_MIME) && !types.includes(DRAG_MIME)) { e.preventDefault(); addLink("app", e.dataTransfer.getData(APP_MIME)); return; } // app desde Aplicaciones o el Dock
+        if (types.includes(DRAG_MIME) && !e.shiftKey && !e.ctrlKey) { // carpetas: acceso directo (Mayús = mover, Ctrl = copiar); archivos: se mueven como siempre
+          let ids = []; try { ids = JSON.parse(e.dataTransfer.getData(DRAG_MIME)); } catch {}
+          const folders = ids.filter(id => vfs.node(id)?.type === "folder" && vfs.parentOf(id)?.id !== DESKTOP);
+          if (folders.length) {
+            e.preventDefault(); e.stopPropagation(); folders.forEach(id => addLink("node", id));
+            const rest = ids.filter(id => !folders.includes(id) && vfs.parentOf(id)?.id !== DESKTOP);
+            if (rest.length) { const n = vfs.move(rest, DESKTOP); if (n) toast(`${n} elemento(s) movido(s) al escritorio`); }
+            return;
+          }
+        }
+        deskDrop.onDrop(e);
+      }}
       onMouseDown={e => { if (e.target === e.currentTarget || e.target.classList.contains("desk-icons")) setSel(null); }}
       onContextMenu={e => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, item: null }); }}>
       <div className="desk-icons free" ref={iconsRef} style={{ left: shifted ? 92 : 14 }}>
@@ -451,6 +484,19 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
             <Tile icon={ic.icon} color={ic.color} app={ic.id} /><span className="lbl">{ic.label}</span>
           </div>
         ))}
+        {links.map(l => { const key = linkKey(l), n = l.kind === "node" ? vfs.node(l.id) : null, a = l.kind === "app" ? APP_BY_ID[l.id] : null; return (
+          <div key={key} className={"desk-icon desk-link" + (sel === key ? " sel" : "")} style={at(key)} draggable
+            title={n ? "Acceso directo a " + ["Sotos Drive", ...vfs.pathOf(n.id).map(p => p.name)].join(" › ") : "Acceso directo a " + a.name}
+            onDragStart={e => { if (a) e.dataTransfer.setData(APP_MIME, a.id); startDeskDrag(e, key); }}
+            {...(n ? dropTarget(n.id) : {})}
+            onMouseDown={() => setSel(key)} onClick={() => TOUCH() && openLink(l)} onDoubleClick={() => openLink(l)}
+            onContextMenu={e => { e.preventDefault(); e.stopPropagation(); setSel(key); setLctx({ x: e.clientX, y: e.clientY, l }); }}>
+            <div style={{ width: 52, height: 50, display: "grid", placeItems: "center", position: "relative" }}>
+              {n ? <NodeGlyph node={n} size={44} /> : <Tile icon={a.icon} color={a.color} app={a.id} />}
+              <span className="desk-link-badge" aria-hidden="true"><Ic name="arrow_outward" size={12} /></span>
+            </div>
+            <span className="lbl">{n ? n.name : a.name}</span>
+          </div>); })}
         {items.map(it => (
           <div key={it.id} className={"desk-icon" + (sel === it.id ? " sel" : "") + (clipboard?.mode === "cut" && clipboard.ids.includes(it.id) ? " cut" : "")}
             style={at(it.id)} draggable={renaming !== it.id}
@@ -470,9 +516,11 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
           </div>
         ))}
         <div className={"desk-icon desk-trash" + (trashHot ? " sel" : "")} style={at("trash")} draggable onDragStart={e => startDeskDrag(e, "trash")} onDoubleClick={() => openApp("trash")} onClick={() => TOUCH() && openApp("trash")}
-          onDragOver={e => { if ([...e.dataTransfer.types].includes("application/x-sotos-ids")) { e.preventDefault(); setTrashHot(true); } }}
+          onDragOver={e => { if ([...e.dataTransfer.types].includes("application/x-sotos-ids") || isDesk(e)) { e.preventDefault(); setTrashHot(true); } }}
           onDragLeave={() => setTrashHot(false)}
-          onDrop={e => { e.preventDefault(); e.stopPropagation(); setTrashHot(false); try { const ids = JSON.parse(e.dataTransfer.getData("application/x-sotos-ids")); runItemAction("trash", ids.map(vfs.node).filter(Boolean), helpers); } catch {} }}
+          onDrop={e => { e.preventDefault(); e.stopPropagation(); setTrashHot(false);
+            if (isDesk(e)) { let k = ""; try { k = JSON.parse(e.dataTransfer.getData(DESK_MIME)).key || ""; } catch {} if (k.startsWith("lnk:")) { removeLink(k); toast("Acceso directo quitado (lo original sigue igual)"); return; } } // un acceso directo a la papelera solo se quita
+            try { const ids = JSON.parse(e.dataTransfer.getData("application/x-sotos-ids")); runItemAction("trash", ids.map(vfs.node).filter(Boolean), helpers); } catch {} }}
           onContextMenu={e => { e.preventDefault(); e.stopPropagation(); setCtx({ x: e.clientX, y: e.clientY, item: null }); }}>
           <div style={{ position: "relative" }}>
             <Tile icon={trashCount ? "delete" : "delete_sweep"} color="#7d8590" app="trash" />
@@ -483,6 +531,10 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
       </div>
       {ctx && <ContextMenu x={ctx.x} y={ctx.y} items={ctx.item ? itemMenu([ctx.item], { canPaste: !!clipboard }) : EMPTY}
         onSelect={(id) => ctx.item ? runItemAction(id, [ctx.item], helpers) : onEmpty(id, ctx.x, ctx.y)} onClose={() => setCtx(null)} />}
+      {lctx && <ContextMenu x={lctx.x} y={lctx.y}
+        items={[{ id: "open", label: "Abrir", icon: "open_in_new" }, ...(lctx.l.kind === "node" ? [{ id: "where", label: "Abrir la carpeta que la contiene", icon: "folder_open" }] : []), { sep: true }, { id: "remove", label: "Quitar del escritorio", icon: "close", danger: true }]}
+        onSelect={(id) => { const l = lctx.l; if (id === "open") openLink(l); else if (id === "where") { const p = vfs.parentOf(l.id); if (p) openItem(p); } else if (id === "remove") removeLink(linkKey(l)); }}
+        onClose={() => setLctx(null)} />}
       {props && <PropertiesModal id={props} onClose={() => setProps(null)} />}
       {wmenu && <ContextMenu x={wmenu.x} y={wmenu.y}
         items={WIDGET_TYPES.map(t => ({ id: t.id, label: t.name, icon: t.icon }))}
@@ -544,6 +596,7 @@ function Spotlight({ onOpen, onApp, onClose }) {
     ["Contactos", data.contacts.filter(c => has(c.name, c.email, c.phone, c.company)).slice(0, 5).map(c => ({ kind: "contact", c }))],
     ["Calendario", data.events.filter(e => has(e.title, e.location, e.notes)).sort((a, b) => Math.abs(a.start - Date.now()) - Math.abs(b.start - Date.now())).slice(0, 5).map(e => ({ kind: "event", e }))],
     ["Tareas", data.tasks.filter(t => has(t.title, t.notes)).slice(0, 5).map(t => ({ kind: "task", t }))],
+    ["Panel de control", Object.entries(APPLETS).filter(([id, a]) => usableApplet(id, vfs.getState().user) && ql.split(/\s+/).every(w => norm(a.name + " " + a.k).includes(w))).slice(0, 4).map(([id, a]) => ({ kind: "applet", id, a }))],
     ["Ajustes", SETTINGS_HITS.filter(s => has(s.label, s.k)).slice(0, 3).map(s => ({ kind: "setting", s }))],
     ["Internet", [{ kind: "web", q: q.trim() }]],
   ].filter(g => g[1].length);
@@ -552,6 +605,7 @@ function Spotlight({ onOpen, onApp, onClose }) {
     if (r.kind === "app") onApp(r.app.id); else if (r.kind === "file") onOpen(r.node);
     else if (r.kind === "contact") onApp("contacts", { contactId: r.c.id }); else if (r.kind === "event") onApp("calendar", { date: r.e.start });
     else if (r.kind === "task") onApp("tasks", { taskId: r.t.id }); else if (r.kind === "setting") onApp("settings", { tab: r.s.tab });
+    else if (r.kind === "applet") onApp("control", { applet: r.id, nonce: Date.now() });
     else if (r.kind === "web") onApp("browser", { url: "https://duckduckgo.com/?q=" + encodeURIComponent(r.q), scName: "Buscar: " + r.q });
     onClose(); };
   useEh(() => { const esc = e => e.key === "Escape" && onClose(); document.addEventListener("keydown", esc); return () => document.removeEventListener("keydown", esc); }, []);
@@ -562,6 +616,7 @@ function Spotlight({ onOpen, onApp, onClose }) {
     : r.kind === "event" ? [<span className="spot-ic"><Ic name="event" size={18} /></span>, r.e.title, fmtWhen(r.e.start) + (r.e.location ? " · " + r.e.location : "")]
     : r.kind === "task" ? [<span className="spot-ic"><Ic name={r.t.done ? "task_alt" : "radio_button_unchecked"} size={18} /></span>, r.t.title, r.t.due ? "Vence " + fmtWhen(r.t.due) : "Tarea"]
     : r.kind === "setting" ? [<span className="spot-ic"><Ic name="settings" size={18} /></span>, r.s.label, "Ajustes"]
+    : r.kind === "applet" ? [<span className="spot-ic"><Ic name={r.a.icon} size={18} /></span>, r.a.name, "Panel de control"]
     : [<span className="spot-ic"><Ic name="travel_explore" size={18} /></span>, `Buscar “${r.q}” en internet`, "Abre el Navegador"];
   let n = -1;
   return (
@@ -759,7 +814,7 @@ function OS() {
     const ext = vfs.extOf(n.name), usable = (id) => APP_BY_ID[id] && appAllowed(id, vfs.getState().user);
     const pref = defaultsRef.current[ext];
     if (pref && usable(pref)) return openApp(pref, { fileId: n.id });
-    if (/\.(zip|rar|7z|tar|tgz|tbz2?|txz|gz|bz2|xz|cbr)$/i.test(n.name) && !/\.(docx|xlsx|pptx)$/i.test(n.name) && usable("comprimidos")) return openApp("comprimidos", { fileId: n.id }); // comprimidos: ver antes de extraer
+    if (/\.(zip|rar|7z|tar|tgz|tbz2?|txz|gz|bz2|xz|cbr|iso)$/i.test(n.name) && !/\.(docx|xlsx|pptx)$/i.test(n.name) && usable("comprimidos")) return openApp("comprimidos", { fileId: n.id }); // comprimidos: ver antes de extraer
     const app = ROUTE[n.type] || APPS.find(a => a.ext && a.opens?.includes(ext) && usable(a.id))?.id; // sin app propia: la primera app del SDK que lo abre
     if (app) return openApp(app, { fileId: n.id });
     toast(`No hay una app para abrir “${n.name}”`, { icon: "help", action: { label: "Descargar", run: () => vfs.download(n.id) } });
@@ -850,9 +905,9 @@ function OS() {
   // temas de época: sonido al entrar y al salir, mosaicos al entrar (Mosaico), Ctrl+Esc abre Inicio, «abrir» desde el menú Inicio
   const prevStage = useRh(stage);
   useEh(() => {
-    const era = eraOf(settings.skin);
-    if (era && stage === "desktop" && prevStage.current !== "desktop") { playEra(era.sound, "entrar"); if (era.start === "screen") setStart(true); }
-    if (era && stage === "login" && prevStage.current === "desktop") playEra(era.sound, "salir");
+    const era = eraOf(settings.skin), snd = soundOf(settings.skin);
+    if (stage === "desktop" && prevStage.current !== "desktop") { if (snd) playEra(snd, "entrar"); if (era?.start === "screen") setStart(true); }
+    if (snd && stage === "login" && prevStage.current === "desktop") playEra(snd, "salir");
     if (stage !== "desktop") setStart(false);
     prevStage.current = stage;
   }, [stage]);

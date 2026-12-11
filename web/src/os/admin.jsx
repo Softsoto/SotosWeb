@@ -301,6 +301,29 @@ const SERVICE_INFO = [
   ["jellyfin", "live_tv", "Cine", "Jellyfin con tus películas y series de Sotos. Unos 800 MB."],
   ["immich", "photo_library", "Fotos", "Immich con reconocimiento de caras y lugares. La primera vez descarga varios GB y usa bastante memoria."],
 ];
+/* WhatsApp personal: no usa Docker; el servidor instala sus dependencias, lo enciende y lo reinicia si se cae */
+function WaService() {
+  const [w, setW] = useState(null), [busy, setBusy] = useState(false), [showLog, setShowLog] = useState(false);
+  const load = () => api("GET", "services/whatsapp").then(setW).catch(e => setW({ error: e.message }));
+  useEffect(() => { load(); }, []);
+  useEffect(() => { if (!w || !(w.busy || w.state === "starting")) return; const t = setInterval(load, 2000); return () => clearInterval(t); }, [w?.busy, w?.state]);
+  if (!w) return null;
+  if (w.error && !w.mode) return <div className="admin-warn soft"><Ic name="error" /><div>{w.error}</div></div>;
+  const on = w.mode !== "apagado";
+  const toggle = async () => { setBusy(true); try { setW(await api("POST", "services/whatsapp", { on: !on })); toast(on ? "WhatsApp apagado en el servidor" : "Encendiendo WhatsApp…", { icon: "chat" }); } catch (e) { toast(e.message, { error: true }); } setBusy(false); };
+  const label = w.mode === "externo" ? "Servicio externo (WA_URL)" : w.busy ? "Instalando…" : { running: "Encendido", starting: "Arrancando…", error: "Con problemas", off: "Apagado" }[w.state] || w.state;
+  return <div className="admin-file" style={{ gridTemplateColumns: "1fr auto", alignItems: "center", marginBottom: 16 }}>
+    <span className="admin-file-name" style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Ic name="chat" size={24} />
+      <span style={{ display: "flex", flexDirection: "column" }}><b>WhatsApp personal <span className="faint" style={{ fontWeight: 400 }}>· {label}</span></b>
+        <span className="faint">Cada cuenta vincula su WhatsApp con un código QR. No necesita Docker: Sotos instala lo necesario y lo mantiene encendido. Es un cliente no oficial: WhatsApp podría suspender números que lo usan.</span>
+        {(w.busy || w.error) && <span style={{ fontSize: 12.5, marginTop: 4, color: w.error ? "var(--cp-bad)" : undefined }}>{w.busy || w.error}</span>}
+        {w.log?.length > 0 && <button className="cp-link" style={{ alignSelf: "flex-start", marginTop: 4 }} onClick={() => setShowLog(v => !v)}>{showLog ? "Ocultar registro" : "Ver registro"}</button>}
+        {showLog && <pre className="admin-log" style={{ marginTop: 6, maxHeight: 180, overflow: "auto", fontSize: 11.5, padding: 8, background: "var(--surface-2)", borderRadius: 6, whiteSpace: "pre-wrap" }}>{w.log.join("\n")}</pre>}
+      </span></span>
+    {w.mode !== "externo" && <button className={"tb-btn" + (on ? "" : " primary")} disabled={busy || !w.available} onClick={toggle}>{on ? "Apagar" : "Encender"}</button>}
+  </div>;
+}
+
 function ServerServices() {
   const [d, setD] = useState(null), [pick, setPick] = useState([]), [engine, setEngine] = useState("eurooffice"), [lines, setLines] = useState([]), [busy, setBusy] = useState(false), [state, setState] = useState({});
   const load = () => api("GET", "services").then(setD).catch(e => setD({ error: e.message }));
@@ -325,7 +348,8 @@ function ServerServices() {
   if (d.error) return <div className="admin-warn soft"><Ic name="error" /><div>{d.error}</div></div>;
   return <>
     <h2 style={{ fontSize: 19, fontWeight: 800, marginTop: 0 }}>Servicios opcionales</h2>
-    <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Sotos funciona sin ellos. Cada uno corre en su propio contenedor de Docker en este servidor.</div>
+    <WaService />
+    <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Sotos funciona sin ellos. Los siguientes corren cada uno en su propio contenedor de Docker en este servidor.</div>
     {d.docker
       ? <div className="admin-warn soft" style={{ marginBottom: 12 }}><Ic name="check_circle" /><div>Docker {d.docker} disponible{d.container ? `. Sotos corre en un contenedor${d.network ? ` y los servicios irán en la red ${d.network}` : ""}.` : "."}</div></div>
       : !d.dockerModeError && <div className="admin-warn" style={{ marginBottom: 12 }}><Ic name="error" /><div>Sotos no puede usar Docker en este servidor{d.dockerError ? ` (${d.dockerError})` : ""}. {d.container ? "En un NAS, monta /var/run/docker.sock en el contenedor de Sotos y arráncalo con SOTOS_UID=0 (ver docker-compose.nas.yml), o usa el ayudante de Docker." : "Instala Docker y vuelve a abrir esta pestaña."}</div></div>}

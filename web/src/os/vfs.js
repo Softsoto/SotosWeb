@@ -46,13 +46,13 @@ const EXT = {
   txt: "txt", log: "txt", ini: "txt", cfg: "txt", nfo: "txt", drawio: "drawio", excalidraw: "excalidraw",
   md: "code", html: "code", htm: "code", css: "code", js: "code", mjs: "code", jsx: "code", ts: "code", tsx: "code", json: "code", xml: "code", yml: "code", yaml: "code",
   py: "code", c: "code", h: "code", cpp: "code", cs: "code", java: "code", php: "code", sh: "code", ps1: "code", bat: "code", sql: "code", go: "code", rs: "code", rb: "code", lua: "code", toml: "code",
-  zip: "zip", rar: "zip", "7z": "zip", tar: "zip", gz: "zip",
+  zip: "zip", rar: "zip", "7z": "zip", tar: "zip", gz: "zip", tgz: "zip", bz2: "zip", xz: "zip", iso: "iso",
 };
 const MIME = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", pdf: "application/pdf", csv: "text/csv", txt: "text/plain", html: "text/html", htm: "text/html",
   css: "text/css", js: "text/javascript", json: "application/json", md: "text/markdown", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
-  webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", zip: "application/zip", drawio: "application/vnd.jgraph.mxfile", excalidraw: "application/json",
+  webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", zip: "application/zip", iso: "application/x-iso9660-image", drawio: "application/vnd.jgraph.mxfile", excalidraw: "application/json",
 };
 export const extOf = (name) => { const m = /\.([^.]+)$/.exec(name || ""); return m ? m[1].toLowerCase() : ""; };
 export const typeOf = (name) => EXT[extOf(name)] || "file";
@@ -365,7 +365,7 @@ export async function zipFolder(id) {
   const n = node(id); const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const add = async (x, folder) => { for (const c of x.children || []) { if (c.children) await add(c, folder.folder(c.name)); else folder.file(c.name, await read(c.id)); } };
-  await add(n, zip); return zip.generateAsync({ type: "blob" });
+  await add(n, zip); return zip.generateAsync({ type: "blob", compression: "DEFLATE" }); // antes sin comprimir: el .zip pesaba lo mismo que la carpeta
 }
 /** comprime elementos (archivos y carpetas) en un .zip nuevo dentro de parentId; devuelve su id */
 export async function compress(ids, parentId, name) {

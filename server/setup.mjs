@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { db, now, rid, DATA_DIR, getSetting, setSetting, secret } from "./db.mjs";
 import { fail, json, readJson, clientIp } from "./http.mjs";
 import { hashPassword, AVATARS } from "./auth.mjs";
+import { waInfo, setWaEnabled } from "./wa-servicio.mjs";
 import { dockerSpawn, dockerRun as dockerExec, dockerInfo } from "./docker.mjs"; // Docker solo por el punto único (ayudante o directo, siempre con la política)
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -212,6 +213,9 @@ const SERVICE_ENV = { office: "OO_URL", drawio: "DRAWIO_URL", neko: "NEKO_URL", 
 let installingServices = false;
 export async function handleServices(req, res, parts, user) {
   if (user.role !== "admin") fail(403, "Solo para administradores");
+  // WhatsApp integrado: no usa Docker, lo enciende y vigila el propio servidor
+  if (parts[0] === "whatsapp" && req.method === "GET") return json(res, 200, waInfo());
+  if (parts[0] === "whatsapp" && req.method === "POST") { const b = await readJson(req, 1024); try { return json(res, 200, await setWaEnabled(!!b.on)); } catch (e) { fail(e.status || 500, e.message); } }
   if (!parts[0] && req.method === "GET") {
     const docker = DEMO ? { ok: true, out: "demostración" } : await dockerExec(["info", "--format", "{{.ServerVersion}}"]);
     const di = dockerInfo();

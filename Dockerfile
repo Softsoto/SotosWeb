@@ -23,6 +23,8 @@ COPY server/ ./server/
 COPY sdk/ ./sdk/
 COPY docs/capturas/ ./docs/capturas/
 COPY web/src/os/tree-ops.js ./web/src/os/tree-ops.js
+# WhatsApp personal (opcional): el servidor instala sus dependencias en /data la primera vez que se enciende
+COPY services/whatsapp/index.mjs services/whatsapp/package.json services/whatsapp/package-lock.json ./services/whatsapp/
 COPY --from=web /app/web/dist ./web/dist
 RUN rm -rf server/data server/.env server/sotos.env && mkdir -p /data && chown -R node:node /app /data
 VOLUME ["/data"]

@@ -19,32 +19,15 @@ import { api, sotosVersion } from "./api.js";
 import { setInstalled, subscribeInstalled, installDate, loadInstalled } from "./installed.js";
 import { Row, Segmented, RegionPanel, AccountPanel, BackupRows, WallThumb, SKINS, applySkin } from "./apps4.jsx";
 import { ERAS } from "./epocas.js";
-import { playEra, eraSoundsOn, setEraSounds } from "./sonidos.js";
+import { playEra, eraSoundsOn, setEraSounds, soundOf, SOUND_SCHEMES } from "./sonidos.js";
 import { WALLS, PHOTO_WALLS, ERA_WALLS } from "./wallpapers.js";
 import { Sessions } from "./cuenta.jsx";
 import { SotosMark } from "./logo.jsx";
 import { Accesibilidad } from "./accesibilidad.jsx";
 const { useState, useEffect, useRef } = React;
 
-/* ---------------- catálogo ---------------- */
-const APPLETS = {
-  seguridad:       { name: "Seguridad y mantenimiento", icon: "health_and_safety", k: "seguridad mantenimiento problemas estado alertas avisos" },
-  copias:          { name: "Copias de seguridad", icon: "backup", k: "copia respaldo backup restaurar importar exportar" },
-  sistema:         { name: "Sistema", icon: "computer", k: "sistema versión procesador memoria pantalla navegador equipo información acerca actualizaciones" },
-  herramientas:    { name: "Herramientas administrativas", icon: "admin_panel_settings", k: "administración registro eventos usuarios servidor monitor", admin: true },
-  programas:       { name: "Programas y características", icon: "apps", k: "programas desinstalar quitar aplicaciones apps instaladas tamaño" },
-  predeterminados: { name: "Programas predeterminados", icon: "open_in_new", k: "predeterminado abrir con asociar extensión tipo de archivo" },
-  cuentas:         { name: "Cuentas de usuario", icon: "manage_accounts", k: "cuenta usuario contraseña foto nombre dos pasos verificación" },
-  sesiones:        { name: "Sesiones abiertas", icon: "devices", k: "sesiones dispositivos cerrar sesión", cloud: true },
-  personalizacion: { name: "Personalización", icon: "palette", k: "tema apariencia color acento oscuro claro época" },
-  fondo:           { name: "Fondo de escritorio", icon: "wallpaper", k: "fondo pantalla imagen foto paisaje" },
-  sonido:          { name: "Sonido", icon: "volume_up", k: "sonido altavoces audio micrófono grabación esquema" },
-  dispositivos:    { name: "Dispositivos", icon: "devices_other", k: "dispositivos cámara micrófono batería red pantalla mando hardware" },
-  reloj:           { name: "Fecha y hora", icon: "schedule", k: "fecha hora reloj zona horaria 24 horas relojes" },
-  region:          { name: "Región e idioma", icon: "language", k: "región idioma formato fecha zona horaria extensiones" },
-  almacenamiento:  { name: "Almacenamiento", icon: "cloud", k: "almacenamiento espacio disco liberar papelera caché archivos grandes" },
-  accesibilidad:   { name: "Accesibilidad", icon: "accessibility_new", k: "accesibilidad puntero mouse ratón cursor doble clic teclado teclas foco visión tamaño texto zoom contraste daltonismo color lectura voz alta avisos movimiento animaciones transparencia luz nocturna comodidad" },
-};
+/* ---------------- catálogo (en panel-applets.js, que también usa el buscador) ---------------- */
+import { APPLETS, usableApplet } from "./panel-applets.js";
 const CATS = [
   { id: "sistema", name: "Sistema y seguridad", icon: "shield", tasks: [["Revisar el estado de tu Sotos", "seguridad"], ["Hacer una copia de seguridad", "copias"], ["Ver la versión y el equipo", "sistema"]], items: ["seguridad", "copias", "sistema", "herramientas"] },
   { id: "programas", name: "Programas", icon: "apps", tasks: [["Desinstalar un programa", "programas"], ["Elegir con qué se abre cada archivo", "predeterminados"]], items: ["programas", "predeterminados"] },
@@ -56,7 +39,6 @@ const CATS = [
   { id: "accesibilidad", name: "Accesibilidad", icon: "accessibility_new", tasks: [["Ajustar el puntero y el doble clic", "accesibilidad"], ["Agrandar todo o subir el contraste", "accesibilidad"]], items: ["accesibilidad"] },
 ];
 const catOf = (id) => CATS.find(c => c.items.includes(id));
-const usableApplet = (id, user) => { const a = APPLETS[id]; return a && (!a.admin || user?.role === "admin") && (!a.cloud || !!user); };
 
 function CpIcon({ icon, size = 40 }) {
   const era = useEra(); const obj = era && era !== "mosaico" && ICON_OBJECT[icon];
@@ -74,7 +56,7 @@ export function ControlPanelApp(props) {
   const [q, setQ] = useState("");
   const [view, setView] = useState(() => { try { return localStorage.getItem("sotos_cp_view") || "cat"; } catch { return "cat"; } });
   const first = useRef(true);
-  const page = hist.list[hist.at];
+  const page = String(hist.list[hist.at] || "home");
   const go = (p) => { setQ(""); setHist(h => h.list[h.at] === p ? h : { list: [...h.list.slice(0, h.at + 1), p], at: h.at + 1 }); };
   useEffect(() => { if (first.current) { first.current = false; return; } if (applet) go(applet); }, [applet, nonce]);
   const cur = APPLETS[page], cat = page.startsWith("cat:") ? CATS.find(c => "cat:" + c.id === page) : cur ? catOf(page) : null;
@@ -87,7 +69,8 @@ export function ControlPanelApp(props) {
   let body;
   if (q.trim()) body = <Results q={q} go={go} ok={ok} />;
   else if (page === "home") body = <Home view={view} setView={setV} go={go} ok={ok} />;
-  else if (page.startsWith("cat:")) body = cat ? <CategoryPage cat={cat} go={go} ok={ok} /> : null;
+  else if (page.startsWith("cat:") ? !cat : !APPLETS[page]) body = <div><EmptyState icon="help" text={`Esta sección del Panel de control no existe en esta versión de Sotos («${page.replace(/^cat:/, "")}»)`} /><div style={{ textAlign: "center" }}><button className="tb-btn primary" onClick={() => go("home")}>Ir al inicio del Panel</button></div></div>; // nunca una página en blanco
+  else if (page.startsWith("cat:")) body = <CategoryPage cat={cat} go={go} ok={ok} />;
   else if (!ok(page)) body = <EmptyState icon="block" text={APPLETS[page]?.admin ? "Solo las cuentas administradoras pueden abrir esto" : "Esto necesita una cuenta: inicia sesión"} />;
   else body = <Applet id={page} ctx={ctx} />;
 
@@ -417,7 +400,7 @@ function Personalizacion({ settings, update, go }) {
     <div className="cp-strip">
       <button onClick={() => go("fondo")}><CpIcon icon="wallpaper" size={36} /><b>Fondo de escritorio</b><span className="faint">{String(settings.wallpaper).startsWith("file:") ? "Imagen propia" : "Cambiar"}</span></button>
       <button onClick={() => update("theme", settings.theme === "dark" ? "light" : "dark")}><CpIcon icon={settings.theme === "dark" ? "dark_mode" : "light_mode"} size={36} /><b>Modo {settings.theme === "dark" ? "oscuro" : "claro"}</b><span className="faint">Cambiar a {settings.theme === "dark" ? "claro" : "oscuro"}</span></button>
-      <button onClick={() => go("sonido")}><CpIcon icon="volume_up" size={36} /><b>Sonidos</b><span className="faint">{ERAS[skin] ? (eraSoundsOn() ? ERAS[skin].name : "Apagados") : "Solo en temas de época"}</span></button>
+      <button onClick={() => go("sonido")}><CpIcon icon="volume_up" size={36} /><b>Sonidos</b><span className="faint">{soundOf(skin) ? (eraSoundsOn() ? (ERAS[skin]?.name || "Grafito") : "Apagados") : "Solo en Grafito y los temas de época"}</span></button>
     </div>
     <Row label="Color de acento" desc="Botones, selección y resaltados">
       <div style={{ display: "flex", gap: 8 }}>{ACCENTS.map(c => <button key={c} className={"cp-swatch" + (settings.accent === c ? " on" : "")} style={{ "--sw": c }} aria-label={"Acento " + c} onClick={() => update("accent", c)}>{settings.accent === c && <Ic name="check" size={16} />}</button>)}</div>
@@ -490,11 +473,11 @@ function Mic({ devs, reload }) {
   </div>;
 }
 function Esquema({ skin }) {
-  const [, tick] = useState(0); const [set, setSet] = useState(ERAS[skin] ? skin : "vidrio"); const on = eraSoundsOn();
+  const [, tick] = useState(0); const [set, setSet] = useState(soundOf(skin) || "grafito"); const on = eraSoundsOn();
   return <div className="cp-snd">
-    {!ERAS[skin] && <div className="cp-alert info"><Ic name="info" /><div>Los sonidos del sistema suenan con los temas de época (Prado, Cristal, Vidrio, Mosaico y Aluminio). Aquí puedes escucharlos igual.</div></div>}
+    {!soundOf(skin) && <div className="cp-alert info"><Ic name="info" /><div>Los sonidos del sistema suenan con el tema Grafito y con los temas de época. Aquí puedes escucharlos igual.</div></div>}
     <div className="cp-kv"><span>Sonidos del sistema</span><b><Segmented value={on ? "y" : "n"} onChange={v => { setEraSounds(v === "y"); tick(x => x + 1); }} options={[{ v: "y", label: "Activados", icon: "volume_up" }, { v: "n", label: "Apagados", icon: "volume_off" }]} /></b></div>
-    <div className="cp-kv"><span>Esquema para escuchar</span><b><select className="sc-input" style={{ margin: 0 }} value={set} onChange={e => setSet(e.target.value)}>{Object.entries(ERAS).map(([v, e]) => <option key={v} value={v}>{e.name} ({e.year})</option>)}</select></b></div>
+    <div className="cp-kv"><span>Esquema para escuchar</span><b><select className="sc-input" style={{ margin: 0 }} value={set} onChange={e => setSet(e.target.value)}>{SOUND_SCHEMES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></b></div>
     <div className="cp-events">{EVENTS.map(([ev, label]) => <div key={ev} className="cp-event"><Ic name="music_note" size={18} /><span>{label}</span><button className="tb-btn" disabled={!on} title={on ? "Escuchar" : "Los sonidos están apagados"} onClick={() => playEra(set, ev)}><Ic name="play_arrow" /> Probar</button></div>)}</div>
     {!on && <div className="faint cp-note">Activa los sonidos para escucharlos.</div>}
   </div>;

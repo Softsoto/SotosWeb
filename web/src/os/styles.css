@@ -849,6 +849,9 @@ button { font-family: inherit; cursor: pointer; }
 .trash-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 9px;
   background: #e2483d; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 4px;
   border: 1.5px solid var(--surface); }
+/* acceso directo en el escritorio: flechita abajo a la izquierda, como en los sistemas de escritorio */
+.desk-link-badge { position: absolute; left: 2px; bottom: 2px; width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); pointer-events: none; }
 .trash-cell { position: relative; }
 .trash-actions { display: flex; gap: 6px; margin-top: 8px; }
 .trash-actions .tb-btn.icon { width: 28px; height: 28px; }
@@ -2523,6 +2526,12 @@ select.wg-input { padding: 0 4px; }
 .nas-preview-body img, .nas-preview-body video { max-width: 100%; max-height: 100%; object-fit: contain; }
 .nas-preview-body iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 .nas-preview-body pre { align-self: stretch; justify-self: stretch; margin: 0; padding: 14px; font-size: 12.5px; white-space: pre-wrap; overflow: auto; }
+.nas-csv { align-self: stretch; justify-self: stretch; overflow: auto; padding: 10px; }
+.nas-csv table { border-collapse: collapse; font-size: 12.5px; }
+.nas-csv th, .nas-csv td { border: 1px solid var(--border, rgba(127,127,127,.25)); padding: 4px 8px; text-align: left; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.nas-csv th { background: var(--surface-2); font-weight: 600; position: sticky; top: 0; }
+.nas-progress { height: 8px; border-radius: 4px; background: var(--surface-3, rgba(127,127,127,.2)); overflow: hidden; }
+.nas-progress span { display: block; height: 100%; background: var(--accent); transition: width .3s ease; }
 .nas-audio { display: grid; gap: 18px; justify-items: center; color: var(--text-2, var(--text)); }
 @media (max-width: 760px) { .nas-body { flex-direction: column; } .nas-preview { width: 100%; height: 55%; border-left: 0; border-top: 1px solid var(--border); } }
 .dl-app { padding: 18px 22px; }
@@ -2776,3 +2785,47 @@ select.wg-input { padding: 0 4px; }
 .recorrido-dots span.on { background: var(--accent); width: 18px; border-radius: 4px; }
 .recorrido-skip { margin-right: auto; }
 html[data-a11y-motion="off"] .recorrido-hueco, html[data-a11y-motion="off"] .recorrido-card { transition: none; }
+
+/* ---------- DNS (1.1.1.1) ---------- */
+.cp-alert.error { color: var(--cp-bad); border-color: color-mix(in srgb, var(--cp-bad) 40%, transparent); background: color-mix(in srgb, var(--cp-bad) 8%, var(--surface)); }
+.dns-app { flex-direction: column; }
+.dns-tabs { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--border); }
+.dns-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; cursor: pointer; }
+.dns-tab.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.dns-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dns-body { flex: 1; min-height: 0; }
+.dns-pane { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; max-width: 860px; }
+.dns-pane p { margin: 0; line-height: 1.5; }
+.dns-query { display: flex; gap: 8px; flex-wrap: wrap; }
+.dns-query .sc-input { margin: 0; }
+.dns-query input { flex: 1 1 240px; }
+.dns-types { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dns-help { font-size: 12.5px; }
+.dns-result { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.dns-result-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
+.dns-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; color: var(--cp-warn); background: color-mix(in srgb, var(--cp-warn) 12%, transparent); }
+.dns-status.ok { color: var(--cp-ok); background: color-mix(in srgb, var(--cp-ok) 12%, transparent); }
+.dns-status.bad { color: var(--cp-bad); background: color-mix(in srgb, var(--cp-bad) 12%, transparent); }
+.dns-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dns-table th { text-align: left; font-weight: 600; font-size: 12px; color: var(--text-dim); }
+.dns-table th, .dns-table td { padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.dns-table tr:last-child td { border-bottom: 0; }
+.dns-data { font-family: var(--mono); word-break: break-all; }
+.dns-addr { border: 1px solid var(--border); border-radius: 8px; }
+.dns-copy { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--text); padding: 2px 4px; border-radius: 4px; cursor: pointer; font: inherit; }
+.dns-copy:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.dns-copy:focus-visible { outline: 2px solid var(--accent); }
+.dns-copy code { font-family: var(--mono); font-size: 12.5px; }
+.dns-bars { display: flex; flex-direction: column; gap: 8px; }
+.dns-bar { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 90px; gap: 12px; align-items: center; }
+.dns-bar-track { height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+.dns-bar-track i { display: block; height: 100%; background: var(--text-dim); transform-origin: left; transition: transform .3s ease-out; }
+.dns-bar.best .dns-bar-track i { background: var(--accent); }
+.dns-bar-ms { text-align: right; font-variant-numeric: tabular-nums; }
+.dns-bar.best .dns-bar-ms { font-weight: 700; }
+.dns-guides { display: flex; flex-direction: column; gap: 6px; }
+.dns-guide { border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; }
+.dns-guide summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; cursor: pointer; font-weight: 600; }
+.dns-guide ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.55; }
+.dns-foot { padding: 6px 12px; font-size: 12px; border-top: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .dns-bar-track i { transition: none; } }

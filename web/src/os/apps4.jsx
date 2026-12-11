@@ -11,7 +11,7 @@ import * as vfs from "./vfs.js";
 import { useVfs, fmtSize, fmtDate } from "./vfs.js";
 import { getLang, setLang, LANGS } from "./i18n.js";
 import { ERAS } from "./epocas.js";
-import { playEra, eraSoundsOn, setEraSounds } from "./sonidos.js";
+import { playEra, eraSoundsOn, setEraSounds, soundOf } from "./sonidos.js";
 import { api, sotosVersion } from "./api.js";
 import { WALLS, PHOTO_WALLS, ERA_WALLS, wallUrl } from "./wallpapers.js";
 const { useState: useS4, useRef: useR4, useEffect: useE4 } = React;
@@ -387,8 +387,8 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
                   <span className="skin-desc">{k.desc}</span>
                 </button>))}
             </div>
-            {ERAS[settings.skin] && <Row label="Sonidos del tema" desc="Al entrar, al salir y al abrir apps desde Inicio. Son propios de Sotos, sintetizados">
-              <Segmented value={eraSoundsOn() ? "y" : "n"} onChange={v => { setEraSounds(v === "y"); if (v === "y") playEra(ERAS[settings.skin].sound, "entrar"); tick4(x => x + 1); }}
+            {soundOf(settings.skin) && <Row label="Sonidos del tema" desc="Al entrar, al salir, al abrir y cerrar ventanas y en los avisos. Son propios de Sotos, sintetizados">
+              <Segmented value={eraSoundsOn() ? "y" : "n"} onChange={v => { setEraSounds(v === "y"); if (v === "y") playEra(soundOf(settings.skin), "entrar"); tick4(x => x + 1); }}
                 options={[{ v: "y", label: "Sí", icon: "volume_up" }, { v: "n", label: "No", icon: "volume_off" }]} />
             </Row>}
             {ERAS[settings.skin]?.family === "win" && <div className="faint" style={{ fontSize: 12.5, margin: "-2px 0 10px" }}>Ctrl + Esc abre el menú Inicio{ERAS[settings.skin].start === "screen" ? " (la pantalla de mosaicos)" : ""}.</div>}

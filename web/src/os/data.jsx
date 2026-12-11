@@ -28,6 +28,7 @@ const APPS = [
   { id: "cine",     name: "Cine",      icon: "live_tv",           color: "#6b2d5c", comp: "CineApp",      size: { w: 1240, h: 780 } },
   { id: "fotos",    name: "Fotos",     icon: "photo_library",     color: "#1f7a78", comp: "FotosApp",     size: { w: 1240, h: 780 } },
   { id: "comprimidos", name: "Archivos comprimidos", icon: "folder_zip", color: "#8a6d2f", comp: "ArchiveApp", size: { w: 960, h: 660 } },
+  { id: "dns",      name: "DNS",       icon: "dns",               color: "#c4612b", comp: "DnsApp",       size: { w: 820, h: 620 } },
   { id: "anuncios", name: "Anuncios", icon: "campaign", color: "#a6542b", comp: "AnunciosApp", size: { w: 960, h: 660 } },
   { id: "paint",    name: "Paint",     icon: "palette",           color: "#7a3e6b", comp: "PaintApp",     size: { w: 1180, h: 800 } },
   { id: "diagrams", name: "Diagramas", icon: "account_tree",      color: "#3b6e8f", comp: "DiagramsApp",  size: { w: 1280, h: 820 } },
@@ -82,6 +83,8 @@ const TYPE_META = {
   code:   { kind: "icon", icon: "code", color: "#0aa5b5" },
   drawio: { kind: "icon", icon: "account_tree", color: "#2f5d8a" },
   excalidraw: { kind: "icon", icon: "draw", color: "#5a5689" },
+  zip:    { kind: "icon", icon: "folder_zip", color: "#c99a2e" },
+  iso:    { kind: "icon", icon: "album", color: "#5d7d93" }, // imagen de disco
 };
 
 // right-click menu for files

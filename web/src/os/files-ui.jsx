@@ -63,6 +63,7 @@ export function NodeGlyph({ node, size = 46 }) {
   if (node.type === "video") return <VideoGlyph node={node} size={size} />;
   if (node.type === "audio") return <AudioGlyph node={node} size={size} />;
   if (node.type === "folder") return <FolderGlyph node={node} size={size} />;
+  if (node.type === "iso" || /\.iso$/i.test(node.name)) return <FileGlyph type="iso" size={size} />; // imagen de disco (también las subidas antes, guardadas como «file»)
   if (node.type === "zip") return <Ic name="folder_zip" style={{ fontSize: size, color: "#c99a2e" }} />;
   if (node.type === "file") return <Ic name="draft" style={{ fontSize: size, color: "#8a929c" }} />;
   return <FileGlyph type={node.type} size={size} />;
@@ -110,6 +111,7 @@ export function itemMenu(nodes, { canPaste } = {}) {
   if (one) items.push({ id: "open", label: "Abrir", icon: "open_in_new" });
   if (one && one.type === "folder" && canPaste) items.push({ id: "pasteInto", label: "Pegar aquí dentro", icon: "content_paste" });
   if (one && one.type === "folder") items.push({ id: "dock", label: "Agregar al Dock", icon: "install_desktop" });
+  if (one && one.type === "folder" && vfs.parentOf(one.id)?.id !== vfs.DESKTOP) items.push({ id: "desklink", label: "Mostrar en el escritorio", icon: "desktop_windows" });
   items.push({ sep: true },
     { id: "moveto", label: "Mover a…", icon: "drive_file_move" },
     { id: "copy", label: "Copiar", icon: "content_copy" },
@@ -156,6 +158,7 @@ export async function runItemAction(id, nodes, { openItem, update, startRename, 
     case "props": showProps && showProps(one.id); return true;
     case "share": showShare ? showShare(one.id) : window.dispatchEvent(new CustomEvent("sotos-share", { detail: one.id })); return true;
     case "dock": window.dispatchEvent(new CustomEvent("sotos-dock-folder", { detail: one.id })); return true;
+    case "desklink": window.dispatchEvent(new CustomEvent("sotos-desk-link", { detail: { kind: "node", id: one.id } })); return true;
     case "moveto": window.dispatchEvent(new CustomEvent("sotos-moveto", { detail: ids })); return true;
     case "sendto": window.dispatchEvent(new CustomEvent("sotos-sendto", { detail: ids })); return true;
     case "versions": window.dispatchEvent(new CustomEvent("sotos-versions", { detail: one.id })); return true;

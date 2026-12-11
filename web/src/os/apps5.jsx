@@ -357,8 +357,8 @@ function LaunchpadApp({ openApp, shortcuts = [], scApi, dockApi, dockCfg = [] })
   return (
     <div className="app launchpad" style={{ flexDirection: "column" }}>
       {lctx && dockApi && <ContextMenu x={lctx.x} y={lctx.y} onClose={() => setLctx(null)}
-        items={[{ id: "open", label: "Abrir", icon: "open_in_new" }, { sep: true }, dockCfg.includes(lctx.id) ? { id: "undock", label: "Quitar del Dock", icon: "do_not_disturb_on", danger: true } : { id: "dock", label: "Agregar al Dock", icon: "add_circle" }]}
-        onSelect={(x) => { if (x === "open") openApp(lctx.id); if (x === "dock") { dockApi.add(lctx.id); toast("Agregada al Dock", { icon: "add_circle" }); } if (x === "undock") { dockApi.remove(lctx.id); toast("Quitada del Dock", { icon: "do_not_disturb_on" }); } }} />}
+        items={[{ id: "open", label: "Abrir", icon: "open_in_new" }, { id: "desk", label: "Mostrar en el escritorio", icon: "desktop_windows" }, { sep: true }, dockCfg.includes(lctx.id) ? { id: "undock", label: "Quitar del Dock", icon: "do_not_disturb_on", danger: true } : { id: "dock", label: "Agregar al Dock", icon: "add_circle" }]}
+        onSelect={(x) => { if (x === "open") openApp(lctx.id); if (x === "desk") window.dispatchEvent(new CustomEvent("sotos-desk-link", { detail: { kind: "app", id: lctx.id } })); if (x === "dock") { dockApi.add(lctx.id); toast("Agregada al Dock", { icon: "add_circle" }); } if (x === "undock") { dockApi.remove(lctx.id); toast("Quitada del Dock", { icon: "do_not_disturb_on" }); } }} />}
       <div className="lp-search">
         <Ic name="search" />
         <input autoFocus placeholder="Buscar apps, servicios y accesos" value={q} onChange={e => setQ(e.target.value)} />

@@ -2,7 +2,7 @@
    Sotos — WhatsApp de cada cuenta (puente al servicio opcional
    services/whatsapp). El navegador nunca habla con ese servicio:
    pasa por aquí, que añade la cuenta y el secreto compartido.
-     WA_URL     dirección del servicio (p. ej. http://127.0.0.1:8790)
+     WA_URL     dirección de un servicio externo (si no, el integrado: wa-servicio.mjs)
      WA_SECRET  secreto compartido (si no, data/secrets.json → "wa")
    © 2026 Sebastian Sotomontes
    ============================================================ */
@@ -13,7 +13,7 @@ import { fail, json, readJson, rateLimit } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
 import { userNode, blobPath, notify } from "./fs.mjs";
 
-const WA_URL = (process.env.WA_URL || "").replace(/\/$/, "");
+import { waUrl, waInfo } from "./wa-servicio.mjs";
 const KEY = () => process.env.WA_SECRET || secret("wa");
 const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm",
   mp3: "audio/mpeg", ogg: "audio/ogg", opus: "audio/ogg", m4a: "audio/mp4", wav: "audio/wav", pdf: "application/pdf", txt: "text/plain", zip: "application/zip",
@@ -22,7 +22,7 @@ const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "im
 
 // petición al servicio; con stream=true se reenvía la respuesta tal cual (SSE, archivos)
 function call(user, route, { method = "GET", query = {}, body, res: pipeTo } = {}) {
-  const u = new URL(`${WA_URL}/${route}`); u.searchParams.set("user", user); for (const [k, v] of Object.entries(query)) if (v != null) u.searchParams.set(k, v);
+  const u = new URL(`${waUrl()}/${route}`); u.searchParams.set("user", user); for (const [k, v] of Object.entries(query)) if (v != null) u.searchParams.set(k, v);
   const data = body ? Buffer.from(JSON.stringify(body)) : null;
   return new Promise((ok, bad) => {
     const rq = http.request(u, { method, headers: { "x-wa-secret": KEY(), ...(data ? { "content-type": "application/json", "content-length": data.length } : {}) }, timeout: pipeTo ? 0 : 120000 }, (r) => {
@@ -44,10 +44,10 @@ function call(user, route, { method = "GET", query = {}, body, res: pipeTo } = {
 // pestaña ya tiene abierta (/api/fs/events), así WhatsApp no ocupa conexiones extra del navegador
 const upstreams = new Map();
 function follow(user) {
-  if (!WA_URL || upstreams.has(user)) return;
+  if (!waUrl() || upstreams.has(user)) return;
   const st = { req: null }; upstreams.set(user, st);
   const connect = () => {
-    const u = new URL(`${WA_URL}/events`); u.searchParams.set("user", user);
+    const u = new URL(`${waUrl()}/events`); u.searchParams.set("user", user);
     const rq = http.get(u, { headers: { "x-wa-secret": KEY() } }, (r) => {
       if (r.statusCode !== 200) { r.resume(); return retry(); }
       let buf = ""; r.setEncoding("utf8");
@@ -69,12 +69,12 @@ export async function handleWa(req, res, parts) {
   const [a] = parts; const url = new URL(req.url, "http://x"); const q = (k) => url.searchParams.get(k);
   follow(u.id);
   if (!a && req.method === "GET") {
-    if (!WA_URL) return json(res, 200, { enabled: false });
+    if (!waUrl()) { const i = waInfo(); return json(res, 200, i.mode === "integrado" ? { enabled: true, running: false, state: "connecting", busy: i.busy, error: i.error } : { enabled: false }); }
     const r = await call(u.id, "status").catch(() => null);
     // configurado pero caído: igual se usa la app nativa, que muestra «no responde» y reintenta sola
     return json(res, 200, { enabled: true, running: !!r, ...(r?.body || {}) });
   }
-  if (!WA_URL) fail(503, "WhatsApp no está activado en este servidor");
+  if (!waUrl()) fail(503, "WhatsApp no está activado en este servidor");
   if (a === "events" && req.method === "GET") return call(u.id, "events", { res }).catch(e => fail(503, e.message));
   if (a === "media" && req.method === "GET") return call(u.id, "media", { query: { jid: q("jid"), id: q("id") }, res }).catch(e => fail(503, e.message));
   if (a === "status" && req.method === "GET") return relay(res, u.id, "status");

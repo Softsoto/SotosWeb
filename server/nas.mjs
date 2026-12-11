@@ -9,7 +9,8 @@
    GET  /api/nas                        estado y carpetas
    GET  /api/nas/list?p=/Música/Rock    contenido
    GET  /api/nas/file?p=…[&dl=1]        ver o descargar (con Range: video y música avanzan)
-   POST /api/nas/import  { p }          copiar a mis archivos (carpeta «Del NAS»)
+   POST /api/nas/import  { p }          copiar a mis archivos (carpeta «Del NAS»); si p es una carpeta la
+                                        migra entera y responde en vivo (NDJSON: total, avance, done/error)
    POST /api/nas/export  { nodeId, p }  guardar un archivo mío en una carpeta del NAS
    PUT  /api/nas/upload?p=…&name=…      subir (cuerpo = el archivo)
    POST /api/nas/mkdir   { p, name }    nueva carpeta
@@ -31,7 +32,8 @@ import { typeOf, newId, quotaOf, MAX_FILE } from "./dav.mjs";
 
 const BASE = path.resolve(process.env.SOTOS_NAS_DIR || "/nas");
 const WRITE = process.env.SOTOS_NAS_WRITE !== "0";
-const EVERYONE = (process.env.SOTOS_NAS_USERS || "admin").toLowerCase() === "todos";
+const MAX_IMPORT = 20000; // elementos por migración (archivos + carpetas)
+const EVERYONE =(process.env.SOTOS_NAS_USERS || "admin").toLowerCase() === "todos";
 // carpetas internas de Synology y del sistema que nunca se muestran ni se tocan
 const HIDDEN = /^(@eaDir|@tmp|#recycle|#snapshot|\.SynologyWorkingDirectory|\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
 const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", heic: "image/heic",
@@ -183,30 +185,81 @@ export async function handleNas(req, res, parts) {
     return fs.createReadStream(file).on("error", () => res.destroy()).pipe(res);
   }
 
-  if (a === "import" && req.method === "POST") { // NAS → mis archivos
+  if (a === "import" && req.method === "POST") { // NAS → mis archivos: un archivo o una carpeta entera (migrar)
     const u = who(req);
     rateLimit("nas-import:" + u.id, 200, 3600_000);
     const body = await readJson(req, 8192);
     const { abs, segs } = resolve(body.p);
     const st = guard(() => fs.statSync(abs));
-    if (!st.isFile()) fail(400, "Por ahora se copian archivos, no carpetas enteras");
-    if (st.size > MAX_FILE) fail(413, "El archivo supera el tamaño máximo del servidor");
+    const isDir = st.isDirectory();
+    if (!isDir && !st.isFile()) fail(400, "No es un archivo ni una carpeta");
+    // inventario antes de copiar nada: así se sabe el tamaño total y se revisa la cuota de una vez
+    const files = []; let total = 0;
+    const walk = (dir, rel) => {
+      for (const e of guard(() => fs.readdirSync(dir, { withFileTypes: true }))) {
+        if (HIDDEN.test(e.name) || e.name.startsWith(".")) continue;
+        const full = path.join(dir, e.name); let s; try { s = fs.statSync(full); } catch { continue; }
+        if (s.isDirectory()) { files.push({ dir: true, rel: [...rel, e.name] }); walk(full, [...rel, e.name]); }
+        else if (s.isFile()) {
+          if (s.size > MAX_FILE) fail(413, `«${e.name}» supera el tamaño máximo del servidor`);
+          files.push({ abs: full, rel: [...rel, e.name], size: s.size, mtime: s.mtimeMs }); total += s.size;
+        }
+        if (files.length > MAX_IMPORT) fail(413, `La carpeta tiene más de ${MAX_IMPORT} elementos: migra sus subcarpetas por partes`);
+      }
+    };
+    if (isDir) walk(abs, []);
+    else { if (st.size > MAX_FILE) fail(413, "El archivo supera el tamaño máximo del servidor"); files.push({ abs, rel: [], size: st.size, mtime: st.mtimeMs }); total = st.size; }
     const { quota, used } = quotaOf(u.id);
-    if (quota && used + st.size > quota) fail(507, "No queda espacio en tu cuenta para este archivo");
-    const id = newId(), dest = blobPath(u.id, id);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    try { await guardAsync(fs.promises.copyFile(abs, dest + ".part")); fs.renameSync(dest + ".part", dest); }
-    catch (e) { fs.rmSync(dest + ".part", { force: true }); throw e; }
-    const root = loadState(u.id).state.root, ops = [], t = Date.now();
-    let dir = (root.children || []).find(c => c.children && c.name === "Del NAS");
-    if (dir) guardLocked(u.id, dir.id, req);
-    if (!dir) { dir = { id: newId(), name: "Del NAS", type: "folder", children: [], ctime: t, mtime: t }; ops.push({ t: "create", parent: root.id, node: dir }); }
-    const taken = new Set((dir.children || []).map(c => c.name.toLowerCase())), orig = segs[segs.length - 1];
-    const ext = path.extname(orig), base = orig.slice(0, orig.length - ext.length);
-    let name = orig; for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base} (${i})${ext}`;
-    ops.push({ t: "create", parent: dir.id, node: { id, name, type: typeOf(name), size: st.size, ctime: t, mtime: t } });
-    applyOps(u.id, ops, "nas");
-    return json(res, 200, { nodeId: id, folder: "Del NAS", name });
+    if (quota && used + total > quota) fail(507, `No queda espacio en tu cuenta: hacen falta ${Math.ceil(total / 1048576)} MB`);
+
+    // respuesta en vivo (una línea JSON por avance) para que la ventana muestre el progreso de una migración grande
+    const live = isDir;
+    if (live) res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });
+    const send = (o) => { if (live) res.write(JSON.stringify(o) + "\n"); };
+    const done = []; // blobs ya copiados, para limpiar si algo falla
+    let gone = false; res.on("close", () => { if (!res.writableEnded) gone = true; }); // la ventana canceló o se cerró
+    try {
+      const t = Date.now(), orig = segs[segs.length - 1];
+      const top = isDir ? { id: newId(), name: orig, type: "folder", children: [], ctime: t, mtime: t } : null;
+      const folderOf = new Map([["", top]]);
+      const parentOf = (rel) => folderOf.get(rel.slice(0, -1).join("/"));
+      let copied = 0, bytes = 0, lastSent = 0;
+      send({ total: files.filter(f => !f.dir).length, bytes: total });
+      for (const f of files) {
+        if (gone) throw new Error("Cancelado");
+        if (f.dir) { const n ={ id: newId(), name: f.rel[f.rel.length - 1], type: "folder", children: [], ctime: t, mtime: t }; parentOf(f.rel).children.push(n); folderOf.set(f.rel.join("/"), n); continue; }
+        const id = newId(), dest = blobPath(u.id, id);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        try { await guardAsync(fs.promises.copyFile(f.abs, dest + ".part")); fs.renameSync(dest + ".part", dest); }
+        catch (e) { fs.rmSync(dest + ".part", { force: true }); throw e; }
+        done.push(dest);
+        const name = isDir ? f.rel[f.rel.length - 1] : orig;
+        const node = { id, name, type: typeOf(name), size: f.size, ctime: t, mtime: Math.round(f.mtime) || t };
+        if (isDir) parentOf(f.rel).children.push(node); else folderOf.set("file", node);
+        copied++; bytes += f.size;
+        if (Date.now() - lastSent > 400) { lastSent = Date.now(); send({ copied, bytes, name }); }
+      }
+      if (gone) throw new Error("Cancelado");
+      // todo copiado: una sola operación crea el árbol entero dentro de «Del NAS»
+      const root = loadState(u.id).state.root, ops = [];
+      let dir = (root.children || []).find(c => c.children && c.name === "Del NAS");
+      if (dir) guardLocked(u.id, dir.id, req);
+      if (!dir) { dir = { id: newId(), name: "Del NAS", type: "folder", children: [], ctime: t, mtime: t }; ops.push({ t: "create", parent: root.id, node: dir }); }
+      const taken = new Set((dir.children || []).map(c => c.name.toLowerCase()));
+      const node = isDir ? top : folderOf.get("file");
+      const ext = isDir ? "" : path.extname(orig), base = orig.slice(0, orig.length - ext.length);
+      let name = orig; for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base} (${i})${ext}`;
+      node.name = name;
+      ops.push({ t: "create", parent: dir.id, node });
+      applyOps(u.id, ops, "nas");
+      const result = { nodeId: node.id, folder: "Del NAS", name, files: copied, bytes, dir: isDir };
+      if (live) { send({ done: true, ...result }); return res.end(); }
+      return json(res, 200, result);
+    } catch (e) {
+      for (const d of done) fs.rmSync(d, { force: true });
+      if (!live) throw e;
+      send({ error: errMsg(e) || e.message || "No se pudo copiar" }); return res.end();
+    }
   }
 
   if (a === "export" && req.method === "POST") { // mis archivos → NAS

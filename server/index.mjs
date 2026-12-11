@@ -39,6 +39,7 @@ import { handleStore } from "./store.mjs";
 import { handleMail, publicUrl } from "./mail.mjs";
 import { handleNeko } from "./neko.mjs";
 import { handleWa } from "./wa.mjs";
+import { bootWa } from "./wa-servicio.mjs";
 import { handleWaCloud } from "./wa-cloud.mjs";
 import { handleAnuncios } from "./anuncios.mjs";
 import { handleMedia } from "./media.mjs";
@@ -187,6 +188,7 @@ server.on("upgrade", (req, socket, head) => { if (req.url.startsWith("/jellyfin/
 server.listen(PORT, HOST, () => {
   console.log(`[sotos] escritorio en http://localhost:${PORT}${PROD ? " (producción)" : ""}`);
   if (process.env.SOTOS_SHOW_LAN === "1") lanAddresses().forEach(ip => console.log(`[sotos] desde otros equipos: http://${ip}:${PORT}`));
+  bootWa(); // WhatsApp integrado, si el administrador lo dejó encendido
 });
 
 // proxy del Navegador en un puerto propio (origen aislado sin necesitar un dominio)
