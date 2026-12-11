@@ -33,7 +33,14 @@ const isHttps = (req) => !!req.socket.encrypted || (process.env.TRUST_PROXY && r
 const ENV_REGISTRATION = (process.env.SOTOS_REGISTRATION || "closed").toLowerCase(); // open | closed (cerrado por defecto: el administrador lo abre en Administración)
 export const registration = () => getSetting("registration", ENV_REGISTRATION);
 
-const scrypt = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => e ? rej(e) : res(k)));
+// como máximo 4 contraseñas a la vez: el resto de hilos queda libre para el disco (una avalancha de inicios de sesión no frena las subidas)
+let hashing = 0; const hashQueue = [];
+const scryptRaw = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => e ? rej(e) : res(k)));
+const scrypt = async (pw, salt) => {
+  if (hashing >= 4) await new Promise(r => hashQueue.push(r)); // al despertar, hereda el turno del que terminó
+  else hashing++;
+  try { return await scryptRaw(pw, salt); } finally { const next = hashQueue.shift(); if (next) next(); else hashing--; }
+};
 export async function hashPassword(pw) { const salt = crypto.randomBytes(16); return `s1$${salt.toString("base64")}$${(await scrypt(pw, salt)).toString("base64")}`; }
 /** comprueba la contraseña de una cuenta (para confirmar acciones delicadas) */
 export async function verifyPassword(userId, pw) { const r = db.prepare("SELECT pass FROM users WHERE id = ?").get(userId); return !!r && checkPassword(String(pw || ""), r.pass); }

@@ -1,0 +1,296 @@
+{
+  "fecha": "2026-12-11T12:39:25.302Z",
+  "equipo": {
+    "so": "Windows_NT 10.0.26200",
+    "cpu": "AMD Ryzen 7 2700X Eight-Core Processor         ",
+    "nucleos": 16,
+    "memoriaGb": 31.9,
+    "node": "v24.18.0"
+  },
+  "parametros": {
+    "niveles": [
+      10,
+      50,
+      100,
+      300
+    ],
+    "segundos": 20,
+    "kbPorArchivo": 64
+  },
+  "memoriaReposoMb": 77.4,
+  "resultados": [
+    {
+      "usuarios": 10,
+      "segundos": 20.6,
+      "peticiones": 2045,
+      "porSegundo": 99.3,
+      "errores": 0,
+      "tasaError": 0,
+      "memoriaMb": {
+        "max": 91.8,
+        "fin": 88
+      },
+      "operaciones": {
+        "iniciar sesión": {
+          "n": 10,
+          "errores": 0,
+          "codigos": {},
+          "p50": 97,
+          "p95": 196.4,
+          "p99": 196.4,
+          "max": 196.4
+        },
+        "leer árbol (fs/state)": {
+          "n": 478,
+          "errores": 0,
+          "codigos": {},
+          "p50": 2.6,
+          "p95": 15.2,
+          "p99": 114.8,
+          "max": 129.1
+        },
+        "crear archivo (fs/ops)": {
+          "n": 468,
+          "errores": 0,
+          "codigos": {},
+          "p50": 6.1,
+          "p95": 18.5,
+          "p99": 128.9,
+          "max": 134
+        },
+        "subir contenido": {
+          "n": 468,
+          "errores": 0,
+          "codigos": {},
+          "p50": 9.4,
+          "p95": 18.5,
+          "p99": 122,
+          "max": 129.5
+        },
+        "bajar contenido": {
+          "n": 468,
+          "errores": 0,
+          "codigos": {},
+          "p50": 5.5,
+          "p95": 14.1,
+          "p99": 119.7,
+          "max": 128.7
+        },
+        "papelera (fs/ops)": {
+          "n": 153,
+          "errores": 0,
+          "codigos": {},
+          "p50": 3.8,
+          "p95": 17.4,
+          "p99": 127.8,
+          "max": 128
+        }
+      }
+    },
+    {
+      "usuarios": 50,
+      "segundos": 20.6,
+      "peticiones": 8941,
+      "porSegundo": 433.3,
+      "errores": 0,
+      "tasaError": 0,
+      "memoriaMb": {
+        "max": 140,
+        "fin": 118.8
+      },
+      "operaciones": {
+        "iniciar sesión": {
+          "n": 50,
+          "errores": 0,
+          "codigos": {},
+          "p50": 183.5,
+          "p95": 346.4,
+          "p99": 370.9,
+          "max": 370.9
+        },
+        "leer árbol (fs/state)": {
+          "n": 2095,
+          "errores": 0,
+          "codigos": {},
+          "p50": 11.6,
+          "p95": 21.6,
+          "p99": 34.1,
+          "max": 130.8
+        },
+        "crear archivo (fs/ops)": {
+          "n": 2045,
+          "errores": 0,
+          "codigos": {},
+          "p50": 15.2,
+          "p95": 34.8,
+          "p99": 118.6,
+          "max": 161
+        },
+        "subir contenido": {
+          "n": 2045,
+          "errores": 0,
+          "codigos": {},
+          "p50": 52.4,
+          "p95": 94.9,
+          "p99": 123.3,
+          "max": 173.7
+        },
+        "bajar contenido": {
+          "n": 2045,
+          "errores": 0,
+          "codigos": {},
+          "p50": 30.2,
+          "p95": 57.8,
+          "p99": 79.3,
+          "max": 128.8
+        },
+        "papelera (fs/ops)": {
+          "n": 661,
+          "errores": 0,
+          "codigos": {},
+          "p50": 11.8,
+          "p95": 22.7,
+          "p99": 46.4,
+          "max": 117.3
+        }
+      }
+    },
+    {
+      "usuarios": 100,
+      "segundos": 20.8,
+      "peticiones": 13769,
+      "porSegundo": 662.5,
+      "errores": 0,
+      "tasaError": 0,
+      "memoriaMb": {
+        "max": 258.3,
+        "fin": 178
+      },
+      "operaciones": {
+        "iniciar sesión": {
+          "n": 100,
+          "errores": 0,
+          "codigos": {},
+          "p50": 696.1,
+          "p95": 1480.5,
+          "p99": 1633.7,
+          "max": 1633.7
+        },
+        "leer árbol (fs/state)": {
+          "n": 3238,
+          "errores": 0,
+          "codigos": {},
+          "p50": 20.4,
+          "p95": 114.7,
+          "p99": 136.4,
+          "max": 167.6
+        },
+        "crear archivo (fs/ops)": {
+          "n": 3138,
+          "errores": 0,
+          "codigos": {},
+          "p50": 23.5,
+          "p95": 62.9,
+          "p99": 130.2,
+          "max": 170.5
+        },
+        "subir contenido": {
+          "n": 3138,
+          "errores": 0,
+          "codigos": {},
+          "p50": 108.3,
+          "p95": 193.8,
+          "p99": 248.9,
+          "max": 293.4
+        },
+        "bajar contenido": {
+          "n": 3138,
+          "errores": 0,
+          "codigos": {},
+          "p50": 61.2,
+          "p95": 152.9,
+          "p99": 190.2,
+          "max": 237
+        },
+        "papelera (fs/ops)": {
+          "n": 1017,
+          "errores": 0,
+          "codigos": {},
+          "p50": 19.9,
+          "p95": 123.2,
+          "p99": 148,
+          "max": 164.7
+        }
+      }
+    },
+    {
+      "usuarios": 300,
+      "segundos": 21.6,
+      "peticiones": 16572,
+      "porSegundo": 767.6,
+      "errores": 0,
+      "tasaError": 0,
+      "memoriaMb": {
+        "max": 320.6,
+        "fin": 215.5
+      },
+      "operaciones": {
+        "iniciar sesión": {
+          "n": 300,
+          "errores": 0,
+          "codigos": {},
+          "p50": 3489.8,
+          "p95": 7781.2,
+          "p99": 8281.6,
+          "max": 8436.9
+        },
+        "leer árbol (fs/state)": {
+          "n": 4010,
+          "errores": 0,
+          "codigos": {},
+          "p50": 92.8,
+          "p95": 234.6,
+          "p99": 288.2,
+          "max": 301
+        },
+        "crear archivo (fs/ops)": {
+          "n": 3710,
+          "errores": 0,
+          "codigos": {},
+          "p50": 106.9,
+          "p95": 265,
+          "p99": 309.7,
+          "max": 352.3
+        },
+        "subir contenido": {
+          "n": 3710,
+          "errores": 0,
+          "codigos": {},
+          "p50": 502.4,
+          "p95": 707.9,
+          "p99": 878.6,
+          "max": 956.7
+        },
+        "bajar contenido": {
+          "n": 3710,
+          "errores": 0,
+          "codigos": {},
+          "p50": 271.1,
+          "p95": 457.6,
+          "p99": 478.8,
+          "max": 730.7
+        },
+        "papelera (fs/ops)": {
+          "n": 1132,
+          "errores": 0,
+          "codigos": {},
+          "p50": 96,
+          "p95": 220.3,
+          "p99": 252.9,
+          "max": 326.2
+        }
+      }
+    }
+  ],
+  "erroresServidor": ""
+}

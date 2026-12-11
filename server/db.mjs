@@ -16,6 +16,7 @@ export const db = new DatabaseSync(path.join(DATA_DIR, "sotos.db"));
 db.exec(`
 PRAGMA busy_timeout = 8000;
 PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL,

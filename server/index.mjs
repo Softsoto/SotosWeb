@@ -9,6 +9,7 @@
      Host = PX_HOST      -> solo proxy del Navegador (origen aislado)
      cualquier otro host -> API + escritorio compilado (web/dist)
    ============================================================ */
+import "./hilos.mjs"; // primero: tamaño del grupo de hilos de Node
 import http from "node:http";
 import os from "node:os";
 import fs from "node:fs";
