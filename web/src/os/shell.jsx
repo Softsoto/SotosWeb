@@ -22,6 +22,7 @@ import { eraOf, isWinSkin, baseSkin } from "./epocas.js";
 import { playEra, playUi, soundOf, setStudioSound } from "./sonidos.js";
 import { personalityOf, cleanStudio, studioVars } from "./personalidades.js";
 import { ModernLauncher, QuickSettings } from "./moderno.jsx";
+import { MobileHome, useNarrow } from "./movil.jsx";
 import { wallUrl, isWall } from "./wallpapers.js";
 import { GlobalContextMenu } from "./context-menu.jsx";
 import { DEMO, SHOWCASE_URL, openExternal } from "./config.js";
@@ -700,6 +701,9 @@ function OS() {
   const [start, setStart] = useSh(false); // menú Inicio / pantalla de mosaicos (temas de época)
   const [acct, setAcct] = useSh(null); // panel de la cuenta (clic en la foto): dónde se abre
   const [ml, setMl] = useSh(false), [qs, setQs] = useSh(false); // Moderno y Studio: lanzador por categorías y ajustes rápidos
+  const narrow = useNarrow(); // celular: estilo de pantalla de inicio (Bahía, Mosaico vivo o Cajón)
+  const mobileStyle = narrow && ["bahia", "mosaico", "cajon"].includes(settings.mobile) ? settings.mobile : null;
+  useEh(() => { const r = document.documentElement; if (mobileStyle) r.setAttribute("data-mobile", mobileStyle); else r.removeAttribute("data-mobile"); }, [mobileStyle]);
   const [shareId, setShareId] = useSh(null);
   const [sendId, setSendId] = useSh(null), [versionsId, setVersionsId] = useSh(null);
   useEh(() => { const f = (e) => setVersionsId(e.detail); window.addEventListener("sotos-versions", f); return () => window.removeEventListener("sotos-versions", f); }, []);
@@ -964,6 +968,8 @@ function OS() {
     <div id="os" data-screen-label="Escritorio">
       <div className="wallpaper" style={{ background: wallpaper.css }} />
       <Desktop shifted={dockPos.includes("left")} openApp={openApp} openItem={openItem} settings={settings} update={update} widgetApi={widgetApi} />
+      {mobileStyle && <MobileHome style={mobileStyle} settings={settings} wins={wins} badges={badges} dockCfg={dockCfg} onApp={openApp} onSearch={() => setSpot(true)}
+        onHome={() => setWins(ws => ws.map(w => ({ ...w, minimized: true })))} onBack={() => top && close(top.id)} onFocus={focus} onCloseWin={close} />}
       {widgets.map(w => (
         <Widget key={w.id} w={w} note={notes[w.id]} onNote={setNote}
           onMove={widgetApi.move} onClose={widgetApi.remove} onOpen={openItem} />

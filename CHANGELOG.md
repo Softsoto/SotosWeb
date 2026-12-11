@@ -28,6 +28,12 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 - **Esquema de sonidos Grafito.**
 - **Pruebas de carga** (`scripts/carga.mjs`) y documentación de arquitectura y continuidad (`docs/`).
 
+- **Tres pantallas de inicio para el celular** (Ajustes → Apariencia → En el celular):
+  - **Bahía:** páginas de apps, reloj con tu almacenamiento, cuatro favoritas abajo y una barra para volver al inicio.
+  - **Mosaico vivo:** mosaicos de colores con reloj, calendario y almacenamiento que se actualizan, y la lista de la A a la Z deslizando a un lado.
+  - **Cajón:** reloj, buscador, tarjeta de tu nube, cinco favoritas y el cajón con todas las apps; botones atrás, inicio y apps abiertas.
+  - Clásico sigue siendo el de siempre.
+
 ### Mejoras
 - **Casi tres veces más peticiones por segundo:** SQLite en modo WAL con `synchronous=NORMAL`.
 - **Muchos inicios de sesión a la vez ya no frenan las subidas.**

@@ -229,7 +229,9 @@
 @media (max-width: 760px) {
   .menubar.tray-bottom { top: 0; bottom: auto; left: 0; right: 0; height: 34px; border: 0; border-bottom: 1px solid var(--mo-line); border-radius: 0; box-shadow: none; }
   .menubar.tray-bottom :is(.notif-panel, .cal-pop, [class$="-pop"], [class*="-pop "]) { top: 34px !important; bottom: auto !important; }
-  .clk-stack { flex-direction: row; gap: 6px; align-items: baseline; }
+  .menubar.tray-bottom { justify-content: flex-end; }
+  .menubar.tray-bottom .tray .ti.clock > span.clk-stack { display: flex !important; }
+  .clk-stack small { display: none; }
 }
 
 /* ---------- íconos Moderno: cuadro de color vivo + glifo blanco a dos tonos (iconos-modernos.jsx) ---------- */

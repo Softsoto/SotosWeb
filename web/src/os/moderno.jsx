@@ -23,7 +23,7 @@ function useDismiss(ref, onClose, ignore) {
   }, [onClose]);
 }
 
-const launchable = (user) => APPS.filter(a => !a.hidden && a.id !== "launchpad" && a.id !== "web" && appAllowed(a.id, user));
+export const launchable = (user) => APPS.filter(a => !a.hidden && a.id !== "launchpad" && a.id !== "web" && appAllowed(a.id, user));
 
 export function ModernLauncher({ onApp, onClose, profile, onLogout }) {
   const ref = useRef(null), [q, setQ] = useState(""), [cat, setCat] = useState("todas"), [sel, setSel] = useState(0);

@@ -16,6 +16,7 @@ import { api, sotosVersion } from "./api.js";
 import { WALLS, PHOTO_WALLS, ERA_WALLS, ANIME_WALLS, wallUrl } from "./wallpapers.js";
 import { PERSONALITIES, personalityOf, MODERN_ACCENT, MODERN_WALL, STUDIO_DEFAULT } from "./personalidades.js";
 import { StudioEditor } from "./estudio.jsx";
+import { MOBILE_STYLES } from "./movil.jsx";
 const { useState: useS4, useRef: useR4, useEffect: useE4 } = React;
 
 function Row({ label, desc, children }) {
@@ -397,6 +398,11 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
                 <Ic name={p.icon} size={22} /><b>{p.label}</b><span>{p.desc}</span></button>)}
             </div>
             {personalityOf(settings.skin) === "moderno" && <div className="persona-note"><Ic name="info" size={17} /> Abre las apps desde el primer botón del dock (con buscador y categorías) y los ajustes rápidos desde <Ic name="tune" size={15} /> en la barra superior.</div>}
+            <Row label="En el celular" desc="Pantalla de inicio cuando abres Sotos en una pantalla angosta">
+              <select className="st-input" value={settings.mobile || "clasico"} onChange={e => update("mobile", e.target.value)} aria-label="Estilo en el celular">
+                {MOBILE_STYLES.map(m => <option key={m.v} value={m.v}>{m.label}</option>)}
+              </select>
+            </Row>
             {personalityOf(settings.skin) === "studio" && <StudioEditor settings={settings} update={update} />}
             {personalityOf(settings.skin) === "clasico" && <div className="skin-grid">
               {SKINS().map(k => (
