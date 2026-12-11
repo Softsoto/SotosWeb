@@ -506,6 +506,8 @@ Las funciones se prueban de punta a punta con Edge sin ventana controlado por CD
 
 ## Cómo funciona por dentro
 
+Más a fondo: [arquitectura con diagramas](docs/ARQUITECTURA.md) (componentes, almacenamiento, permisos, SDK y firma), [manual de continuidad](docs/CONTINUIDAD.md) (compilar, publicar, firmar, qué respaldar) y [pruebas de carga](docs/carga/README.md).
+
 ### Arquitectura
 
 ```mermaid
