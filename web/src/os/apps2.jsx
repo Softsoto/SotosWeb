@@ -126,10 +126,10 @@ function MusicApp({ fileId }) {
       </div>
       <div className="app-main">
         <div className="scroll" style={{ flex: 1 }}>
-          <div style={{ padding: "22px 22px 8px", display: "flex", gap: 18, alignItems: "flex-end" }}>
+          <div className="music-head" style={{ padding: "22px 22px 8px", display: "flex", gap: 18, alignItems: "flex-end" }}>
             <Cover info={cur ? info : null} id={cur?.id} size={120} radius={14} icon={view === "favs" ? "favorite" : "music_note"} />
-            <div style={{ flex: 1 }}>
-              <div className="faint" style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase" }}>Lista</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="faint" style={{ fontSize: 12, fontWeight: 700 }}>Lista</div>
               {lists.some(l => l.id === view)
                 ? <input className="music-title-input" defaultValue={viewName} key={view} onBlur={e => { const v = e.target.value.trim(); if (v) setLists(ls => ls.map(l => l.id === view ? { ...l, name: v } : l)); }} />
                 : <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em" }}>{viewName}</div>}
@@ -147,24 +147,24 @@ function MusicApp({ fileId }) {
         </div>
         <div className="music-bar">
           <Cover info={cur ? info : null} id={cur?.id} size={44} radius={8} />
-          <div style={{ width: 160, minWidth: 0 }}>
+          <div className="music-now" style={{ width: 160, minWidth: 0 }}>
             <div className="track-title">{cur ? info.title : "Nada en reproducción"}</div>
             <div className="faint" style={{ fontSize: 12 }}>{cur ? info.artist : "—"}</div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <div className="music-ctrls" style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <button className={"tb-btn icon" + (shuffle ? " on" : "")} title="Aleatorio" onClick={() => setShuffle(s => !s)}><Ic name="shuffle" size={18} /></button>
             <button className="tb-btn icon" onClick={prev} disabled={!cur}><Ic name="skip_previous" /></button>
             <button className="tb-btn icon play-btn" disabled={!cur} onClick={() => setPlaying(!playing)}><Ic name={playing ? "pause" : "play_arrow"} size={22} /></button>
             <button className="tb-btn icon" onClick={() => next()} disabled={!cur}><Ic name="skip_next" /></button>
             <button className={"tb-btn icon" + (repeat !== "off" ? " on" : "")} title={"Repetir: " + repeat} onClick={() => setRepeat(r => r === "off" ? "all" : r === "all" ? "one" : "off")}><Ic name={repeat === "one" ? "repeat_one" : "repeat"} size={18} /></button>
           </div>
-          <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 9 }}>
+          <div className="music-prog" style={{ flex: 1, display: "flex", alignItems: "center", gap: 9 }}>
             <span className="faint tnum" style={{ width: 34, textAlign: "right" }}>{fmtT(t)}</span>
             <input type="range" className="seek" min={0} max={dur || 0} step={0.1} value={Math.min(t, dur || 0)} onChange={e => { if (audio.current) audio.current.currentTime = +e.target.value; setT(+e.target.value); }} />
             <span className="faint tnum" style={{ width: 34 }}>{fmtT(dur)}</span>
           </div>
-          <Ic name={vol === 0 ? "volume_off" : "volume_up"} size={18} className="faint" style={{ cursor: "pointer" }} onClick={() => setVol(v => v ? 0 : 0.9)} />
-          <input type="range" className="seek" style={{ width: 80, flex: "0 0 80px" }} min={0} max={1} step={0.01} value={vol} onChange={e => setVol(+e.target.value)} />
+          <Ic name={vol === 0 ? "volume_off" : "volume_up"} size={18} className="faint music-vol" style={{ cursor: "pointer" }} onClick={() => setVol(v => v ? 0 : 0.9)} />
+          <input type="range" className="seek music-vol" style={{ width: 80, flex: "0 0 80px" }} min={0} max={1} step={0.01} value={vol} onChange={e => setVol(+e.target.value)} />
         </div>
       </div>
       {ctx && <ContextMenu x={ctx.x} y={ctx.y}

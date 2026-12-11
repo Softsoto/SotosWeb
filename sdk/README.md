@@ -65,6 +65,7 @@ Instala el `.zip` en **Administración → Apps → Instalar una app (.zip)**. L
 | `net` | Conectarse a internet, **solo** a los sitios que la app declara en `hosts` (ej. `["api.open-meteo.com", "*.wikipedia.org"]`). Sotos hace la petición por la app: no hay problemas de CORS, solo se permite HTTPS y nunca llega a direcciones de la red privada. |
 | `microphone` | Usar el micrófono con `navigator.mediaDevices.getUserMedia` (el navegador además se lo pregunta a la persona). |
 | `camera` | Usar la cámara, igual que el micrófono. |
+| `nas.read` | Ver los volúmenes, el estado y las alertas de los discos del servidor (`sotos.nas`). Solo funciona si quien usa la app es administrador, y es **solo lectura**: ninguna app puede formatear, montar ni borrar nada. |
 
 **Aislamiento.** Cada app corre en un origen opaco (`sandbox` sin `allow-same-origin`) y con una CSP propia:
 - Solo puede cargar sus archivos y los de Sotos. Las librerías van dentro del `.zip`, sin CDN.
@@ -81,7 +82,7 @@ Carga el SDK en tu HTML y usa el objeto global `sotos`. Todo devuelve promesas.
 ```
 
 ```js
-const info = await sotos.ready;          // { app: { id, name, version }, lang, theme: { dark, accent }, user? }
+const info = await sotos.ready;          // { app: { id, name, version }, lang, theme: { dark, accent }, layout: { mobile, touch, width, height }, user? }
 
 // archivos (la persona elige; tu app solo recibe lo que eligió)
 const [f] = await sotos.files.pick({ exts: ["md", "txt"], multiple: false });   // [] si cancela
@@ -109,6 +110,11 @@ sotos.notify({ title: "Listo", body: "Se exportó tu lista" });
 sotos.window.setTitle("Compras de diciembre");
 sotos.on("theme", (t) => console.log(t.dark, t.accent));   // cambia en vivo
 sotos.on("open", (archivo) => abrir(archivo));             // «Abrir con» desde Archivos
+sotos.on("layout", (l) => l.mobile ? vistaCelular() : vistaNormal());
+
+// discos del servidor (permiso «nas.read», solo administradores, solo lectura)
+const vols = await sotos.nas.volumes();   // [{ name, fstype, size, used, avail }]
+const alertas = await sotos.nas.alerts(); // [{ level: "aviso"|"critico", title, detail, since }]
 ```
 
 Un archivo es `{ id, name, size, type, ext, mtime }`. Los que vienen de «Desde este equipo» traen `local: true`: se pueden leer, pero para guardarlos en Sotos usa `files.save`.
@@ -124,6 +130,23 @@ El SDK pone `data-sotos-theme="dark"` o `"light"` en `<html>` y la variable CSS 
 :root[data-sotos-theme="dark"] { --fondo: #1d1a17; --texto: #ece6dc; }
 button.principal { background: var(--sotos-accent); }
 ```
+
+### Celular
+
+Sotos se usa mucho desde el celular, y ahí cada ventana ocupa la pantalla entera. Tu app tiene que verse bien desde 360 px de ancho.
+
+- El SDK pone `data-sotos-mobile` en `<html>` cuando la app se ve en un celular **o** en una ventana de menos de 620 px, y `data-sotos-touch` si la pantalla es táctil. `sotos.layout` y el evento `layout` dan lo mismo en JavaScript.
+- Pon `<meta name="viewport" content="width=device-width, initial-scale=1">` en tu `index.html`.
+- Patrón recomendado: barra lateral → pestañas arriba o lista que abre el detalle; tablas → tarjetas; botones de al menos 40 px.
+
+```css
+html[data-sotos-mobile] .lateral { display: none; }
+html[data-sotos-mobile] .tabla thead { display: none; }
+html[data-sotos-mobile] .tabla tr { display: grid; }
+html[data-sotos-touch] button { min-height: 40px; }
+```
+
+`empaquetar-app.mjs` avisa si tu `index.html` no tiene la etiqueta `viewport`.
 
 ## Seguridad: cómo corre tu app
 

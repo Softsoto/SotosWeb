@@ -126,11 +126,12 @@ function ChatApp() {
     }, 1100);
   };
 
-  const open = (id) => { setSel(id); setChats(cs => cs.map(c => c.id === id ? { ...c, unread: 0 } : c)); };
+  const [shown, setShown] = useS3(false); // celular/ventana angosta: lista o conversación
+  const open = (id) => { setSel(id); setShown(true); setChats(cs => cs.map(c => c.id === id ? { ...c, unread: 0 } : c)); };
 
   return (
-    <div className="app">
-      <div style={{ width: 240, flex: "0 0 240px", borderRight: "1px solid var(--border)", display: "flex", flexDirection: "column", background: "var(--surface)" }}>
+    <div className={"app chat-app" + (shown ? " has-chat" : "")}>
+      <div className="chat-side" style={{ width: 240, flex: "0 0 240px", borderRight: "1px solid var(--border)", display: "flex", flexDirection: "column", background: "var(--surface)" }}>
         <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center" }}>
           <span style={{ fontWeight: 800, fontSize: 15, flex: 1 }}>Mensajes</span>
           <button className="tb-btn icon"><Ic name="edit_square" /></button>
@@ -155,11 +156,12 @@ function ChatApp() {
           ))}
         </div>
       </div>
-      <div className="app-main">
+      <div className="app-main chat-main">
         <div style={{ flex: "0 0 52px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 10, padding: "0 16px" }}>
-          <div style={{ width: 34, height: 34, borderRadius: "50%", background: cur.color, color: "#fff", display: "grid", placeItems: "center" }}>
+          <button className="tb-btn icon chat-back" title="Volver" aria-label="Volver a los chats" onClick={() => setShown(false)}><Ic name="arrow_back" /></button>
+          <div style={{ flex: "none", width: 34, height: 34, borderRadius: "50%", background: cur.color, color: "#fff", display: "grid", placeItems: "center" }}>
             <Ic name={cur.group ? "group" : "person"} size={20} /></div>
-          <div><div style={{ fontWeight: 700, fontSize: 14 }}>{cur.name}</div>
+          <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cur.name}</div>
             <div className="faint" style={{ fontSize: 11.5 }}>{cur.group ? "3 participantes" : "En línea"}</div></div>
           <div className="tb-spacer" />
           <button className="tb-btn icon"><Ic name="call" /></button>
@@ -169,7 +171,7 @@ function ChatApp() {
           {cur.messages.map((m, i) => (
             <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: m.me ? "flex-end" : "flex-start" }}>
               {cur.group && !m.me && <span className="faint" style={{ fontSize: 11, margin: "0 0 2px 12px", fontWeight: 600 }}>{m.who}</span>}
-              <div style={{ maxWidth: "70%", padding: "9px 13px", borderRadius: 16,
+              <div style={{ maxWidth: "min(70%, 520px)", minWidth: 0, overflowWrap: "anywhere", padding: "9px 13px", borderRadius: 16,
                 background: m.me ? "var(--accent)" : "var(--surface)", color: m.me ? "var(--accent-ink)" : "var(--text)",
                 borderBottomRightRadius: m.me ? 5 : 16, borderBottomLeftRadius: m.me ? 16 : 5,
                 fontSize: 14, lineHeight: 1.4, boxShadow: "var(--shadow-card)" }}>{m.text}</div>
@@ -182,7 +184,7 @@ function ChatApp() {
           <button className="tb-btn icon"><Ic name="add" /></button>
           <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && send()}
             placeholder="Escribe un mensaje…"
-            style={{ flex: 1, height: 38, borderRadius: 19, border: "1px solid var(--border)", background: "var(--surface-2)",
+            style={{ flex: 1, minWidth: 0, height: 38, borderRadius: 19, border: "1px solid var(--border)", background: "var(--surface-2)",
               padding: "0 16px", font: "inherit", fontSize: 14, color: "var(--text)", outline: "none" }} />
           <button className="tb-btn icon" style={{ background: "var(--accent)", color: "var(--accent-ink)", borderColor: "transparent", width: 38, height: 38 }}
             onClick={send}><Ic name="send" /></button>

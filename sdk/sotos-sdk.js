@@ -11,10 +11,12 @@
      sotos.notify({ title: "Listo", body: "Se guardó tu nota" });
      sotos.on("theme", t => document.body.classList.toggle("oscuro", t.dark));
      sotos.on("open", file => abrir(file));        // «Abrir con» desde Archivos
+     sotos.on("layout", l => …);                   // { mobile, touch, width, height }: celular o ventana angosta
+     // CSS: html[data-sotos-mobile] .lateral { display: none }
 
    Tu app corre aislada: no ve la sesión ni la API de Sotos. Cada función pide al
    escritorio lo que necesita, y este comprueba los permisos de tu sotos-app.json.
-   Versión 1 · © 2026 Sebastian Sotomontes · Licencia MIT
+   Versión 1.1 · © 2026 Sebastian Sotomontes · Licencia MIT
    ============================================================ */
 (function () {
   "use strict";
@@ -35,8 +37,8 @@
   });
   var toData = function (d) { return d instanceof Blob || d instanceof ArrayBuffer || ArrayBuffer.isView(d) ? d : typeof d === "string" ? d : JSON.stringify(d); };
   var sotos = {
-    version: 1,
-    /** se resuelve cuando el escritorio responde: { app, lang, theme: { dark, accent }, user? } */
+    version: 1.1,
+    /** se resuelve cuando el escritorio responde: { app, lang, theme: { dark, accent }, layout: { mobile, touch, width, height }, user? } */
     ready: null,
     /** nombre, idioma y avatar de quien usa la app (permiso «user») */
     user: function () { return call("user"); },
@@ -83,18 +85,41 @@
       remove: function (k) { return call("storage.remove", { key: k }); },
       keys: function () { return call("storage.keys"); }
     },
+    /** ¿la app se ve en un celular o en una ventana angosta? (se actualiza solo; también en html[data-sotos-mobile]) */
+    layout: { mobile: false, touch: false, width: 0, height: 0 },
+    /** almacenamiento del servidor, solo lectura (permiso «nas.read»; solo funciona si quien usa la app es administrador) */
+    nas: {
+      /** { tools: { smartctl, mdadm, btrfs… }, alerts: número } */
+      status: function () { return call("nas.status"); },
+      /** [{ name, fstype, size, used, avail }] en bytes */
+      volumes: function () { return call("nas.volumes"); },
+      /** [{ level: "aviso"|"critico", title, detail, since }] */
+      alerts: function () { return call("nas.alerts"); }
+    },
     window: {
       /** texto de la barra de título de la ventana */
       setTitle: function (t) { return call("window.setTitle", { title: String(t) }); },
       close: function () { return call("window.close"); }
     },
-    /** eventos: "theme" ({ dark, accent }), "open" (archivo de «Abrir con») */
+    /** eventos: "theme" ({ dark, accent }), "open" (archivo de «Abrir con»), "layout" ({ mobile, touch, width, height }) */
     on: function (name, fn) { (handlers[name] = handlers[name] || []).push(fn); if (name === "open") { var q = queue; queue = []; q.forEach(function (d) { fn(d); }); } return function () { handlers[name] = (handlers[name] || []).filter(function (f) { return f !== fn; }); }; }
   };
-  sotos.ready = call("hello", { sdk: 1 }).then(function (info) {
+  // celular: html[data-sotos-mobile] y sotos.layout (si el escritorio es viejo y no lo informa, se mide aquí)
+  function applyLayout(l) {
+    l = l || { mobile: innerWidth < 620, touch: matchMedia("(pointer: coarse)").matches, width: innerWidth, height: innerHeight };
+    sotos.layout = l; var d = document.documentElement;
+    if (l.mobile) d.setAttribute("data-sotos-mobile", ""); else d.removeAttribute("data-sotos-mobile");
+    if (l.touch) d.setAttribute("data-sotos-touch", ""); else d.removeAttribute("data-sotos-touch");
+  }
+  applyLayout();
+  var hostLayout = false;
+  window.addEventListener("resize", function () { if (!hostLayout) applyLayout(); });
+  sotos.ready = call("hello", { sdk: 1.1 }).then(function (info) {
     var t = info && info.theme; if (t) { document.documentElement.dataset.sotosTheme = t.dark ? "dark" : "light"; document.documentElement.style.setProperty("--sotos-accent", t.accent || "#c4532f"); }
+    if (info && info.layout) { hostLayout = true; applyLayout(info.layout); }
     return info;
   });
+  sotos.on("layout", function (l) { hostLayout = true; applyLayout(l); });
   sotos.on("theme", function (t) { document.documentElement.dataset.sotosTheme = t.dark ? "dark" : "light"; document.documentElement.style.setProperty("--sotos-accent", t.accent || "#c4532f"); });
   window.sotos = sotos;
 })();

@@ -512,6 +512,8 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
   const can = (p) => app.permissions?.includes(p);
   const send = (msg) => frame.current?.contentWindow?.postMessage({ sotos: "event", ...msg }, "*");
   const theme = () => ({ dark: document.documentElement.getAttribute("data-theme") === "dark", accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c4532f" });
+  // celular o ventana angosta: la app lo sabe al saludar y con el evento «layout»
+  const layout = () => { const w = frame.current?.clientWidth || innerWidth, h = frame.current?.clientHeight || innerHeight; return { mobile: w < 620 || matchMedia("(max-width: 760px)").matches, touch: matchMedia("(pointer: coarse)").matches, width: w, height: h }; };
   // archivos que la persona ya le dio a esta app (en este navegador): la app puede volver a abrirlos con files.recent
   // por cuenta (otra persona en el mismo navegador no hereda los permisos) y con vencimiento a los 90 días
   const RKEY = "sotos_sdk_recent_" + (vfs.getState().user?.id || "local") + "_" + app.id, RTTL = 90 * 864e5;
@@ -522,13 +524,14 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
   const toBlob = (d, type) => d instanceof Blob ? d : new Blob([d ?? ""], { type: type || (typeof d === "string" ? "text/plain;charset=utf-8" : "application/octet-stream") });
   React.useEffect(() => {
     const need = (p) => { if (!can(p)) throw Object.assign(new Error(`La app no tiene el permiso «${p}»`), { code: "permission" }); };
+    const needNas = () => { need("nas.read"); if (vfs.getState().mode !== "cloud" || vfs.getState().user?.role !== "admin") throw Object.assign(new Error("Solo un administrador puede ver el almacenamiento del servidor"), { code: "forbidden" }); };
     const own = (id) => { let g = grants.current.get(id);
       if (!g && recentIds().includes(id) && vfs.node(id)) { g = vfs.node(id); grants.current.set(id, g); } // lo eligió antes en esta app
       if (!g) throw Object.assign(new Error("Ese archivo no se le dio a la app"), { code: "not-granted" }); return g; };
     const api_ = (m, k, b) => api(m, `apps/${app.id}/storage${k != null ? "/" + encodeURIComponent(k) : ""}`, b);
     const methods = {
       hello: () => { greeted.current = true; const f = fileId && vfs.node(fileId); if (f && can("files.read") && sent.current !== fileId) { sent.current = fileId; setTimeout(() => send({ name: "open", data: grant(f) }), 0); }
-        return { app: { id: app.id, name: app.name, version: app.version }, lang: getLang(), theme: theme(), ...(can("user") ? { user: { name: vfs.getState().user?.name || "Invitado" } } : {}) }; },
+        return { app: { id: app.id, name: app.name, version: app.version }, lang: getLang(), theme: theme(), layout: layout(), ...(can("user") ? { user: { name: vfs.getState().user?.name || "Invitado" } } : {}) }; },
       user: () => { need("user"); const u = vfs.getState().user; return { name: u?.name || "Invitado", lang: getLang(), avatar: u?.avatar && !String(u.avatar).startsWith("data:") ? u.avatar : null }; },
       "files.pick": async (o) => { need("files.read"); const r = await pickFiles({ title: o.title || `${app.name}: elegir archivo`, types: o.types || null, exts: o.exts || null, multiple: !!o.multiple }); return (r || []).map(grant); },
       "files.read": async ({ id }) => { need("files.read"); const g = own(id); return g instanceof File ? g : await vfs.read(g.id); },
@@ -551,6 +554,10 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
       "storage.set": async ({ key, value }) => { need("storage"); await api_("PUT", key, { value }); return true; },
       "storage.remove": async ({ key }) => { need("storage"); await api_("DELETE", key); return true; },
       "storage.keys": async () => { need("storage"); return (await api_("GET")).keys; },
+      // almacenamiento del servidor, solo lectura y solo para administradores (permiso «nas.read»)
+      "nas.status": async () => { needNas(); const r = await api("POST", "almacen/op", { op: "estado" }); return { tools: r.data.tools, alerts: r.data.alerts }; },
+      "nas.volumes": async () => { needNas(); return (await api("POST", "almacen/op", { op: "volumenes" })).data.map(v => ({ name: v.name, fstype: v.fstype, size: v.size, used: v.used, avail: v.avail })); },
+      "nas.alerts": async () => { needNas(); return (await api("POST", "almacen/op", { op: "alertas" })).data.filter(a => !a.dismissed).map(a => ({ level: a.level, title: a.title, detail: a.detail, since: a.first })); },
       "window.setTitle": ({ title }) => { setWinTitle?.(title); return true; },
       "window.close": () => { closeWin?.(); return true; },
     };
@@ -562,7 +569,9 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
     };
     window.addEventListener("message", onMsg);
     const mo = new MutationObserver(() => send({ name: "theme", data: theme() })); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
-    return () => { window.removeEventListener("message", onMsg); mo.disconnect(); };
+    let lt = 0; const ro = new ResizeObserver(() => { clearTimeout(lt); lt = setTimeout(() => { if (greeted.current) send({ name: "layout", data: layout() }); }, 120); });
+    if (frame.current) ro.observe(frame.current);
+    return () => { window.removeEventListener("message", onMsg); mo.disconnect(); ro.disconnect(); clearTimeout(lt); };
   }, [app, fileId]);
   // «Abrir con» con la ventana ya abierta
   React.useEffect(() => { if (!fileId || !greeted.current || sent.current === fileId || !can("files.read")) return; const f = vfs.node(fileId); if (f) { sent.current = fileId; send({ name: "open", data: grant(f) }); } }, [fileId]);

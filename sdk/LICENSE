@@ -3,9 +3,8 @@ MIT License — SDK de Sotos (esta carpeta: sdk/)
 Copyright (c) 2026 Sebastian Sotomontes
 
 El SDK para crear apps de Sotos (sotos-sdk.js, sus tipos, las herramientas crear-app,
-empaquetar-app y manifest, y los ejemplos) se ofrece con licencia MIT, para que cualquiera
-pueda crear y vender sus propias apps para Sotos. El resto de Sotos tiene su propia licencia
-(ver ../LICENSE).
+empaquetar-app y manifest, y los ejemplos) se ofrece con licencia MIT, igual que el resto de
+Sotos (ver ../LICENSE), para que cualquiera pueda crear y vender sus propias apps para Sotos.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software
 and associated documentation files (the "Software"), to deal in the Software without

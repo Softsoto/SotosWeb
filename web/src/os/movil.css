@@ -95,3 +95,36 @@
 .mh-rec-x { width: 40px; height: 40px; border: 0; background: none; color: #fff; }
 .mh-rec-empty { margin: auto; color: #9aa1ad; }
 @media (prefers-reduced-motion: reduce) { .mc-drawer { animation: none; } }
+
+/* ---------- apps en ventana angosta (celular o ventana chica): lista o detalle ---------- */
+.chat-app { container-type: inline-size; }
+.chat-back { display: none; }
+@container (max-width: 620px) {
+  .chat-side { flex-basis: 100% !important; width: 100% !important; border-right: 0 !important; }
+  .chat-app.has-chat .chat-side, .chat-app:not(.has-chat) .chat-main { display: none !important; }
+  .chat-back { display: inline-grid; }
+}
+
+@media (max-width: 760px) {
+  /* Música */
+  .music-head { flex-wrap: wrap; padding: 16px 14px 6px !important; gap: 12px !important; align-items: center !important; }
+  .music-head > :nth-child(2) { flex: 1 1 160px !important; }
+  .music-bar { flex-wrap: wrap; row-gap: 6px; padding: 8px 10px !important; }
+  .music-bar .music-now { flex: 1 1 auto; width: auto !important; }
+  .music-bar .music-prog { order: 5; flex: 1 1 100% !important; }
+  .music-bar .music-vol { display: none !important; }
+}
+
+@media (max-width: 760px) {
+  /* barras de herramientas de todas las apps: se deslizan con el dedo en vez de salirse */
+  .app-toolbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .app-toolbar::-webkit-scrollbar { display: none; }
+  .app-toolbar > * { flex-shrink: 0; }
+  .app-toolbar .search-box { min-width: 120px; flex: 1 0 120px; }
+}
+
+@media (max-width: 760px) {
+  /* Calendario: el mes grande basta; el mini-mes y los calendarios se compactan arriba */
+  .app-side .cal-mini { display: none; }
+  .app-side:has(.cal-mini) { max-height: 120px; overflow-y: auto; }
+}

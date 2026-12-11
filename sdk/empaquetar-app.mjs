@@ -22,6 +22,7 @@ if (m.permissions.length && !/sotos-sdk\.js/.test(html)) warn(`La app pide permi
 let code = ""; for (const f of files) if (/\.(html?|m?js)$/.test(f)) code += fs.readFileSync(path.join(dir, f), "utf8");
 if (/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/.test(code)) warn("Usa localStorage/sessionStorage/indexedDB: en Sotos la app corre aislada y no están disponibles. Usa sotos.storage.");
 if (/document\.cookie/.test(code)) warn("Usa document.cookie: no funciona en el aislamiento.");
+if (!/<meta[^>]+name=["']?viewport/i.test(html)) warn(`${m.entry} no tiene <meta name="viewport" content="width=device-width, initial-scale=1">: en el celular se verá diminuta.`);
 if (/(src|href)=["']\/(?!sdk\/)/.test(html)) warn("Hay rutas absolutas (\"/algo\") en el HTML: usa rutas relativas («./algo»).");
 if (/type=["']module["']/.test(html)) ok("Usa módulos JS (se sirven con CORS: funcionan)");
 for (const p of m.permissions) ok("permiso: " + p);

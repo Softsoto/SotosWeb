@@ -5,6 +5,8 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 
 ## 3.11.0 — en desarrollo
 
+> **Vuelve a ser MIT.** Sotos completo (escritorio, servidor, motor de almacenamiento y SDK) es otra vez software libre con licencia MIT.
+
 ### Nuevo
 - **Almacenamiento (NAS)**: Sotos Storage Engine, un servicio aparte que administra los discos de un mini PC con Debian 13 — salud SMART, volúmenes, RAID 1/5/6/10 con mdadm, pools Btrfs, carpetas compartidas por SMB y SFTP enjaulado, usuarios y grupos del NAS, ACL y cuotas, instantáneas programadas con recuperación que nunca sobrescribe, copias a otro disco u otro NAS por SSH, alertas a los administradores y un registro encadenado de cada operación. Lo que borra datos pide escribir el nombre del disco. Nueva app **Almacenamiento** (solo administradores, también en el celular). Instalación: `sudo storage/instalar.sh`.
 - **Transparencias**: en Moderno y Studio la barra, el dock, el lanzador, los paneles y los títulos de las ventanas son de vidrio esmerilado que toma el color del fondo. Ajustes → Apariencia → Transparencias (Sí / Sólido); respeta "reducir transparencia" del sistema.

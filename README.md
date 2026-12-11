@@ -13,7 +13,7 @@
 | **Versión** | 3.10.1 |
 | **Estado** | Funcional |
 | **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office |
-| **Licencia** | [Comercial](LICENSE): gratis para uso personal y de prueba; hasta la 3.9.1, MIT |
+| **Licencia** | [MIT](LICENSE): software libre, también el SDK y el motor de almacenamiento |
 | **Repositorio** | Este mismo: código completo, capturas, instaladores e historial. Antes estaba repartido en `SotosWeb-src` y la vitrina; ahora todo vive aquí. |
 
 ---
@@ -38,6 +38,10 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 **En desarrollo (3.11)**:
 
+- **Vuelve a ser MIT.** Todo Sotos es otra vez software libre.
+- **Almacenamiento (NAS).** Un motor aparte convierte un mini PC con Debian 13 en un NAS: salud de los discos, RAID, pools Btrfs, carpetas compartidas por SMB y SFTP, instantáneas, copias a otro NAS y alertas. Ver [Almacenamiento](#almacenamiento-nas).
+- **Transparencias y fondos en 4K.** En Moderno y Studio, la barra, el dock y los paneles son de vidrio esmerilado que toma el color del fondo (se puede apagar). Además hay fotos de dominio público en 4K e íconos con volumen.
+- **Cada app en el celular.** Las barras de herramientas se deslizan con el dedo; Mensajes muestra la lista o la conversación, y Música y Calendario se reorganizan. El SDK avisa a las apps cuando están en un celular.
 - **WhatsApp personal integrado.** El servidor lo instala, lo enciende y lo vigila desde Administración → Servicios, sin Docker.
 - **Terminal con tuberías, redirecciones y comodines.**
 - **Carpetas y apps como accesos directos en el escritorio.**
@@ -308,6 +312,20 @@ Varias cuentas, alias para enviar desde otras direcciones y la elección de remi
 - **Multimedia de servidor**: Cine (Jellyfin) y Fotos (Immich), cada persona con su propia cuenta.
 - **En cualquier dispositivo**: app instalable, diseño para celular, avisos con Sotos cerrado y unidad de red (WebDAV).
 - **Idiomas**: español e inglés.
+
+## Almacenamiento (NAS)
+
+Sotos puede administrar los discos del equipo donde corre. Está pensado para un mini PC con Debian 13 (un N100 basta) con dos discos en espejo y copias a otro lugar (regla 3-2-1).
+
+- **Discos**: salud SMART (sectores reasignados y pendientes, temperatura, desgaste de los NVMe), particionar, formatear en ext4 o Btrfs, montar como volumen.
+- **RAID 1/5/6/10** con mdadm y **pools Btrfs** que crecen con más discos; verificación y reconstrucción.
+- **Carpetas compartidas** por SMB (Windows, macOS, Linux, celular), con permisos por persona o grupo y papelera, y por **SFTP** enjaulado.
+- **Usuarios y grupos del NAS**, ACL y cuotas.
+- **Instantáneas** programadas; para recuperar, se elige un archivo o una carpeta y vuelve **sin pisar nada**.
+- **Copias** con fecha a otro disco o a otro NAS por SSH.
+- **Alertas** en la campana: disco fallando o caliente, RAID degradado, volumen casi lleno, copia fallida.
+
+El motor corre **aparte** de Sotos y con permisos mínimos, y solo escucha en un socket local. Únicamente ejecuta las operaciones de su lista y nunca toca el disco del sistema. Lo que borra datos pide escribir el nombre del disco, y cada operación queda en un registro encadenado: si alguien lo edita, se nota. Para instalarlo: `sudo storage/instalar.sh`. Los detalles están en [storage/README.md](storage/README.md).
 
 ## Temas de época
 
