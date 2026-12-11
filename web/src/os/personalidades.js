@@ -14,7 +14,7 @@ export const PERSONALITIES = [
 ];
 export const personalityOf = (skin) => skin === "moderno" ? "moderno" : skin === "studio" ? "studio" : "clasico";
 export const MODERN_ACCENT = "#4c8dff";
-export const MODERN_WALL = "cielo-ciudad";
+export const MODERN_WALL = "foto-valle-andino"; // foto 4K (CC0); el vidrio toma su color
 
 /* ---------- categorías del lanzador Moderno ---------- */
 export const CATEGORIES = [

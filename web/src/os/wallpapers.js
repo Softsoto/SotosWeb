@@ -38,7 +38,7 @@ export const ANIME_WALLS = [
   { id: "cielo-nubes",     name: "Mar de nubes", hint: "Amanecer por encima de las nubes" },
 ];
 
-/* Fotos (licencia CC0, Wikimedia Commons), en web/public/fondos. Combinan con el tema Grafito,
+/* Fotos (licencia CC0, Wikimedia Commons), en web/public/fondos; las nuevas en 4K (3840 px). Combinan con el tema Grafito,
    que las pasa a blanco y negro. Autor y enlace se muestran en Ajustes como crédito. */
 const C = "https://commons.wikimedia.org/wiki/File:";
 export const PHOTO_WALLS = [
@@ -48,6 +48,25 @@ export const PHOTO_WALLS = [
   { id: "foto-cielo",   file: "cielo-bogota",  name: "Atardecer",      hint: "El cielo sobre Bogotá",              author: "Cristian Baron",   link: C + "El_cielo_del_atardecer_sobre_Bogot%C3%A1,_Colombia,_2015,_por_Cristian_Baron_(Unsplash).jpg" },
   { id: "foto-cocora",  file: "cocora",        name: "Cocora",         hint: "Palmas de cera al anochecer",        author: "Deivid Sáenz",     link: C + "Valle_Del_Cocora_silhouette_(Unsplash).jpg" },
   { id: "foto-salento", file: "salento",       name: "Salento",        hint: "Camino entre montañas del Quindío",  author: "Maifiredragon",    link: C + "Salento_tierra_quindiense.jpg" },
+  // 4K (3840 px), CC0 de Wikimedia Commons
+  { id: "foto-paramo-frailejones", file: "paramo-frailejones", name: "Páramo", hint: "Frailejones en la niebla", author: "SergioM01", link: C + "Paisaje_de_Frailejones.jpg" },
+  { id: "foto-tatacoa-roja", file: "tatacoa-roja", name: "Tatacoa", hint: "El desierto rojo del Huila", author: "CesarRincon", link: C + "Paisaje_del_Desierto_de_La_Tatacoa_en_el_Huila_Colombia.jpg" },
+  { id: "foto-tatacoa-gris", file: "tatacoa-gris", name: "Desierto gris", hint: "Cárcavas de la Tatacoa", author: "Cathetovar", link: C + "Formaciones_rocosas_del_desierto_gris_de_la_Tatacoa.jpg" },
+  { id: "foto-tatacoa-bosque", file: "tatacoa-bosque", name: "Bosque seco", hint: "Cactus y cerros de la Tatacoa", author: "Mfrancoavellaneda", link: C + "Paisaje_bosque_seco_tropical_Tatacoa.jpg" },
+  { id: "foto-nevado-ruiz", file: "nevado-ruiz", name: "Nevado del Ruiz", hint: "Parque Nacional Los Nevados", author: "Tomas Arciniegas", link: C + "Paisaje_del_Nevado_del_Ruiz%2C_Parque_Nacional_Natural_Los_Nevados.jpg" },
+  { id: "foto-tayrona", file: "tayrona", name: "Tayrona", hint: "Playa del Caribe colombiano", author: "Faby4521", link: C + "Playa_parque_nacional_Tayrona.jpg" },
+  { id: "foto-andes-azules", file: "andes-azules", name: "Andes azules", hint: "Cordillera al atardecer", author: "Miguel A. Amutio", link: C + "Blue_Andes_(Unsplash).jpg" },
+  { id: "foto-valle-andino", file: "valle-andino", name: "Valle andino", hint: "Montañas y nubes bajas", author: "Anna Goncharova", link: C + "Mountain_valley_in_the_Andes_(Unsplash).jpg" },
+  { id: "foto-annapurna", file: "annapurna", name: "Cordillera", hint: "Cumbres nevadas en panorámica", author: "Ali", link: C + "Snowy_Annapurna_Range_-_panorama.jpg" },
+  { id: "foto-valle-san-juan", file: "valle-san-juan", name: "Valle verde", hint: "Montañas y bosque", author: "Wilfredo RodrÃ­guez (Wilfredor)", link: C + "San_Juan_Valley.jpg" },
+  { id: "foto-llanura-messara", file: "llanura-messara", name: "Llanura", hint: "Campos al pie de la sierra", author: "Jebulon", link: C + "Mount_Ida_chain_Messara_plain_from_Phaistos_Crete_Greece.jpg" },
+  { id: "foto-bahia-murlough", file: "bahia-murlough", name: "Bahía", hint: "Acantilados verdes sobre el mar", author: "Salvatore", link: C + "Murlough_bay_(48770060832).jpg" },
+  { id: "foto-cayo-atardecer", file: "cayo-atardecer", name: "Cayo", hint: "Veleros al atardecer", author: "Julian", link: C + "Sunset_Key_and_Sailboats%2C_Florida%2C_2025.jpg" },
+  { id: "foto-via-lactea-costa", file: "via-lactea-costa", name: "Vía Láctea", hint: "Estrellas sobre la costa", author: "Robson Hatsukami Morgan", link: C + "Milky_Way_Big_Sur_(Unsplash).jpg" },
+  { id: "foto-via-lactea-lago", file: "via-lactea-lago", name: "Lago de noche", hint: "La galaxia sobre el agua", author: "Paul", link: C + "Moke_Lake_-_Milky_Way.jpg" },
+  { id: "foto-aurora-lofoten", file: "aurora-lofoten", name: "Aurora", hint: "Luces del norte en el fiordo", author: "Johannes Groll", link: C + "Lofoten%2C_Norway_(Unsplash).jpg" },
+  { id: "foto-aurora-nieve", file: "aurora-nieve", name: "Aurora en la nieve", hint: "Bosque nevado bajo la aurora", author: "Vincent Guth", link: C + "Aurora_borealis_over_Lapland_(Unsplash).jpg" },
+  { id: "foto-aurora-bosque", file: "aurora-bosque", name: "Aurora verde", hint: "Pinos bajo la aurora", author: "Vincent Guth", link: C + "Polar_lights_over_dark_trees_(Unsplash).jpg" },
 ];
 const photoOf = (id) => PHOTO_WALLS.find(p => p.id === id);
 const photoSrc = (p, small) => `${import.meta.env.BASE_URL}fondos/${p.file}${small ? "-mini" : ""}.jpg`;

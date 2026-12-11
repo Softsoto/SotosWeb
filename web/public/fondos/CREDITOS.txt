@@ -8,4 +8,23 @@ cielo-bogota.jpg   Cristian Baron     https://commons.wikimedia.org/wiki/File:El
 cocora.jpg         Deivid Sáenz       https://commons.wikimedia.org/wiki/File:Valle_Del_Cocora_silhouette_(Unsplash).jpg
 salento.jpg        Maifiredragon      https://commons.wikimedia.org/wiki/File:Salento_tierra_quindiense.jpg
 
-Redimensionadas a 2560 px de ancho (más miniaturas de 480 px). Sotos © 2026 Sebastian Sotomontes.
+paramo-frailejones.jpg   SergioM01                    https://commons.wikimedia.org/wiki/File:Paisaje_de_Frailejones.jpg
+tatacoa-roja.jpg         CesarRincon                  https://commons.wikimedia.org/wiki/File:Paisaje_del_Desierto_de_La_Tatacoa_en_el_Huila_Colombia.jpg
+tatacoa-gris.jpg         Cathetovar                   https://commons.wikimedia.org/wiki/File:Formaciones_rocosas_del_desierto_gris_de_la_Tatacoa.jpg
+tatacoa-bosque.jpg       Mfrancoavellaneda            https://commons.wikimedia.org/wiki/File:Paisaje_bosque_seco_tropical_Tatacoa.jpg
+nevado-ruiz.jpg          Tomas Arciniegas             https://commons.wikimedia.org/wiki/File:Paisaje_del_Nevado_del_Ruiz,_Parque_Nacional_Natural_Los_Nevados.jpg
+tayrona.jpg              Faby4521                     https://commons.wikimedia.org/wiki/File:Playa_parque_nacional_Tayrona.jpg
+andes-azules.jpg         Miguel A. Amutio             https://commons.wikimedia.org/wiki/File:Blue_Andes_(Unsplash).jpg
+valle-andino.jpg         Anna Goncharova              https://commons.wikimedia.org/wiki/File:Mountain_valley_in_the_Andes_(Unsplash).jpg
+annapurna.jpg            Ali                          https://commons.wikimedia.org/wiki/File:Snowy_Annapurna_Range_-_panorama.jpg
+valle-san-juan.jpg       Wilfredo RodrÃ­guez (Wilfredor) https://commons.wikimedia.org/wiki/File:San_Juan_Valley.jpg
+llanura-messara.jpg      Jebulon                      https://commons.wikimedia.org/wiki/File:Mount_Ida_chain_Messara_plain_from_Phaistos_Crete_Greece.jpg
+bahia-murlough.jpg       Salvatore                    https://commons.wikimedia.org/wiki/File:Murlough_bay_(48770060832).jpg
+cayo-atardecer.jpg       Julian                       https://commons.wikimedia.org/wiki/File:Sunset_Key_and_Sailboats,_Florida,_2025.jpg
+via-lactea-costa.jpg     Robson Hatsukami Morgan      https://commons.wikimedia.org/wiki/File:Milky_Way_Big_Sur_(Unsplash).jpg
+via-lactea-lago.jpg      Paul                         https://commons.wikimedia.org/wiki/File:Moke_Lake_-_Milky_Way.jpg
+aurora-lofoten.jpg       Johannes Groll               https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg
+aurora-nieve.jpg         Vincent Guth                 https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Lapland_(Unsplash).jpg
+aurora-bosque.jpg        Vincent Guth                 https://commons.wikimedia.org/wiki/File:Polar_lights_over_dark_trees_(Unsplash).jpg
+
+Las seis primeras, redimensionadas a 2560 px de ancho; las demás a 3840 px (4K). Todas con miniatura de 480 px. Sotos © 2026 Sebastian Sotomontes.
