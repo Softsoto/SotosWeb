@@ -8,6 +8,7 @@ import { playUi } from "./sonidos.js";
 import ReactDOM from "react-dom";
 import { TYPE_META } from "./data.jsx";
 import { TileGlyph } from "./glyphs.jsx";
+import { ModernIcon } from "./iconos-modernos.jsx";
 import { motionReduced, flash, toastMs } from "./a11y.js";
 import ICONOS_B from "./fonts/iconos-b.json";
 import { zf } from "./a11y.js";
@@ -23,6 +24,7 @@ function Tile({ icon, color, size = 46, style, app }) {
       {obj ? <EraObject app={app} era={era} size={size} /> : era && <EraPlate era={era} />}
       <span className={msClass(icon)}>{icon}</span>
       {app && <TileGlyph app={app} />}
+      {app && !era && <ModernIcon app={app} />}
     </div>
   );
 }

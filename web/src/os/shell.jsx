@@ -116,7 +116,7 @@ const WIN_STYLES = {
 };
 
 /* -------------------- Menu bar -------------------- */
-function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout, onSearch, onOpenLink, onAccount, modern, onQuick }) {
+function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout, onSearch, onOpenLink, onAccount, modern, onQuick, trayBottom }) {
   const [now, setNow] = useSh(new Date());
   const [menu, setMenu] = useSh(null);
   const [cal, setCal] = useSh(false);
@@ -158,7 +158,7 @@ function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout,
   };
 
   return (
-    <div className="menubar">
+    <div className={"menubar" + (trayBottom ? " tray-bottom" : "")}>
       <div className="brand" onClick={() => onApp("settings")} style={{ cursor: "pointer" }}><BrandMark size={17} />Sotos</div>
       <div className="menu-item active-app">{activeApp ? activeApp.name : "Escritorio"}</div>
       {!modern && Object.keys(MENUS).map(name => (
@@ -185,7 +185,7 @@ function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout,
           : <div className="ti" title="Cerrar sesión" onClick={onLogout}><Ic name="power_settings_new" /></div>}
         <div className="ti acct-trigger" title="Tu cuenta" role="button" tabIndex={0} onClick={onAccount} onKeyDown={e => e.key === "Enter" && onAccount()} style={{ padding: "0 4px" }}><Avatar profile={profile} size={20} /></div>
         <div className="ti clock" onMouseDown={e => e.stopPropagation()} onClick={() => { setCal(c => !c); setMenu(null); }}>
-          <span style={{ textTransform: "capitalize" }}>{date}</span> &nbsp;{time}
+          {trayBottom ? <span className="clk-stack"><b>{time}</b><small>{date}</small></span> : <><span style={{ textTransform: "capitalize" }}>{date}</span> &nbsp;{time}</>}
         </div>
         {cal && <CalendarPopover now={now} month={calMonth} setMonth={setCalMonth} clock24={settings.clock24} />}
       </div>
@@ -950,6 +950,7 @@ function OS() {
   // personalidad: Clásico (temas de siempre), Moderno (dock flotante, lanzador y ajustes rápidos) o Studio (tema propio)
   const persona = personalityOf(settings.skin), modern = persona !== "clasico";
   const studioDock = persona === "studio" ? cleanStudio(settings.studio).dock : null;
+  const trayBottom = modern && (persona === "moderno" || studioDock === "float"); // como en los NAS web: todo abajo, la bandeja en una píldora a la derecha
   const dockPos = persona === "moderno" || studioDock === "float" ? "bottom float" : studioDock === "rail" || settings.skin === "grafito" ? "left rail" : studioDock === "bar" ? "bottom" : settings.skin === "aluminio" ? "bottom shelf" : settings.dock;
 
   const shownProfile = user ? { ...profile, name: user.name, avatar: profile.avatar || user.avatar || null } : profile;
@@ -988,7 +989,7 @@ function OS() {
         {start && eraOf(settings.skin).start === "menu" && <StartMenu skin={baseSkin(settings.skin)} profile={shownProfile} order={dockCfg} onApp={openApp} onOpenFolder={(id) => openApp("files", { folderId: id, nonce: Date.now() })} onLogout={logout} onClose={() => setStart(false)} onSearchAll={() => setSpot(true)} onAccount={() => { setStart(false); setAcct("bottom-left"); }} />}
         {start && eraOf(settings.skin).start === "screen" && <StartScreen profile={shownProfile} order={dockCfg} badges={badges} wallSrc={wallSrc} onApp={(id) => { setStart(false); openApp(id); }} onDesktop={() => setStart(false)} onLogout={logout} onAccount={() => setAcct("top-right")} />}
       </> : <>
-        <MenuBar modern={modern} onQuick={() => setQs(v => !v)} activeApp={activeApp} settings={settings} update={update} profile={shownProfile} onApp={openApp} onNew={newDoc} onLogout={logout} onSearch={() => setSpot(true)} onOpenLink={openLink} onAccount={() => setAcct(a => a ? null : "top-right")} />
+        <MenuBar modern={modern} trayBottom={trayBottom} onQuick={() => setQs(v => !v)} activeApp={activeApp} settings={settings} update={update} profile={shownProfile} onApp={openApp} onNew={newDoc} onLogout={logout} onSearch={() => setSpot(true)} onOpenLink={openLink} onAccount={() => setAcct(a => a ? null : trayBottom ? "bottom-right" : "top-right")} />
         <Dock position={dockPos} onLauncher={modern ? () => setMl(v => !v) : null} order={dockCfg} running={running} minimized={minimizedApps} badges={badges} onApp={openApp} dockApi={dockApi} />
         {modern && ml && <ModernLauncher onApp={openApp} onClose={() => setMl(false)} profile={shownProfile} onLogout={logout} />}
         {modern && qs && <QuickSettings settings={settings} update={update} onApp={openApp} onClose={() => setQs(false)} />}

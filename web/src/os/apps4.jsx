@@ -13,7 +13,7 @@ import { getLang, setLang, LANGS } from "./i18n.js";
 import { ERAS } from "./epocas.js";
 import { playEra, eraSoundsOn, setEraSounds, soundOf } from "./sonidos.js";
 import { api, sotosVersion } from "./api.js";
-import { WALLS, PHOTO_WALLS, ERA_WALLS, wallUrl } from "./wallpapers.js";
+import { WALLS, PHOTO_WALLS, ERA_WALLS, ANIME_WALLS, wallUrl } from "./wallpapers.js";
 import { PERSONALITIES, personalityOf, MODERN_ACCENT, MODERN_WALL, STUDIO_DEFAULT } from "./personalidades.js";
 import { StudioEditor } from "./estudio.jsx";
 const { useState: useS4, useRef: useR4, useEffect: useE4 } = React;
@@ -382,6 +382,8 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
             <div className="wall-grid">
               {[...WALLS, ...ERA_WALLS].map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}
             </div>
+            <div className="wall-group">Cielos <span className="faint">· nubes, atardeceres y noches, dibujados por código</span></div>
+            <div className="wall-grid">{ANIME_WALLS.map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}</div>
             <div className="wall-group">Fotos <span className="faint">· de Colombia, libres de derechos (CC0). En el tema Grafito se ven en blanco y negro.</span></div>
             <div className="wall-grid">
               {PHOTO_WALLS.map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}

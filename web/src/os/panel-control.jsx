@@ -20,7 +20,7 @@ import { setInstalled, subscribeInstalled, installDate, loadInstalled } from "./
 import { Row, Segmented, RegionPanel, AccountPanel, BackupRows, WallThumb, SKINS, applySkin } from "./apps4.jsx";
 import { ERAS } from "./epocas.js";
 import { playEra, eraSoundsOn, setEraSounds, soundOf, SOUND_SCHEMES } from "./sonidos.js";
-import { WALLS, PHOTO_WALLS, ERA_WALLS } from "./wallpapers.js";
+import { WALLS, PHOTO_WALLS, ERA_WALLS, ANIME_WALLS } from "./wallpapers.js";
 import { Sessions } from "./cuenta.jsx";
 import { SotosMark } from "./logo.jsx";
 import { Accesibilidad } from "./accesibilidad.jsx";
@@ -411,7 +411,7 @@ function Fondo({ settings, update }) {
   return <>
     <Head title="Elige el fondo de escritorio" sub="También puedes usar una foto tuya: clic derecho sobre una imagen en Archivos → Usar como fondo." />
     <div className="wall-group">Ilustraciones y épocas</div>
-    <div className="wall-grid">{[...WALLS, ...ERA_WALLS].map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}</div>
+    <div className="wall-grid">{[...WALLS, ...ERA_WALLS, ...ANIME_WALLS].map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}</div>
     <div className="wall-group">Fotos de Colombia <span className="faint">· libres de derechos (CC0)</span></div>
     <div className="wall-grid">{PHOTO_WALLS.map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}</div>
   </>;

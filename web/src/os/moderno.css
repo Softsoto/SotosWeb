@@ -204,3 +204,43 @@
 [data-studio="1"] .dock.rail .dock-tip { left: 62px; background: var(--mo-chrome-2); color: var(--mo-ink); border: 1px solid var(--mo-line); border-radius: 6px; }
 [data-studio="1"] .rail-logo { color: var(--mo-ink); }
 :root[data-studio="1"]:has(.dock.rail) .ml-panel { left: calc(var(--desk-left) + 12px); bottom: auto; top: 44px; transform: none; animation: none; }
+
+/* ---------- bandeja abajo a la derecha (Moderno y Studio con dock flotante): sin barra superior ---------- */
+:root:has(.menubar.tray-bottom) { --max-top: 0px; --max-bottom: 80px; }
+.menubar.tray-bottom { top: auto; left: auto; right: 12px; bottom: 12px; height: 54px; padding: 0 8px; gap: 4px; border: 1px solid var(--mo-line); border-radius: 18px; box-shadow: var(--mo-shadow); }
+.menubar.tray-bottom > .brand, .menubar.tray-bottom > .menu-item, .menubar.tray-bottom > .spacer, .menubar.tray-bottom > .menu-wrap { display: none; }
+.menubar.tray-bottom .tray { gap: 2px; }
+.menubar.tray-bottom .tray .ti { height: 38px; padding: 0 9px; border-radius: 10px; }
+.menubar.tray-bottom .menubar-search span { display: none; }
+.menubar.tray-bottom .tray .material-symbols-rounded { font-size: 20px; }
+.clk-stack { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.clk-stack b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.clk-stack small { font-size: 11.5px; color: var(--mo-dim); text-transform: capitalize; }
+/* los paneles de la bandeja se abren hacia arriba */
+.menubar.tray-bottom :is(.notif-panel, .cal-pop, [class$="-pop"], [class*="-pop "]) { top: auto !important; bottom: 50px !important; right: 0; }
+.acct-panel.bottom-right { right: 12px; bottom: 76px; }
+:root:has(.menubar.tray-bottom) .qs-panel { top: auto; bottom: 76px; right: 12px; animation-name: qs-up; }
+@keyframes qs-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+:root:has(.menubar.tray-bottom) .desk-icons { top: 14px; }
+/* el dock se centra en el espacio que deja la bandeja */
+:root:has(.menubar.tray-bottom) .dock.float { left: calc(50% - 170px); max-width: calc(100% - 380px); overflow-x: auto; scrollbar-width: none; }
+:root:has(.menubar.tray-bottom) .ml-panel { left: calc(50% - 170px); }
+/* en el celular la bandeja vuelve arriba: abajo va la barra de apps a todo lo ancho */
+@media (max-width: 760px) {
+  .menubar.tray-bottom { top: 0; bottom: auto; left: 0; right: 0; height: 34px; border: 0; border-bottom: 1px solid var(--mo-line); border-radius: 0; box-shadow: none; }
+  .menubar.tray-bottom :is(.notif-panel, .cal-pop, [class$="-pop"], [class*="-pop "]) { top: 34px !important; bottom: auto !important; }
+  .clk-stack { flex-direction: row; gap: 6px; align-items: baseline; }
+}
+
+/* ---------- íconos Moderno: cuadro de color vivo + glifo blanco a dos tonos (iconos-modernos.jsx) ---------- */
+.tile-modern { display: none; }
+[data-skin="moderno"] .tile:has(.tile-modern) { overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .22); }
+[data-skin="moderno"] .tile:has(.tile-modern)::after { display: none; }
+[data-skin="moderno"] .tile-modern { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-skin="moderno"] .tile:has(.tile-modern) > :is(.material-symbols-rounded, .tile-glyph) { display: none; }
+.tile-modern .w { fill: #fff; }
+.tile-modern .t { fill: var(--t); }
+.tile-modern .d { fill: var(--d); }
+.tile-modern .sw, .tile-modern .st { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tile-modern .sw { stroke: #fff; }
+.tile-modern .st { stroke: var(--t); }

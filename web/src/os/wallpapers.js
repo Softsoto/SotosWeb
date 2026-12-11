@@ -29,6 +29,15 @@ export const ERA_WALLS = [
   { id: "era-circuito", name: "Circuito", hint: "Rejilla de luz y estelas" },
 ];
 
+/* fondos de cielo con nubes de algodón, atardeceres y noches (estilo de fondo de animación, arte propio por código) */
+export const ANIME_WALLS = [
+  { id: "cielo-verano",    name: "Verano",       hint: "Nubes altas sobre el potrero" },
+  { id: "cielo-atardecer", name: "Arrebol",      hint: "Nubes encendidas sobre la ciudad" },
+  { id: "cielo-ciudad",    name: "Ciudad",       hint: "Ventanas encendidas de noche" },
+  { id: "cielo-estrellas", name: "Estrellas",    hint: "Vía láctea sobre la loma" },
+  { id: "cielo-nubes",     name: "Mar de nubes", hint: "Amanecer por encima de las nubes" },
+];
+
 /* Fotos (licencia CC0, Wikimedia Commons), en web/public/fondos. Combinan con el tema Grafito,
    que las pasa a blanco y negro. Autor y enlace se muestran en Ajustes como crédito. */
 const C = "https://commons.wikimedia.org/wiki/File:";
@@ -376,6 +385,148 @@ const SCENES = {
   },
 };
 
+/* ---------------- cielos (fondos de animación) ---------------- */
+const sky = (g, W, H, stops, to = 1) => { const s = g.createLinearGradient(0, 0, 0, H * to); stops.forEach(([o, c]) => s.addColorStop(o, c)); g.fillStyle = s; g.fillRect(0, 0, W, H); };
+/** cúmulo: bolas de algodón con cara iluminada arriba, sombra abajo y, si se pide, borde encendido por debajo */
+function cumulus(g, k, x, y, w, h, { lit, shade, rim, n, below }) {
+  const { rand, u } = k, puffs = [];
+  const count = n || Math.min(70, Math.round(16 + w / (26 * u)));
+  for (let i = 0; i < count; i++) {
+    const t = rand() * 2 - 1, dome = 1 - t * t, r = h * (0.16 + rand() * 0.2) * (0.55 + dome * 0.7);
+    puffs.push([x + t * w * 0.42, y - r * 0.7 - dome * h * 0.6 * (0.4 + rand() * 0.6), r]);
+  }
+  // base: bolitas pequeñas casi alineadas, para que el fondo sea plano pero no recto
+  for (let i = 0, m = Math.max(4, Math.ceil(w * 0.9 / (h * 0.2))); i < m; i++) { const t = (i / (m - 1)) * 2 - 1, r = h * (0.1 + rand() * 0.07) * (1 - Math.abs(t) * 0.35); puffs.push([x + t * w * 0.44, y - r - rand() * h * 0.02, r, 1]); }
+  puffs.sort((a, b) => a[1] - b[1]); // de arriba abajo: cada bolita de abajo tapa la sombra de la de arriba y se notan los bultos
+  const path = () => { g.beginPath(); for (const [px, py, r] of puffs) { g.moveTo(px + r, py); g.arc(px, py, r, 0, Math.PI * 2); } g.roundRect(x - w * 0.45, y - h * 0.16, w * 0.9, h * 0.16, h * 0.08); g.moveTo(x + w * 0.38, y - h * 0.3); g.ellipse(x, y - h * 0.3, w * 0.38, h * 0.28, 0, 0, Math.PI * 2); };
+  g.fillStyle = shade; path(); g.fill();
+  g.save(); path(); g.clip();
+  if (below) { // atardecer: luz cálida de abajo, borde de arriba en sombra
+    g.fillStyle = lit; g.fillRect(x - w, y - h * 1.4, w * 2, h * 1.5);
+    const tg = g.createLinearGradient(0, y - h * 1.05, 0, y - h * 0.35); tg.addColorStop(0, shade + "d9"); tg.addColorStop(1, shade + "00"); g.fillStyle = tg; g.fillRect(x - w, y - h * 1.05, w * 2, h * 0.7); g.fillStyle = shade + "d9"; g.fillRect(x - w, y - h * 1.6, w * 2, h * 0.55);
+  } else for (const [px, py, r, base] of puffs) {
+    g.fillStyle = shade; g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+    if (base) continue; // la base queda en sombra: fondo plano y oscuro, como en los cúmulos de verdad
+    g.fillStyle = lit; g.beginPath(); g.arc(px - r * 0.08, py - r * 0.2, r * 0.86, 0, Math.PI * 2); g.fill();
+  }
+  if (!below) { const lg = g.createLinearGradient(0, y - h * 0.34, 0, y); lg.addColorStop(0, shade + "00"); lg.addColorStop(0.6, shade + "66"); lg.addColorStop(1, shade + "cc");
+  g.fillStyle = lg; g.fillRect(x - w, y - h * 0.34, w * 2, h * 0.34); }
+  if (rim) { const rg = g.createLinearGradient(0, y - h * 0.3, 0, y); rg.addColorStop(0, rim + "00"); rg.addColorStop(1, rim + "b3"); g.fillStyle = rg; g.fillRect(x - w, y - h * 0.3, w * 2, h * 0.3); }
+  g.restore();
+}
+/** cirros: trazos largos y finos */
+function cirrus(g, k, n, top, bottom, color) {
+  const { W, H, u, rand } = k; g.save(); g.fillStyle = color;
+  for (let i = 0; i < n; i++) { const x = rand() * W, y = H * (top + rand() * (bottom - top)), l = (120 + rand() * 260) * u, th = (2 + rand() * 5) * u;
+    g.globalAlpha = 0.25 + rand() * 0.35; g.beginPath(); g.ellipse(x, y, l, th, -0.06 + rand() * 0.04, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
+function skyline(g, k, base, minH, maxH, wMin, wMax, color, win, p) {
+  const { W, u, rand } = k; let x = -10 * u;
+  while (x < W) {
+    const w = (wMin + rand() * (wMax - wMin)) * u, h = (minH + rand() * (maxH - minH)) * u;
+    g.fillStyle = color; g.fillRect(x, base - h, w, h + 2);
+    if (rand() < 0.25) g.fillRect(x + w * 0.3, base - h - 8 * u, w * 0.4, 8 * u); // cuarto de máquinas
+    if (win) for (let wy = base - h + 6 * u; wy < base - 6 * u; wy += 9 * u) for (let wx = x + 4 * u; wx < x + w - 6 * u; wx += 8 * u)
+      if (rand() < p) { g.fillStyle = win[Math.floor(rand() * win.length)]; g.fillRect(wx, wy, 4 * u, 5 * u); }
+    x += w + rand() * 6 * u;
+  }
+}
+Object.assign(SCENES, {
+  "cielo-verano"(g, k) {
+    const { W, H, u, rand } = k;
+    sky(g, W, H, [[0, "#1554c4"], [0.45, "#3d8be6"], [0.78, "#9fcdf4"], [1, "#d8ecfb"]], 0.78);
+    cirrus(g, k, 10, 0.04, 0.22, "#ffffff");
+    cumulus(g, k, W * 0.66, H * 0.66, W * 0.42, H * 0.46, { lit: "#ffffff", shade: "#b4c4e6" });
+    cumulus(g, k, W * 0.2, H * 0.58, W * 0.22, H * 0.16, { lit: "#ffffff", shade: "#c2d0ec" });
+    cumulus(g, k, W * 0.97, H * 0.5, W * 0.2, H * 0.14, { lit: "#ffffff", shade: "#c2d0ec" });
+    g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(W * 0.08, H * 0.2); g.lineTo(W * 0.36, H * 0.08); g.stroke(); // estela de avión
+    k.ridge(H * 0.76, 22 * u, 3, 6 * u, "#2f7a45", 0.4); // árboles lejanos
+    const field = k.ridge(H * 0.82, 16 * u, 1.6, 2 * u, "#58ad3e", 0.5);
+    g.fillStyle = "#7cc653"; for (let i = 0; i < 500; i++) { const x = rand() * W, y = field(x) + rand() * (H - field(x)); g.fillRect(x, y, 1.4 * u, (6 + rand() * 10) * u); }
+    // postes de luz y cables
+    const pole = (x, h) => { g.fillStyle = "#24303f"; g.fillRect(x - 3 * u, H - h, 6 * u, h); g.fillRect(x - 36 * u, H - h + 18 * u, 72 * u, 5 * u); g.fillRect(x - 26 * u, H - h + 40 * u, 52 * u, 4 * u); return [x, H - h + 18 * u]; };
+    const a = pole(W * 0.2, H * 0.62), b = pole(W * 0.83, H * 0.5);
+    g.strokeStyle = "#24303f"; g.lineWidth = 1.6 * u;
+    for (const d of [-32, -12, 12, 32]) { g.beginPath(); g.moveTo(-10, a[1] + 60 * u); g.quadraticCurveTo(a[0] * 0.5, a[1] + 90 * u, a[0] + d * u, a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, a[1] + 70 * u, b[0] + d * u, b[1]); g.quadraticCurveTo((b[0] + W) / 2, b[1] + 50 * u, W + 10, b[1] + 30 * u); g.stroke(); }
+  },
+  "cielo-atardecer"(g, k) {
+    const { W, H, u, rand } = k, hz = H * 0.8;
+    sky(g, W, H, [[0, "#272a6e"], [0.3, "#6a4b9c"], [0.55, "#d9708e"], [0.78, "#ffad6a"], [1, "#ffd994"]], 0.82);
+    const sx = W * 0.7, sy = hz - 30 * u, halo = g.createRadialGradient(sx, sy, 0, sx, sy, 260 * u);
+    halo.addColorStop(0, "rgba(255,236,190,.55)"); halo.addColorStop(1, "rgba(255,236,190,0)"); g.fillStyle = halo; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fff3d2"; g.beginPath(); g.arc(sx, sy, 46 * u, 0, Math.PI * 2); g.fill();
+    cirrus(g, k, 14, 0.06, 0.3, "#f2a7b8");
+    cumulus(g, k, W * 0.26, H * 0.46, W * 0.44, H * 0.28, { lit: "#ffb98f", shade: "#76528f", rim: "#ffd59c", below: true });
+    cumulus(g, k, W * 0.8, H * 0.3, W * 0.34, H * 0.18, { lit: "#f3a99c", shade: "#664c8c", rim: "#ffcf9c", below: true });
+    cumulus(g, k, W * 0.52, H * 0.66, W * 0.7, H * 0.15, { lit: "#ffc58f", shade: "#87598f", rim: "#ffe0a8", n: 34, below: true });
+    k.ridge(hz, 60 * u, 2.2, 8 * u, "#4a3466", 0.3);
+    skyline(g, k, H * 0.9, 30, 140, 26, 60, "#2e2148", ["#ffcf7a", "#ffe3a8"], 0.12);
+    g.fillStyle = "#1c1430"; g.fillRect(0, H * 0.9, W, H * 0.1);
+    // baranda del puente en primer plano
+    g.fillRect(0, H * 0.93, W, 5 * u); for (let x = 0; x < W; x += 34 * u) g.fillRect(x, H * 0.93, 4 * u, H * 0.07);
+    void rand;
+  },
+  "cielo-ciudad"(g, k) {
+    const { W, H, u, rand } = k;
+    sky(g, W, H, [[0, "#070b26"], [0.5, "#1d1c55"], [0.8, "#4a2f74"], [1, "#7a4a86"]], 0.85);
+    k.stars(260, "#dfe6ff", 0.5);
+    // luna creciente (recortada en un lienzo aparte)
+    const mc = document.createElement("canvas"); mc.width = mc.height = Math.ceil(140 * u); const mg = mc.getContext("2d"), m = mc.width / 2;
+    mg.fillStyle = "#fff4d6"; mg.beginPath(); mg.arc(m, m, m * 0.72, 0, Math.PI * 2); mg.fill();
+    mg.globalCompositeOperation = "destination-out"; mg.beginPath(); mg.arc(m + m * 0.36, m - m * 0.18, m * 0.66, 0, Math.PI * 2); mg.fill();
+    g.drawImage(mc, W * 0.16, H * 0.12);
+    cirrus(g, k, 8, 0.2, 0.42, "#8a78c4");
+    skyline(g, k, H * 0.86, 120, 330, 40, 90, "#2b2660", ["#7f8fd6", "#c7b6ff"], 0.08);
+    skyline(g, k, H * 0.92, 80, 250, 50, 110, "#1a1840", ["#ffd27a", "#ffe9b0", "#9fd3ff"], 0.22);
+    // torre con luz de aviso
+    const tx = W * 0.72; g.fillStyle = "#14122f"; g.beginPath(); g.moveTo(tx - 22 * u, H * 0.92); g.lineTo(tx, H * 0.3); g.lineTo(tx + 22 * u, H * 0.92); g.fill();
+    g.fillRect(tx - 1.5 * u, H * 0.22, 3 * u, H * 0.08); g.fillStyle = "#ff5a4e"; g.beginPath(); g.arc(tx, H * 0.22, 3.5 * u, 0, Math.PI * 2); g.fill();
+    skyline(g, k, H + 2, 40, 120, 70, 160, "#0c0b22", ["#ffcf80", "#ffe7b8"], 0.3);
+    // azotea en primer plano con tanque de agua
+    g.fillStyle = "#07061a"; g.fillRect(0, H * 0.94, W, H * 0.06);
+    const wx = W * 0.08; g.fillRect(wx, H * 0.86, 70 * u, 40 * u); for (const d of [6, 30, 54]) g.fillRect(wx + d * u, H * 0.86 + 40 * u, 5 * u, H * 0.08);
+    void rand;
+  },
+  "cielo-estrellas"(g, k) {
+    const { W, H, u, rand } = k;
+    sky(g, W, H, [[0, "#040818"], [0.55, "#0e1d48"], [1, "#22427c"]], 0.9);
+    // vía láctea: velos de color y polvo de estrellas en diagonal
+    for (let i = 0; i < 26; i++) { const t = rand(), x = t * W, y = H * (0.62 - t * 0.5) + (rand() - 0.5) * H * 0.12, r = (60 + rand() * 120) * u;
+      const v = g.createRadialGradient(x, y, 0, x, y, r), c = ["120,90,200", "70,150,200", "200,120,180"][i % 3];
+      v.addColorStop(0, `rgba(${c},.16)`); v.addColorStop(1, `rgba(${c},0)`); g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 2600; i++) { const t = rand(), x = t * W, y = H * (0.62 - t * 0.5) + (rand() - 0.5) * H * 0.22 * (0.3 + rand());
+      g.fillStyle = `rgba(230,236,255,${(0.1 + rand() * 0.5).toFixed(2)})`; g.fillRect(x, y, u, u); }
+    k.stars(900, "#ffffff", 0.85);
+    g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.2 * u; // destellos en cruz
+    for (let i = 0; i < 14; i++) { const x = rand() * W, y = rand() * H * 0.7, l = (5 + rand() * 7) * u; g.beginPath(); g.moveTo(x - l, y); g.lineTo(x + l, y); g.moveTo(x, y - l); g.lineTo(x, y + l); g.stroke(); }
+    for (let i = 0; i < 3; i++) { const x = W * (0.2 + rand() * 0.6), y = H * (0.08 + rand() * 0.3), l = (90 + rand() * 120) * u; // estrellas fugaces
+      const s = g.createLinearGradient(x, y, x - l, y - l * 0.4); s.addColorStop(0, "rgba(255,255,255,.9)"); s.addColorStop(1, "rgba(255,255,255,0)");
+      g.strokeStyle = s; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l, y - l * 0.4); g.stroke(); }
+    const hill = k.ridge(H * 0.86, 50 * u, 1.3, 3 * u, "#070b17", 0);
+    // árbol solo y casita con la ventana encendida
+    const tx = W * 0.26, ty = hill(tx); g.fillStyle = "#070b17"; g.fillRect(tx - 4 * u, ty - 90 * u, 8 * u, 92 * u);
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(tx + (rand() - 0.5) * 90 * u, ty - 100 * u - rand() * 60 * u, (24 + rand() * 18) * u, 0, Math.PI * 2); g.fill(); }
+    const hx = W * 0.68, hy = hill(hx); g.fillRect(hx, hy - 34 * u, 58 * u, 36 * u); g.beginPath(); g.moveTo(hx - 8 * u, hy - 34 * u); g.lineTo(hx + 29 * u, hy - 60 * u); g.lineTo(hx + 66 * u, hy - 34 * u); g.fill();
+    g.fillStyle = "#ffcf7a"; g.fillRect(hx + 12 * u, hy - 24 * u, 12 * u, 10 * u);
+    g.fillStyle = "#070b17"; for (let x = 0; x < W; x += 3 * u) { const h = (6 + rand() * 16) * u; g.fillRect(x, hill(x) - h, 1.2 * u, h); } // pasto alto
+  },
+  "cielo-nubes"(g, k) {
+    const { W, H, u } = k;
+    sky(g, W, H, [[0, "#7fa9e6"], [0.4, "#b9c9ee"], [0.68, "#f6d2c6"], [1, "#ffe6c4"]], 0.75);
+    const sx = W * 0.32, sy = H * 0.6, halo = g.createRadialGradient(sx, sy, 0, sx, sy, 320 * u);
+    halo.addColorStop(0, "rgba(255,244,220,.7)"); halo.addColorStop(1, "rgba(255,244,220,0)"); g.fillStyle = halo; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fffaf0"; g.beginPath(); g.arc(sx, sy, 38 * u, 0, Math.PI * 2); g.fill();
+    cirrus(g, k, 12, 0.05, 0.35, "#ffffff");
+    // cumbre que asoma
+    g.fillStyle = "#8a90b4"; g.beginPath(); g.moveTo(W * 0.62, H * 0.72); g.lineTo(W * 0.78, H * 0.36); g.lineTo(W * 0.83, H * 0.42); g.lineTo(W * 0.96, H * 0.72); g.fill();
+    g.fillStyle = "#f4f1fa"; g.beginPath(); g.moveTo(W * 0.74, H * 0.45); g.lineTo(W * 0.78, H * 0.36); g.lineTo(W * 0.83, H * 0.42); g.lineTo(W * 0.8, H * 0.47); g.lineTo(W * 0.77, H * 0.44); g.fill();
+    // mar de nubes en filas, de la lejana a la cercana
+    for (let r = 0; r < 4; r++) { const y = H * (0.7 + r * 0.1), h = H * (0.08 + r * 0.05);
+      for (let x = -0.1; x < 1.1; x += 0.22 - r * 0.02) cumulus(g, k, W * (x + (r % 2) * 0.1), y, W * (0.3 + r * 0.06), h, { lit: "#fff7ee", shade: ["#cdbfdc", "#c3b4d6", "#b8a8cf", "#ab9cc6"][r], n: 22 }); }
+    void u;
+  },
+});
 /* ---------------- render + caché ---------------- */
 const cache = new Map();
 export function renderWall(id, w, h) {
@@ -385,7 +536,7 @@ export function renderWall(id, w, h) {
   const rand = rng([...id].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7));
   const k = makeKit(g, w, h, rand);
   scene(g, k);
-  if (!id.startsWith("era-")) k.grain(id === "tinta" || id === "noche" ? 0.05 : 0.1); // las épocas sin grano de papel
+  if (!id.startsWith("era-") && !id.startsWith("cielo-")) k.grain(id === "tinta" || id === "noche" ? 0.05 : 0.1); else if (id.startsWith("cielo-")) k.grain(0.035); // las épocas sin grano de papel
   return c;
 }
 /** URL (blob) del fondo a la resolución de la pantalla, cacheada */
@@ -396,4 +547,4 @@ export async function wallUrl(id, w = Math.min(2560, Math.round(screen.width * (
   const p = new Promise(res => { const c = renderWall(id, w, h); c.toBlob(b => res(URL.createObjectURL(b)), "image/jpeg", 0.9); });
   cache.set(key, p); return p;
 }
-export const isWall = (id) => WALLS.some(w => w.id === id) || ERA_WALLS.some(w => w.id === id) || !!photoOf(id);
+export const isWall = (id) => WALLS.some(w => w.id === id) || ERA_WALLS.some(w => w.id === id) || ANIME_WALLS.some(w => w.id === id) || !!photoOf(id);

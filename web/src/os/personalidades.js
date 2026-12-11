@@ -14,7 +14,7 @@ export const PERSONALITIES = [
 ];
 export const personalityOf = (skin) => skin === "moderno" ? "moderno" : skin === "studio" ? "studio" : "clasico";
 export const MODERN_ACCENT = "#4c8dff";
-export const MODERN_WALL = "noche";
+export const MODERN_WALL = "cielo-ciudad";
 
 /* ---------- categorías del lanzador Moderno ---------- */
 export const CATEGORIES = [
@@ -41,7 +41,7 @@ export const categoryOf = (id) => CAT_OF[id] || "utilidades";
 /* ---------- Studio ---------- */
 export const STUDIO_DEFAULT = {
   name: "Mi tema", base: "moderno", accent: "#4c8dff", bar: "#14203a", panel: "#1b2944", text: "#e8eefb",
-  wallpaper: "noche", dock: "float", icons: "squircle", sound: "moderno", font: "Onest", radius: 12,
+  wallpaper: "cielo-ciudad", dock: "float", icons: "squircle", sound: "moderno", font: "Onest", radius: 12,
 };
 export const STUDIO_DOCKS = [["float", "Flotante", "dock_to_bottom"], ["bar", "Barra abajo", "call_to_action"], ["rail", "Riel lateral", "dock_to_right"]];
 export const STUDIO_ICONS = [["squircle", "Redondeados"], ["round", "Círculos"], ["square", "Cuadrados"]];

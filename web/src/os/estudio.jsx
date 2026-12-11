@@ -8,17 +8,17 @@
 import React from "react";
 import { Ic, toast } from "./ui.jsx";
 import { Row, Segmented, WallThumb } from "./apps4.jsx";
-import { WALLS, ERA_WALLS, PHOTO_WALLS } from "./wallpapers.js";
+import { WALLS, ERA_WALLS, ANIME_WALLS, PHOTO_WALLS } from "./wallpapers.js";
 import { SOUND_SCHEMES, playEra, setStudioSound } from "./sonidos.js";
 import { STUDIO_DEFAULT, STUDIO_DOCKS, STUDIO_ICONS, cleanStudio, contrast } from "./personalidades.js";
 const { useRef } = React;
 
 const FONTS = [["Onest", "Onest"], ["Hanken Grotesk", "Hanken"], ["Space Grotesk", "Space"], ["Lato", "Lato"], ["JetBrains Mono", "Mono"]];
 const PRESETS = [
-  { name: "Noche", base: "moderno", accent: "#4c8dff", bar: "#0f1830", panel: "#17233d", text: "#e4ebf8", wallpaper: "noche", dock: "float", icons: "squircle", sound: "moderno", font: "Onest", radius: 10 },
+  { name: "Noche", base: "moderno", accent: "#4c8dff", bar: "#0f1830", panel: "#17233d", text: "#e4ebf8", wallpaper: "cielo-estrellas", dock: "float", icons: "squircle", sound: "moderno", font: "Onest", radius: 10 },
   { name: "Bosque", base: "moderno", accent: "#4fae6b", bar: "#13231a", panel: "#1b3124", text: "#e3f1e6", wallpaper: "cafetal", dock: "float", icons: "round", sound: "grafito", font: "Hanken Grotesk", radius: 14 },
   { name: "Arcilla", base: "sotos", accent: "#c4532f", bar: "#f6efe3", panel: "#ece2d0", text: "#2a231c", wallpaper: "paramo", dock: "bar", icons: "squircle", sound: "prado", font: "Space Grotesk", radius: 6 },
-  { name: "Tiza", base: "moderno", accent: "#3c6fd8", bar: "#eef1f6", panel: "#e1e6ee", text: "#18202e", wallpaper: "papel", dock: "rail", icons: "square", sound: "mosaico", font: "Lato", radius: 4 },
+  { name: "Tiza", base: "moderno", accent: "#3c6fd8", bar: "#eef1f6", panel: "#e1e6ee", text: "#18202e", wallpaper: "cielo-verano", dock: "rail", icons: "square", sound: "mosaico", font: "Lato", radius: 4 },
 ];
 
 function Swatch({ label, value, onChange }) {
@@ -51,7 +51,7 @@ export function StudioEditor({ settings, update }) {
     catch { toast("Ese archivo no es un tema de Studio", { error: true }); }
   };
   const textOk = contrast(s.text, s.bar) >= 4.5 && contrast(s.text, s.panel) >= 4.5;
-  const walls = [...WALLS, ...ERA_WALLS, ...PHOTO_WALLS];
+  const walls = [...ANIME_WALLS, ...WALLS, ...ERA_WALLS, ...PHOTO_WALLS];
   return <div className="st-editor">
     <div className="st-preview" style={{ "--p-bar": s.bar, "--p-panel": s.panel, "--p-text": s.text, "--p-accent": s.accent, "--p-radius": s.radius + "px" }} aria-hidden="true">
       <i className="st-p-bar" /><i className={"st-p-win" + (s.base === "sotos" && settings.theme !== "dark" ? " paper" : "")} /><i className={"st-p-dock " + s.dock}><em /><em /><em /><em /></i>
