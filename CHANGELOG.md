@@ -6,6 +6,9 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 ## 3.11.0 — en desarrollo
 
 ### Nuevo
+- **Almacenamiento (NAS)**: Sotos Storage Engine, un servicio aparte que administra los discos de un mini PC con Debian 13 — salud SMART, volúmenes, RAID 1/5/6/10 con mdadm, pools Btrfs, carpetas compartidas por SMB y SFTP enjaulado, usuarios y grupos del NAS, ACL y cuotas, instantáneas programadas con recuperación que nunca sobrescribe, copias a otro disco u otro NAS por SSH, alertas a los administradores y un registro encadenado de cada operación. Lo que borra datos pide escribir el nombre del disco. Nueva app **Almacenamiento** (solo administradores, también en el celular). Instalación: `sudo storage/instalar.sh`.
+- **Transparencias**: en Moderno y Studio la barra, el dock, el lanzador, los paneles y los títulos de las ventanas son de vidrio esmerilado que toma el color del fondo. Ajustes → Apariencia → Transparencias (Sí / Sólido); respeta "reducir transparencia" del sistema.
+- **Íconos con volumen**: los íconos de Moderno tienen degradado, luz y sombra del símbolo.
 - **Tres personalidades** (Ajustes → Apariencia):
   - **Clásico**: Sotos, Grafito y los temas de época, como hasta ahora.
   - **Moderno**: azul noche plano, dock flotante, lanzador con buscador y categorías, y ajustes rápidos con el estado del servidor, las direcciones de la red, el almacenamiento y atajos.

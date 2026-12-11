@@ -34,7 +34,7 @@ const CAT_OF = {
   paint: "creatividad", diagrams: "creatividad", whiteboard: "creatividad", code: "creatividad",
   comprimidos: "utilidades", dns: "utilidades", descargas: "utilidades", vault: "utilidades", terminal: "utilidades", nas: "utilidades", donar: "utilidades",
   games: "juegos",
-  settings: "sistema", control: "sistema", admin: "sistema", store: "sistema", trash: "sistema",
+  settings: "sistema", control: "sistema", admin: "sistema", almacen: "sistema", store: "sistema", trash: "sistema",
 };
 export const categoryOf = (id) => CAT_OF[id] || "utilidades";
 

@@ -1,0 +1,19 @@
+{
+  "json_format_version": [1, 0],
+  "smartctl": { "version": [7, 4], "exit_status": 64 },
+  "device": { "name": "/dev/sdb", "type": "sat", "protocol": "ATA" },
+  "model_family": "Western Digital Red Plus",
+  "model_name": "WDC WD40EFPX-68C6CN0",
+  "serial_number": "WD-WX98B7654321",
+  "user_capacity": { "blocks": 7814037168, "bytes": 4000787030016 },
+  "smart_status": { "passed": true },
+  "ata_smart_attributes": { "revision": 16, "table": [
+    { "id": 5, "name": "Reallocated_Sector_Ct", "value": 199, "worst": 199, "thresh": 140, "raw": { "value": 8, "string": "8" } },
+    { "id": 9, "name": "Power_On_Hours", "value": 97, "worst": 97, "thresh": 0, "raw": { "value": 2479, "string": "2479" } },
+    { "id": 194, "name": "Temperature_Celsius", "value": 104, "worst": 98, "thresh": 0, "raw": { "value": 54, "string": "54" } },
+    { "id": 197, "name": "Current_Pending_Sector", "value": 200, "worst": 200, "thresh": 0, "raw": { "value": 2, "string": "2" } },
+    { "id": 198, "name": "Offline_Uncorrectable", "value": 100, "worst": 253, "thresh": 0, "raw": { "value": 0, "string": "0" } }
+  ] },
+  "power_on_time": { "hours": 2479 },
+  "temperature": { "current": 54 }
+}

@@ -1,0 +1,10 @@
+MD_LEVEL=raid1
+MD_DEVICES=2
+MD_METADATA=1.2
+MD_UUID=aaaa1111:bbbbcccc:ddddeeee:ffff0000
+MD_DEVNAME=datos
+MD_NAME=nas:datos
+MD_DEVICE_dev_sda1_ROLE=0
+MD_DEVICE_dev_sda1_DEV=/dev/sda1
+MD_DEVICE_dev_sdb1_ROLE=1
+MD_DEVICE_dev_sdb1_DEV=/dev/sdb1

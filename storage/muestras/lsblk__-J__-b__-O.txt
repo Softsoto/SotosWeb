@@ -1,0 +1,37 @@
+{
+   "blockdevices": [
+      {"name":"nvme0n1", "path":"/dev/nvme0n1", "type":"disk", "size":256060514304, "model":"Samsung SSD 980 256GB", "serial":"S64BNJ0R123456", "vendor":null, "rota":false, "tran":"nvme", "rm":false, "fstype":null, "label":null, "uuid":null, "mountpoints":[null],
+         "children": [
+            {"name":"nvme0n1p1", "path":"/dev/nvme0n1p1", "type":"part", "size":536870912, "rota":false, "rm":false, "fstype":"vfat", "label":null, "uuid":"A1B2-C3D4", "mountpoints":["/boot/efi"]},
+            {"name":"nvme0n1p2", "path":"/dev/nvme0n1p2", "type":"part", "size":254000000000, "rota":false, "rm":false, "fstype":"ext4", "label":null, "uuid":"11111111-2222-3333-4444-555555555555", "mountpoints":["/"]},
+            {"name":"nvme0n1p3", "path":"/dev/nvme0n1p3", "type":"part", "size":1500000000, "rota":false, "rm":false, "fstype":"swap", "label":null, "uuid":"99999999-2222-3333-4444-555555555555", "mountpoints":["[SWAP]"]}
+         ]
+      },
+      {"name":"sda", "path":"/dev/sda", "type":"disk", "size":4000787030016, "model":"WDC WD40EFPX-68C", "serial":"WD-WX12A3456789", "vendor":"ATA     ", "rota":true, "tran":"sata", "rm":false, "fstype":null, "label":null, "uuid":null, "mountpoints":[null],
+         "children": [
+            {"name":"sda1", "path":"/dev/sda1", "type":"part", "size":4000785104896, "rota":true, "rm":false, "fstype":"linux_raid_member", "label":"nas:datos", "uuid":"aaaa1111-bbbb-cccc-dddd-eeeeffff0000", "mountpoints":[null],
+               "children": [
+                  {"name":"md0", "path":"/dev/md0", "type":"raid1", "size":4000651935744, "rota":true, "rm":false, "fstype":"ext4", "label":"datos", "uuid":"0d0d0d0d-1111-2222-3333-444444444444", "mountpoints":["@VOL@/datos"]}
+               ]
+            }
+         ]
+      },
+      {"name":"sdb", "path":"/dev/sdb", "type":"disk", "size":4000787030016, "model":"WDC WD40EFPX-68C", "serial":"WD-WX98B7654321", "vendor":"ATA     ", "rota":true, "tran":"sata", "rm":false, "fstype":null, "label":null, "uuid":null, "mountpoints":[null],
+         "children": [
+            {"name":"sdb1", "path":"/dev/sdb1", "type":"part", "size":4000785104896, "rota":true, "rm":false, "fstype":"linux_raid_member", "label":"nas:datos", "uuid":"aaaa1111-bbbb-cccc-dddd-eeeeffff0000", "mountpoints":[null],
+               "children": [
+                  {"name":"md0", "path":"/dev/md0", "type":"raid1", "size":4000651935744, "rota":true, "rm":false, "fstype":"ext4", "label":"datos", "uuid":"0d0d0d0d-1111-2222-3333-444444444444", "mountpoints":["@VOL@/datos"]}
+               ]
+            }
+         ]
+      },
+      {"name":"sdc", "path":"/dev/sdc", "type":"disk", "size":2000398934016, "model":"ST2000VN004-2E41", "serial":"Z4Z1ABCD", "vendor":"ATA     ", "rota":true, "tran":"sata", "rm":false, "fstype":null, "label":null, "uuid":null, "mountpoints":[null]},
+      {"name":"sdd", "path":"/dev/sdd", "type":"disk", "size":1000204886016, "model":"CT1000MX500SSD1", "serial":"2204E6012345", "vendor":"ATA     ", "rota":false, "tran":"sata", "rm":false, "fstype":"btrfs", "label":"fotos", "uuid":"f0f0f0f0-1111-2222-3333-444444444444", "mountpoints":["@VOL@/fotos"]},
+      {"name":"sde", "path":"/dev/sde", "type":"disk", "size":1000204886016, "model":"CT1000MX500SSD1", "serial":"2204E6067890", "vendor":"ATA     ", "rota":false, "tran":"sata", "rm":false, "fstype":"btrfs", "label":"fotos", "uuid":"f0f0f0f0-1111-2222-3333-444444444444", "mountpoints":[null]},
+      {"name":"sdf", "path":"/dev/sdf", "type":"disk", "size":64023257088, "model":"USB DISK 3.0", "serial":"070B1234", "vendor":"Generic ", "rota":false, "tran":"usb", "rm":true, "fstype":null, "label":null, "uuid":null, "mountpoints":[null],
+         "children": [
+            {"name":"sdf1", "path":"/dev/sdf1", "type":"part", "size":64022208512, "rota":false, "rm":true, "fstype":"exfat", "label":"USB", "uuid":"1234-ABCD", "mountpoints":[null]}
+         ]
+      }
+   ]
+}

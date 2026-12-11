@@ -39,6 +39,7 @@ const APPS = [
   { id: "donar",   name: "Contribuir",   icon: "volunteer_activism", color: "#c4532f", comp: "ContributeApp", size: { w: 760, h: 620 } },
   { id: "control", name: "Panel de control", icon: "tune",     color: "#3b6e8f", comp: "ControlPanelApp", size: { w: 980, h: 660 } },
   { id: "admin",   name: "Administración", icon: "admin_panel_settings", color: "#3b4046", comp: "AdminApp", size: { w: 1080, h: 700 }, adminOnly: true },
+  { id: "almacen", name: "Almacenamiento", icon: "hard_drive", color: "#3d5a80", comp: "AlmacenApp", size: { w: 1020, h: 680 }, adminOnly: true },
   { id: "settings",name: "Ajustes",   icon: "settings",          color: "#6f6a60", comp: "SettingsApp",  size: { w: 720, h: 540 } },
   { id: "web",     name: "Web",       icon: "public",            color: "#2a7f8f", comp: "WebViewApp",   size: { w: 1000, h: 670 } },
   { id: "store",   name: "Tienda",    icon: "shopping_bag",      color: "#7a3e6b", comp: "StoreApp",     size: { w: 800, h: 560 } },

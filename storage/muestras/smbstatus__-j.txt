@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-11T10:21:04.123456-0500",
+  "version": "4.21.4-Debian",
+  "smb_conf": "/etc/samba/smb.conf",
+  "sessions": {
+    "3317921": { "session_id": "3317921", "server_id": { "pid": "2112" }, "uid": 1001, "gid": 990, "username": "ana", "groupname": "sotos-nas", "remote_machine": "192.168.1.40", "hostname": "ipv4:192.168.1.40:51220", "session_dialect": "SMB3_11", "encryption": { "cipher": "AES-128-GCM", "degree": "full" }, "signing": { "cipher": "AES-128-GMAC", "degree": "full" } }
+  },
+  "tcons": {
+    "1442": { "service": "familia", "server_id": { "pid": "2112" }, "tcon_id": "1442", "session_id": "3317921", "machine": "192.168.1.40", "connected_at": "2026-12-11T10:15:00-0500" }
+  },
+  "open_files": {}
+}

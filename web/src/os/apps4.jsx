@@ -398,6 +398,10 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
                 <Ic name={p.icon} size={22} /><b>{p.label}</b><span>{p.desc}</span></button>)}
             </div>
             {personalityOf(settings.skin) === "moderno" && <div className="persona-note"><Ic name="info" size={17} /> Abre las apps desde el primer botón del dock (con buscador y categorías) y los ajustes rápidos desde <Ic name="tune" size={15} /> en la barra superior.</div>}
+            {personalityOf(settings.skin) !== "clasico" && <Row label="Transparencias" desc="Barra, dock, menús y títulos de ventana dejan ver el fondo, desenfocado">
+              <Segmented value={settings.glass === false ? "n" : "y"} onChange={v => update("glass", v === "y")}
+                options={[{ v: "y", label: "Sí", icon: "blur_on" }, { v: "n", label: "Sólido", icon: "square" }]} />
+            </Row>}
             <Row label="En el celular" desc="Pantalla de inicio cuando abres Sotos en una pantalla angosta">
               <select className="st-input" value={settings.mobile || "clasico"} onChange={e => update("mobile", e.target.value)} aria-label="Estilo en el celular">
                 {MOBILE_STYLES.map(m => <option key={m.v} value={m.v}>{m.label}</option>)}

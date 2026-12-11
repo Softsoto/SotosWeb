@@ -1,0 +1,10 @@
+[/dev/sdd].write_io_errs    0
+[/dev/sdd].read_io_errs     0
+[/dev/sdd].flush_io_errs    0
+[/dev/sdd].corruption_errs  0
+[/dev/sdd].generation_errs  0
+[/dev/sde].write_io_errs    0
+[/dev/sde].read_io_errs     0
+[/dev/sde].flush_io_errs    0
+[/dev/sde].corruption_errs  3
+[/dev/sde].generation_errs  0

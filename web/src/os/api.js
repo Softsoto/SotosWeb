@@ -14,7 +14,7 @@ export async function api(method, path, body, opts = {}) {
   } catch (e) { throw new ApiError(0, "Sin conexión con el servidor"); }
   if (opts.raw) { if (!r.ok) throw new ApiError(r.status, (await r.json().catch(() => ({}))).error || r.statusText); return r; }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, data.error || r.statusText);
+  if (!r.ok) { const e = new ApiError(r.status, data.error || r.statusText); e.data = data; throw e; }
   return data;
 }
 

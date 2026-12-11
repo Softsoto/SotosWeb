@@ -29,6 +29,7 @@ import { handleOO } from "./oo.mjs";
 import { handleNotifications, handleContacts, handlePresence } from "./social.mjs";
 import { handleInbox } from "./inbox.mjs";
 import { handleNas, nasEnabled } from "./nas.mjs";
+import { handleAlmacen } from "./almacen.mjs";
 import { handleAdmin } from "./admin.mjs";
 import { handleCalendar, handleTasks } from "./agenda.mjs";
 import { handleStore } from "./store.mjs";
@@ -118,6 +119,7 @@ async function handleApi(req, res) {
     case "worlds": return handleWorlds(req, res, rest);
     case "inbox": return handleInbox(req, res, rest);
     case "nas": return handleNas(req, res, rest);
+    case "almacen": return handleAlmacen(req, res, rest);
     case "presence": return handlePresence(req, res);
     case "admin": return handleAdmin(req, res, rest);
     case "calendar": return handleCalendar(req, res, rest);

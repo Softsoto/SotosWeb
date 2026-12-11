@@ -1,0 +1,70 @@
+/* ============================================================
+   Sotos — capa de vidrio para Moderno y Studio  ([data-glass="1"])
+   Barra, dock, lanzador, ajustes rápidos, menús y avisos dejan ver el fondo:
+   el color del tema con transparencia + desenfoque suave y un filo de luz arriba.
+   Las ventanas solo vuelven translúcida la barra de título; el contenido queda sólido.
+   Se apaga en Apariencia (Transparencias) y respeta «reducir transparencia».
+   © 2026 Sebastian Sotomontes
+   ============================================================ */
+[data-glass="1"] {
+  --gl-blur: blur(26px) saturate(170%);
+  --gl-chrome: color-mix(in srgb, var(--mo-chrome) 58%, transparent);
+  --gl-chrome-2: color-mix(in srgb, var(--mo-chrome-2) 52%, transparent);
+  --gl-edge: rgba(255, 255, 255, .14);
+  --gl-lift: inset 0 1px 0 rgba(255, 255, 255, .10);
+  --gl-tint: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  --gl-pop: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+[data-glass="1"][data-theme="light"] { --gl-edge: rgba(255, 255, 255, .22); }
+
+/* ---------- cromo: barra, bandeja, dock, lanzador, ajustes rápidos ---------- */
+[data-glass="1"] :is(.menubar, .dock, .ml-panel, .qs-panel) {
+  background: var(--gl-chrome);
+  -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+  border-color: var(--gl-edge);
+}
+[data-glass="1"] :is(.dock.float, .menubar.tray-bottom, .ml-panel, .qs-panel) { box-shadow: var(--gl-lift), var(--mo-shadow); }
+[data-glass="1"] .menubar:not(.tray-bottom) { box-shadow: var(--gl-lift); }
+[data-glass="1"] :is(.ml-search, .ml-chip:not(.on), .qs-card, .qs-toggle:not(.on)) {
+  background: var(--gl-chrome-2); border-color: rgba(255, 255, 255, .09);
+}
+[data-glass="1"] :is(.ml-app.sel, .ml-app:hover, .ml-icon:hover) { background: rgba(255, 255, 255, .1); }
+[data-glass="1"] .dock.float .dock-tip { background: var(--gl-chrome); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-color: var(--gl-edge); }
+[data-glass="1"] .dock.float .divider { background: rgba(255, 255, 255, .16); }
+/* reflejo del ícono bajo el cursor: el dock «respira» sin brillos */
+[data-glass="1"] .dock.float .dock-item { transition: transform .18s cubic-bezier(.2, .8, .3, 1.2); }
+
+/* ---------- ventanas: barra de título translúcida, cuerpo sólido ---------- */
+[data-glass="1"] .window {
+  background: var(--gl-tint);
+  -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+  border: 1px solid var(--gl-edge);
+}
+[data-glass="1"] .window .titlebar { background: transparent; border-bottom-color: color-mix(in srgb, var(--border) 70%, transparent); }
+[data-glass="1"] .window .win-body { background: var(--surface); }
+[data-glass="1"] .window:not(.focused) .titlebar .title { opacity: .7; }
+/* mientras se arrastra o cambia de tamaño, el vidrio se vuelve sólido (más fluido) */
+[data-glass="1"] .window:is(.dragging, .resizing) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-2); }
+
+/* ---------- menús, avisos, paneles emergentes ---------- */
+[data-glass="1"] :is(.ctx-menu, .menu-drop, .cal-pop, .notif-panel, .acct-panel, .spot, .tr-panel) {
+  background: var(--gl-pop);
+  -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+  border-color: var(--gl-edge) !important;
+}
+[data-glass="1"] .toast { background: color-mix(in srgb, #0d1426 72%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border: 1px solid var(--gl-edge); }
+[data-glass="1"] .widget { background: var(--gl-pop) !important; -webkit-backdrop-filter: var(--gl-blur) !important; backdrop-filter: var(--gl-blur) !important; border-color: var(--gl-edge) !important; }
+[data-glass="1"] .spot-overlay { background: rgba(6, 12, 26, .28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* ---------- celular ---------- */
+[data-glass="1"] :is(.mh-w-clock, .mh-favs) { background: color-mix(in srgb, #111b30 55%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+[data-glass="1"] :is(.mc-search, .mc-card) { background: color-mix(in srgb, #eef1f6 80%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+[data-glass="1"] :is(.mc-drawer, .mh-recents) { background: color-mix(in srgb, #13161d 78%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+
+/* ---------- sin soporte o con «reducir transparencia»: vuelve a sólido ---------- */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  [data-glass="1"] { --gl-chrome: var(--mo-chrome); --gl-chrome-2: var(--mo-chrome-2); --gl-tint: var(--surface-2); --gl-pop: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass="1"] { --gl-chrome: var(--mo-chrome); --gl-chrome-2: var(--mo-chrome-2); --gl-tint: var(--surface-2); --gl-pop: var(--surface); --gl-blur: none; }
+}

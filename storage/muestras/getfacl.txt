@@ -1,0 +1,10 @@
+user::rwx
+user:ana:rwx
+group::r-x
+group:familia:rwx
+mask::rwx
+other::---
+default:user::rwx
+default:group:familia:rwx
+default:mask::rwx
+default:other::---

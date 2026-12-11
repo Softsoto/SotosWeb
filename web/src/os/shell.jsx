@@ -88,8 +88,9 @@ const APP_LOADERS = {
   comprimidos: () => import("./comprimidos.jsx"),
   anuncios: () => import("./anuncios.jsx"),
   dns: () => import("./dns.jsx"),
+  almacen: () => import("./almacen.jsx"),
 };
-const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios", DnsApp: "dns" };
+const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios", DnsApp: "dns", AlmacenApp: "almacen" };
 const lazyCache = {};
 const lazyComp = (name) => lazyCache[name] || (lazyCache[name] = React.lazy(() => APP_LOADERS[COMP_MODULE[name]]().then(m => ({ default: m[name] }))));
 const APP_COMPONENTS = { ...Vault, ...Worlds, ...Contacts, ...Donar, ...Descargas, ...Nas, ...Object.fromEntries(Object.keys(COMP_MODULE).map(k => [k, lazyComp(k)])) };
@@ -744,6 +745,9 @@ function OS() {
     r.setAttribute("data-skin", studio ? studio.base : baseSkin(settings.skin || "sotos"));
     if (studio) { r.setAttribute("data-studio", "1"); r.setAttribute("data-icons", studio.icons); } else { r.removeAttribute("data-studio"); r.removeAttribute("data-icons"); }
     setStudioSound(studio?.sound);
+    // vidrio: Moderno y Studio traen barra, dock y paneles translúcidos (se puede apagar en Apariencia)
+    const glassy = (settings.skin === "moderno" || !!studio) && settings.glass !== false;
+    if (glassy) r.setAttribute("data-glass", "1"); else r.removeAttribute("data-glass");
     if (eraOf(settings.skin)?.base) r.setAttribute("data-variant", settings.skin); else r.removeAttribute("data-variant"); // Núcleo: estructura de Prado con su arte
     setBrandLogo(settings.logo);
     r.setAttribute("data-wallgray", settings.skin === "grafito" && settings.wallGray !== false ? "1" : "0");
@@ -754,7 +758,7 @@ function OS() {
     const sv = studio ? studioVars(studio) : studioVars(cleanStudio({}));
     Object.entries(sv).forEach(([k, v]) => { if (studio) r.style.setProperty(k, v); else if (k.startsWith("--st-")) r.style.removeProperty(k); });
     if (studio) { r.style.removeProperty("--win-shadow"); r.style.removeProperty("--win-border"); }
-  }, [settings.theme, settings.accent, settings.font, settings.winStyle, settings.skin, settings.wallGray, settings.logo, settings.studio]);
+  }, [settings.theme, settings.accent, settings.font, settings.winStyle, settings.skin, settings.wallGray, settings.logo, settings.studio, settings.glass]);
   useEh(() => { applyA11y(settings.a11y); }, [settings.a11y]); // Panel de control → Accesibilidad
 
   // fondo: degradado de la lista o imagen del usuario ("file:<id>")

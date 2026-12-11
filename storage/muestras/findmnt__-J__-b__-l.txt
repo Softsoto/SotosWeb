@@ -1,0 +1,8 @@
+{
+   "filesystems": [
+      {"target":"/", "source":"/dev/nvme0n1p2", "fstype":"ext4", "size":249000000000, "used":21000000000, "avail":215000000000, "options":"rw,relatime,errors=remount-ro"},
+      {"target":"/boot/efi", "source":"/dev/nvme0n1p1", "fstype":"vfat", "size":535805952, "used":6000000, "avail":529805952, "options":"rw,relatime"},
+      {"target":"@VOL@/datos", "source":"/dev/md0", "fstype":"ext4", "size":3936000000000, "used":1450000000000, "avail":2286000000000, "options":"rw,noatime"},
+      {"target":"@VOL@/fotos", "source":"/dev/sdd", "fstype":"btrfs", "size":2000409772032, "used":1820000000000, "avail":170000000000, "options":"rw,noatime,compress=zstd:1,space_cache=v2,subvolid=5,subvol=/"}
+   ]
+}

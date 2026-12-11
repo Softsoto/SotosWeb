@@ -19,6 +19,7 @@ import "./os/styles.css";
 import "./os/epocas.css"; // temas de época (Prado, Cristal, Vidrio, Mosaico, Aluminio)
 import "./os/moderno.css"; // personalidades Moderno y Studio
 import "./os/movil.css"; // estilos de inicio en el celular (Bahía, Mosaico vivo, Cajón)
+import "./os/vidrio.css"; // transparencias de Moderno y Studio
 import "./os/a11y.css"; // accesibilidad: después de los temas para ganar en todos
 import React from "react";
 import { createRoot } from "react-dom/client";

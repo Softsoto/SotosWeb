@@ -1,0 +1,5 @@
+Label: 'fotos'  uuid: f0f0f0f0-1111-2222-3333-444444444444
+	Total devices 2 FS bytes used 1820000000000
+	devid    1 size 1000204886016 used 912000000000 path /dev/sdd
+	devid    2 size 1000204886016 used 912000000000 path /dev/sde
+

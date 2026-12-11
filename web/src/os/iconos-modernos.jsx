@@ -171,6 +171,11 @@ const ICONS = {
     <path className={W} d="M14.5 18.5h19l-1.6 16.8a3 3 0 0 1-3 2.7h-9.8a3 3 0 0 1-3-2.7z" />
     <g className={T}><rect x="19.4" y="22" width="2.4" height="11" rx="1.2" /><rect x="26.2" y="22" width="2.4" height="11" rx="1.2" /></g>
   </>],
+  almacen: ["#3d6fb0", <>
+    <rect className={W} x="9.5" y="12" width="29" height="10.5" rx="3" /><rect className={W} x="9.5" y="25.5" width="29" height="10.5" rx="3" />
+    <g className={D}><circle cx="32.5" cy="17.25" r="1.9" /><circle cx="32.5" cy="30.75" r="1.9" /></g>
+    <g className={T}><rect x="14" y="16" width="11" height="2.5" rx="1.25" /><rect x="14" y="29.5" width="11" height="2.5" rx="1.25" /></g>
+  </>],
   games: ["#e2662a", <>
     <path className={W} d="M16.5 16.5h15a7 7 0 0 1 6.8 8.6l-1.3 5.8a3.4 3.4 0 0 1-5.8 1.6L27.6 29h-7.2l-3.6 3.5a3.4 3.4 0 0 1-5.8-1.6l-1.3-5.8a7 7 0 0 1 6.8-8.6z" />
     <g className={T}><rect x="15" y="21.6" width="7" height="2.4" rx="1.2" /><rect x="17.3" y="19.3" width="2.4" height="7" rx="1.2" /><circle cx="29.5" cy="20.8" r="1.8" /><circle cx="32.6" cy="24.4" r="1.8" /></g>
@@ -179,13 +184,24 @@ const ICONS = {
 
 export const hasModernIcon = (app) => !!ICONS[app];
 export function ModernIcon({ app }) {
+  const uid = React.useId().replace(/:/g, "");
   const def = ICONS[app]; if (!def) return null;
   const [c, glyph] = def;
+  const top = `color-mix(in srgb, ${c} 78%, #fff)`, low = `color-mix(in srgb, ${c} 84%, #000)`;
+  // fondo con volumen: más claro arriba, más hondo abajo, una luz suave en la esquina y un filo fino;
+  // el glifo un poco más grande y con sombra de su mismo color para que se despegue del cuadro
   return (
     <svg className="tile-modern" viewBox="0 0 48 48" aria-hidden="true"
-      style={{ "--t": `color-mix(in srgb, ${c} 34%, #fff)`, "--d": `color-mix(in srgb, ${c} 72%, #000)` }}>
-      <rect width="48" height="48" fill={c} />
-      {glyph}
+      style={{ "--t": `color-mix(in srgb, ${c} 30%, #fff)`, "--d": `color-mix(in srgb, ${c} 70%, #000)` }}>
+      <defs>
+        <linearGradient id={"g" + uid} x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stopColor={top} /><stop offset=".55" stopColor={c} /><stop offset="1" stopColor={low} /></linearGradient>
+        <radialGradient id={"l" + uid} cx=".22" cy=".08" r=".75"><stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+        <filter id={"s" + uid} x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.1" stdDeviation="1.1" floodColor={low} floodOpacity=".55" /></filter>
+      </defs>
+      <rect width="48" height="48" fill={`url(#g${uid})`} />
+      <rect width="48" height="48" fill={`url(#l${uid})`} />
+      <g filter={`url(#s${uid})`} transform="translate(24 24.4) scale(1.07) translate(-24 -24)">{glyph}</g>
+      <rect x=".5" y=".5" width="47" height="47" rx="13" fill="none" stroke="#fff" strokeOpacity=".16" className="tile-edge" />
     </svg>
   );
 }

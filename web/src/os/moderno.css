@@ -1,6 +1,6 @@
 /* ============================================================
    Sotos — personalidades Moderno y Studio
-   Superficies planas y sólidas (sin vidrio ni brillos), sombras suaves, azul noche.
+   Superficies limpias, sombras suaves, azul noche. Las transparencias con desenfoque viven en vidrio.css (data-glass="1", se pueden apagar).
    Studio reutiliza estas piezas con los colores que elige cada persona (--st-*).
    © 2026 Sebastian Sotomontes
    ============================================================ */
@@ -246,3 +246,4 @@
 .tile-modern .sw, .tile-modern .st { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .tile-modern .sw { stroke: #fff; }
 .tile-modern .st { stroke: var(--t); }
+[data-icons="round"] .tile-edge, [data-icons="square"] .tile-edge, :is(.mh-cajon, .mc-drawer) .tile-edge { display: none; }

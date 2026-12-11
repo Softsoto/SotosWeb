@@ -1,0 +1,39 @@
+# Sotos Storage Engine — servicio aparte de Sotos. © 2026 Sebastian Sotomontes
+# Corre como root porque mdadm, mkfs, mount, useradd y smbpasswd lo exigen; a cambio:
+#   - solo escucha en un socket Unix (0660, grupo sotos): ni puerto de red ni shell;
+#   - solo ejecuta los binarios de su lista, sin shell y con argumentos validados;
+#   - systemd le quita lo que no necesita (módulos, reloj, red salvo SSH saliente para replicar, /home).
+[Unit]
+Description=Sotos Storage Engine (discos, RAID, SMB/SFTP, instantáneas y copias)
+After=local-fs.target mdmonitor.service smbd.service
+Wants=smbd.service
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/sotos-storage.env
+ExecStart=/usr/bin/node /opt/sotos-os/storage/motor.mjs
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=sotos-storage
+RuntimeDirectoryMode=0755
+StateDirectory=sotos-storage
+LogsDirectory=sotos-storage
+UMask=0027
+# endurecimiento compatible con lo que hace
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_FSETID CAP_SETUID CAP_SETGID CAP_MKNOD CAP_AUDIT_WRITE CAP_KILL CAP_SYS_RESOURCE CAP_LINUX_IMMUTABLE
+
+[Install]
+WantedBy=multi-user.target

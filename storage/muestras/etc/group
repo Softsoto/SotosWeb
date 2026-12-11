@@ -1,0 +1,6 @@
+root:x:0:
+sudo:x:27:
+sotos:x:999:
+sotos-nas:x:990:
+sotos-sftp:x:991:ana
+familia:x:992:ana,luis
