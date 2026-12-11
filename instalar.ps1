@@ -1,4 +1,4 @@
-<#
+﻿<#
   Sotos OS — instalador para Windows
   © 2026 Sebastian Sotomontes
 
