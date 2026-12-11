@@ -1,4 +1,4 @@
-﻿<#
+<#
   Sotos OS — instalador para Windows
   © 2026 Sebastian Sotomontes
 
@@ -103,7 +103,6 @@ if ($Modo -eq "equipo") {
 NODE_ENV=production
 HOST=0.0.0.0
 PORT=$Puerto
-PX_PORT=$($Puerto + 1)
 SOTOS_DATA=$Datos
 SOTOS_SHOW_LAN=1
 SOTOS_REGISTRATION=closed
@@ -159,7 +158,6 @@ if ($Modo -eq "docker") {
       $base = ($dominio -split '\.', 2)[1]
       @"
 SOTOS_DOMAIN=$dominio
-PX_DOMAIN=px.$base
 OFFICE_DOMAIN=office.$base
 OO_JWT_SECRET=$secreto
 SOTOS_REGISTRATION=closed
@@ -167,7 +165,7 @@ SOTOS_VAULT_ADMIN=$BovedaAdmin
 SOTOS_QUOTA_MB=2048
 OO_VERSION=9.1.0
 "@ | Set-Content -Encoding ascii $envPath
-      Aviso "Crea registros DNS A para $dominio, px.$base y office.$base apuntando a la IP pública de este equipo."
+      Aviso "Crea registros DNS A para $dominio y office.$base apuntando a la IP pública de este equipo."
     } else {
       $ip = if ($ips.Count) { $ips[0] } else { "localhost" }
       @"

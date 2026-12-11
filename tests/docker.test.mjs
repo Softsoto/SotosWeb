@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawn } from "node:child_process";
 import { execFileSync } from "node:child_process";
-import { checkDockerArgs, NEKO_SCRIPT, validateComposeModel, makeComposeResolver, insideReal } from "../server/docker-politica.mjs";
+import { checkDockerArgs, validateComposeModel, makeComposeResolver, insideReal } from "../server/docker-politica.mjs";
 const hasCompose = (() => { try { execFileSync("docker", ["compose", "version"], { stdio: "ignore", timeout: 15000 }); return true; } catch { return false; } })();
 
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-docker-")), ok = (a, o = {}) => checkDockerArgs(a, { dataDir: DATA, ...o }), no = (a, o = {}) => assert.throws(() => ok(a, o), /no permitida/, a.join(" "));
@@ -15,10 +15,8 @@ test("política: lo que los servicios de Sotos necesitan, pasa", () => {
   assert.ok(ok(["pull", "onlyoffice/documentserver:9.1.0"]));
   assert.ok(ok(["rm", "-f", "sotos-docs"]));
   assert.ok(ok(run("sotos-docs", "-p", "8099:80", "--add-host=host.docker.internal:host-gateway", "-e", "JWT_ENABLED=true", "-e", "JWT_SECRET=abc123", "onlyoffice/documentserver:9.1.0")));
-  assert.ok(ok(run("sotos-neko", "--shm-size=2g", "-p", "8098:8080", "-p", "52000-52020:52000-52020/udp", "-e", "NEKO_WEBRTC_NAT1TO1=192.168.2.80", "ghcr.io/m1k1o/neko/firefox:3.0.8")));
   assert.ok(ok(run("sotos-jellyfin", "--network", "sotos-red", "-v", path.join(DATA, "servicios", "jellyfin", "config") + ":/config", "-v", path.join(DATA, "biblioteca") + ":/media:ro", "jellyfin/jellyfin:10.10.7")));
   assert.ok(ok(["exec", "immich_postgres", "pg_dumpall", "--clean", "--if-exists", "-U", "postgres"]));
-  assert.ok(ok(["exec", "-u", "neko", "-e", "DISPLAY=:99.0", "sotos-neko", "sh", "-c", NEKO_SCRIPT, "sh", "https://example.com/a?b=1"]));
 });
 test("política: lo peligroso o ajeno se rechaza", () => {
   no(run("sotos-docs", "--privileged", "onlyoffice/documentserver:9.1.0"));
@@ -31,8 +29,7 @@ test("política: lo peligroso o ajeno se rechaza", () => {
   no(run("sotos-docs", "alpine:latest"));
   no(run("cualquiera", "jgraph/drawio:32.6.9"));
   no(["pull", "alpine"]); no(["rm", "-f", "portainer"]); no(["ps"]); no(["exec", "sotos-neko", "sh"]);
-  no(["exec", "-u", "neko", "-e", "DISPLAY=:99.0", "sotos-neko", "sh", "-c", "rm -rf /", "sh", "https://x"]);
-  no(["exec", "-u", "neko", "-e", "DISPLAY=:99.0", "sotos-neko", "sh", "-c", NEKO_SCRIPT, "sh", "https://x/$(id)"]);
+  no(run("sotos-neko", "--shm-size=2g", "-p", "8098:8080", "ghcr.io/m1k1o/neko/firefox:3.0.8")); // el navegador virtual se quitó: su imagen ya no está permitida
   no(["exec", "immich_postgres", "psql", "-c", "drop database immich"]);
 });
 test("política: compose de Immich solo con archivos sin permisos peligrosos y dentro de los datos", () => {

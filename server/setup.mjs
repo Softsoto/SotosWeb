@@ -108,12 +108,6 @@ const SERVICES = {
     return { OO_URL: `${o.base}:${o.ports.office}`, SOTOS_INTERNAL: NET ? `http://${SELF}:${o.port}` : `http://host.docker.internal:${o.port}`, OO_ENGINE: o.officeEngine === "onlyoffice" ? "onlyoffice" : "eurooffice" };
   },
   drawio: async (o, log) => { const image = "jgraph/drawio:32.6.9"; await pull(image, log); await dockerRun(`${PREFIX}-drawio`, ["-p", `${o.ports.drawio}:8080`, image], log); return { DRAWIO_URL: `${o.base}:${o.ports.drawio}` }; },
-  neko: async (o, log) => {
-    const image = "ghcr.io/m1k1o/neko/firefox:3.0.8", pass = secret("neko").slice(0, 24); await pull(image, log);
-    const nat = /^\d+\.\d+\.\d+\.\d+$/.test(o.host) ? o.host : "127.0.0.1";
-    await dockerRun(`${PREFIX}-neko`, ["--shm-size=2g", "-p", `${o.ports.neko}:8080`, "-p", "52000-52020:52000-52020/udp", "-e", "NEKO_DESKTOP_SCREEN=1600x900@30", "-e", "NEKO_MEMBER_PROVIDER=multiuser", "-e", `NEKO_MEMBER_MULTIUSER_USER_PASSWORD=${pass}`, "-e", `NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=${pass}`, "-e", "NEKO_WEBRTC_EPR=52000-52020", "-e", "NEKO_WEBRTC_ICELITE=1", "-e", `NEKO_WEBRTC_NAT1TO1=${nat}`, image], log);
-    return { NEKO_URL: `${o.base}:${o.ports.neko}`, NEKO_CONTAINER: `${PREFIX}-neko` };
-  },
   jellyfin: async (o, log) => {
     const image = "jellyfin/jellyfin:10.10.7", cfg = path.join(DATA_DIR, "servicios", "jellyfin", "config"), cache = path.join(DATA_DIR, "servicios", "jellyfin", "cache"), bib = path.join(DATA_DIR, "biblioteca");
     for (const d of [path.join(cfg, "config"), cache, bib]) fs.mkdirSync(d, { recursive: true });
@@ -165,7 +159,7 @@ export async function handleSetup(req, res, parts) {
     const send = (o) => res.write(JSON.stringify(o) + "\n"); const log = (msg) => send({ log: msg });
     try {
       const host = String(b.host || String(req.headers.host || "localhost").split(":")[0]).trim(); const port = Number(process.env.PORT || 8787);
-      const o = { ...b, host, port, base: `http://${host}`, tz: b.timeZone, ports: { office: 8099, drawio: 8097, neko: 8098, jellyfin: 8096, immich: 2283, ...(b.ports || {}) } };
+      const o = { ...b, host, port, base: `http://${host}`, tz: b.timeZone, ports: { office: 8099, drawio: 8097, jellyfin: 8096, immich: 2283, ...(b.ports || {}) } };
       send({ step: "cuenta", msg: "Creando la cuenta administradora" });
       if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) fail(409, "Ya existe una cuenta con ese correo");
       const quotaMb = Math.max(100, Math.min(10_000_000, Number(b.adminQuotaMb || 51200)));
@@ -209,7 +203,7 @@ export async function handleSetup(req, res, parts) {
 /* ---------------- servicios después de instalar (Administración → Servicios) ----------------
    GET  /api/services          Docker, red y qué servicios están activos
    POST /api/services { services: [...], officeEngine }   instala con avance en vivo y reinicia Sotos */
-const SERVICE_ENV = { office: "OO_URL", drawio: "DRAWIO_URL", neko: "NEKO_URL", jellyfin: "JELLYFIN_URL", immich: "IMMICH_URL" };
+const SERVICE_ENV = { office: "OO_URL", drawio: "DRAWIO_URL", jellyfin: "JELLYFIN_URL", immich: "IMMICH_URL" };
 let installingServices = false;
 export async function handleServices(req, res, parts, user) {
   if (user.role !== "admin") fail(403, "Solo para administradores");
@@ -233,7 +227,7 @@ export async function handleServices(req, res, parts, user) {
     res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });
     const send = (o) => res.write(JSON.stringify(o) + "\n"); const log = (msg) => send({ log: msg });
     const host = String(req.headers["x-forwarded-host"] || req.headers.host || "localhost").split(":")[0].replace(/^\[|\]$/g, "");
-    const o = { ...b, host, port: Number(process.env.PORT || 8787), base: `http://${host}`, tz: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone, ports: { office: 8099, drawio: 8097, neko: 8098, jellyfin: 8096, immich: 2283 } };
+    const o = { ...b, host, port: Number(process.env.PORT || 8787), base: `http://${host}`, tz: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone, ports: { office: 8099, drawio: 8097, jellyfin: 8096, immich: 2283 } };
     const env = {}; let okCount = 0;
     try {
       for (const s of services) {

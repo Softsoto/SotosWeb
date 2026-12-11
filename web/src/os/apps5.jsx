@@ -3,6 +3,7 @@
    ============================================================ */
 import React from "react";
 import { APPS, WEB_SERVICES, OFFICE_WEB, appAllowed } from "./data.jsx";
+import { openExternal } from "./config.js";
 import { Tile, Ic, Toolbar, EmptyState, Modal, toast, ContextMenu } from "./ui.jsx";
 import * as vfs from "./vfs.js";
 import { useVfs, fmtDate, fmtSize } from "./vfs.js";
@@ -380,7 +381,7 @@ function LaunchpadApp({ openApp, shortcuts = [], scApi, dockApi, dockCfg = [] })
           <div className="lp-label" style={{ marginTop: 22 }}>Servicios web <span className="faint" style={{ fontWeight: 500, textTransform: "none", letterSpacing: 0 }}>· ⤢ se incrustan · ↗ abren en pestaña</span></div>
           <div className="lp-grid">
             {services.map(s => (
-              <button key={s.name} className="lp-cell" onClick={() => openApp("browser", { url: s.url, scName: s.name })}>
+              <button key={s.name} className="lp-cell" onClick={() => s.embed ? openApp("web", { svc: s.name }) : openExternal(s.url)}>
                 <div className="lp-svc" style={{ background: s.color }}><Ic name={s.icon} size={32} /><span className="lp-ext"><Ic name={s.embed ? "open_in_full" : "open_in_new"} size={13} /></span></div>
                 <span>{s.name}</span>
               </button>
@@ -390,7 +391,7 @@ function LaunchpadApp({ openApp, shortcuts = [], scApi, dockApi, dockCfg = [] })
         <div className="lp-label" style={{ marginTop: 22 }}>Mis accesos directos</div>
         <div className="lp-grid">
           {scs.map(s => (
-            <div key={s.name} className="lp-cell lp-sc" onClick={() => openApp("browser", { url: s.url, scName: s.name })}>
+            <div key={s.name} className="lp-cell lp-sc" onClick={() => openExternal(s.url)}>
               <div className="lp-svc" style={{ background: s.color }}><Ic name={s.icon} size={32} />
                 <span className="lp-rm" title="Quitar" onClick={e => { e.stopPropagation(); scApi.remove(s.name); }}><Ic name="close" size={13} /></span></div>
               <span>{s.name}</span>

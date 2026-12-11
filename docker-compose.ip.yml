@@ -4,16 +4,15 @@
 #   The installer sets this up. By hand:
 #   SOTOS_IP=192.168.1.50 OO_JWT_SECRET=$(openssl rand -hex 32) docker compose -f docker-compose.ip.yml up -d --build
 #
-#   Desktop: http://IP:8787   ·   browser proxy: http://IP:8788   ·   ONLYOFFICE: http://IP:8080
+#   Desktop: http://IP:8787   ·   ONLYOFFICE: http://IP:8080
 #   For a domain and HTTPS, use docker-compose.yml.
 
 services:
   sotos:
     build: .
     restart: unless-stopped
-    ports: ["8787:8787", "8788:8788"]
+    ports: ["8787:8787"]
     environment:
-      PX_PORT: "8788"
       OO_URL: http://${SOTOS_IP}:8080
       OO_INTERNAL: http://onlyoffice
       SOTOS_INTERNAL: http://sotos:8787

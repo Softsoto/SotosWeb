@@ -3,6 +3,30 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## 3.11.0 — en desarrollo
+
+### Nuevo
+- **WhatsApp personal integrado.** El propio servidor instala, enciende y vigila el servicio de WhatsApp (Administración → Servicios → WhatsApp personal), sin Docker ni scripts aparte. Si se cae, se reinicia solo, y vuelve a encenderse con Sotos.
+- **Terminal sotos-sh 3**:
+  - tuberías, `&&`, `||`, `;`, redirecciones (`>`, `>>`), comodines, variables, `True` y alias;
+  - unos 40 comandos: `find`, `grep`, `sort`, `uniq`, `cut`, `tr`, `zip`/`unzip`, entre otros.
+- **Accesos directos en el escritorio** para carpetas y apps: se arrastran o se usa «Mostrar en el escritorio».
+- **App DNS**: consultas, velocidad de 1.1.1.1 frente a otros y guías por dispositivo.
+- **Compresor**:
+  - abre imágenes `.iso`;
+  - ya no extrae una carpeta dentro de otra;
+  - conserva las carpetas vacías;
+  - comprime con DEFLATE.
+- **Esquema de sonidos Grafito.**
+- **Pruebas de carga** (`scripts/carga.mjs`) y documentación de arquitectura y continuidad (`docs/`).
+
+### Mejoras
+- **Casi tres veces más peticiones por segundo:** SQLite en modo WAL con `synchronous=NORMAL`.
+- **Muchos inicios de sesión a la vez ya no frenan las subidas.**
+
+### Quitado
+- **El Navegador propio, su proxy (`px.mjs`) y el navegador virtual (Neko).** Los enlaces, búsquedas y accesos directos se abren en una pestaña nueva de tu navegador. Los reproductores oficiales (YouTube, Spotify, mapas) siguen dentro de Sotos.
+  - Ya no hacen falta `PX_PORT`, `PX_HOST`, `PX_PUBLIC`, `PX_DOMAIN` ni el subdominio `px.`. Si los tienes configurados, puedes borrarlos.
 ## 3.10.1 — 2 de diciembre de 2026
 
 ### Arreglo

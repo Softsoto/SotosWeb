@@ -8,11 +8,6 @@
 	}
 }
 
-# isolated origin for pages opened in the Sotos Browser
-{$PX_DOMAIN} {
-	reverse_proxy sotos:8787
-}
-
 {$OFFICE_DOMAIN} {
 	reverse_proxy onlyoffice:80
 }

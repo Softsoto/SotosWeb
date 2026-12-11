@@ -60,16 +60,15 @@ function buildItems(target, { openApp, winAction }) {
       ...(hasSel ? [{ label: "Eliminar", icon: "backspace", run: () => document.execCommand("delete") }] : []),
       { label: "Seleccionar todo", icon: "select_all", run: () => { ed.focus(); isInput ? ed.select() : document.execCommand("selectAll"); } },
     ]);
-    if (hasSel && sel) groups.push([{ label: `Buscar «${short(sel)}» en la web`, icon: "travel_explore", run: () => openApp("browser", { url: search(sel), scName: "Búsqueda" }) }]);
+    if (hasSel && sel) groups.push([{ label: `Buscar «${short(sel)}» en la web`, icon: "travel_explore", run: () => window.open(search(sel), "_blank", "noopener,noreferrer") }]);
   } else if (sel) {
     groups.push([
       { label: "Copiar", icon: "content_copy", run: () => clip(sel) },
-      { label: `Buscar «${short(sel)}» en la web`, icon: "travel_explore", run: () => openApp("browser", { url: search(sel), scName: "Búsqueda" }) },
+      { label: `Buscar «${short(sel)}» en la web`, icon: "travel_explore", run: () => window.open(search(sel), "_blank", "noopener,noreferrer") },
     ]);
   }
   if (link && /^https?:/i.test(link.href)) {
     groups.push([
-      { label: "Abrir en el Navegador de Sotos", icon: "language", run: () => openApp("browser", { url: link.href }) },
       { label: "Abrir en una pestaña nueva", icon: "open_in_new", run: () => window.open(link.href, "_blank", "noopener") },
       { label: "Copiar dirección del enlace", icon: "link", run: () => clip(link.href, "Enlace copiado") },
     ]);

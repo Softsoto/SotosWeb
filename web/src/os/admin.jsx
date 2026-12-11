@@ -297,7 +297,6 @@ function Backups() {
 const SERVICE_INFO = [
   ["office", "description", "Office completo", "Word, Excel y PowerPoint con coedición (Euro-Office u ONLYOFFICE). Unos 3 GB."],
   ["drawio", "account_tree", "Diagramas", "draw.io propio en el servidor. Unos 600 MB."],
-  ["neko", "language", "Navegador virtual", "Firefox en el servidor para sitios que no se dejan abrir en una ventana, y WhatsApp. Usa 2 GB de memoria compartida."],
   ["jellyfin", "live_tv", "Cine", "Jellyfin con tus películas y series de Sotos. Unos 800 MB."],
   ["immich", "photo_library", "Fotos", "Immich con reconocimiento de caras y lugares. La primera vez descarga varios GB y usa bastante memoria."],
 ];

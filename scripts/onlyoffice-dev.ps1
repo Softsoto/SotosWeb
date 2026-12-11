@@ -23,7 +23,7 @@ if ($LASTEXITCODE -ne 0) { throw "Docker no pudo arrancar el contenedor (¿el pu
 # variables para el servidor de desarrollo (HOST=0.0.0.0 para que el contenedor alcance a Sotos)
 $envFile = Join-Path $server ".env"; $lines = @(); if (Test-Path $envFile) { $lines = Get-Content $envFile | Where-Object { $_ -notmatch '^(OO_URL|OO_ENGINE|SOTOS_INTERNAL)=' } }
 $lines += "OO_URL=http://localhost:$Puerto", "SOTOS_INTERNAL=http://host.docker.internal:8787", "OO_ENGINE=$Motor"
-$lines | Set-Content -Encoding ascii $envFile  # conserva las demás variables (Neko, etc.)
+$lines | Set-Content -Encoding ascii $envFile  # conserva las demás variables (WhatsApp, Cine, etc.)
 
 Write-Host "Servidor de documentos ($Motor, $image) arrancando en http://localhost:$Puerto (la primera vez tarda 1-3 min)."
 Write-Host "Reinicia el servidor de Sotos para que lea server\.env"

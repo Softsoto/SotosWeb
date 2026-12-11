@@ -111,25 +111,6 @@ try {
   for (const c of ["cd Documentos", "ls -l", "neofetch"]) { await type(c); await enter(); await sleep(900); }
   await shot("07-terminal");
 
-  /* 8. Navegador con proxy + menú contextual dentro de la página */
-  await reset(); await js(`localStorage.removeItem("sotos_browser"), true`);
-  await js(`__sotos.openApp("browser", { url: "https://es.wikipedia.org/wiki/Espeletia", scName: "Espeletia" }), true`);
-  await sleep(1000); await place("browser", 150, 56, 1300, 850); await sleep(14000);
-  const fr = await js(`(() => { const r = document.querySelector(".window iframe").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
-  // estado real de las imágenes dentro del iframe (otro origen: se consulta por CDP en su contexto)
-  const frames = (await cdp("Page.getFrameTree")).frameTree.childFrames || [];
-  if (frames[0]) {
-    const w = await cdp("Page.createIsolatedWorld", { frameId: frames[0].frame.id });
-    // Edge sin ventana no dispara la carga diferida dentro de iframes: forzarla para la captura
-    await cdp("Runtime.evaluate", { contextId: w.executionContextId, expression: `document.querySelectorAll('img[loading="lazy"]').forEach(i => { i.loading = "eager"; i.src = i.src; })` });
-    await sleep(3000);
-    const r = await cdp("Runtime.evaluate", { contextId: w.executionContextId, returnByValue: true, expression: `[...document.images].filter(i => i.closest(".infobox")).map(i => ({ ok: i.complete && i.naturalWidth > 0 }))` });
-    console.log("  imágenes de la ficha:", JSON.stringify(r.result.value));
-  }
-  await mouse(fr[0] + fr[2] * 0.66, fr[1] + fr[3] * 0.4, "right"); await sleep(900);
-  await shot("08-navegador");
-  await esc();
-
   /* 9. menú contextual sobre un archivo del escritorio */
   await reset(); await sleep(600);
   const ico = await center(`[...document.querySelectorAll(".desk-icon")].find(d => d.textContent.includes("Bienvenido"))`);

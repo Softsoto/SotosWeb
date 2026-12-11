@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/banner.png" alt="Sotos Web" width="100%"></p>
 
-<p align="center">Un ordenador completo dentro del navegador: archivos en la nube, Word, Excel y PowerPoint, correo real, calendario, tareas, navegador propio, terminal y una identidad visual propia. También es un homenaje a inevio.</p>
+<p align="center">Un ordenador completo dentro del navegador: archivos en la nube, Word, Excel y PowerPoint, correo real, calendario, tareas, WhatsApp, terminal y una identidad visual propia. También es un homenaje a inevio.</p>
 
 <p align="center"><a href="https://sotomontes.com/#sotos-web">Ver en sotomontes.com</a> · <a href="docs/README.en.md">English</a> · <a href="#recorrido">Recorrido</a> · <a href="#instalación">Instalación</a> · <a href="#cómo-funciona-por-dentro">Cómo funciona</a> · <a href="#para-desarrolladores">Para desarrolladores</a> · <a href="#novedades">Novedades</a> · <a href="CHANGELOG.md">Historial de cambios</a> · <a href="#un-homenaje-a-inevio">Homenaje a inevio</a></p>
 
@@ -12,7 +12,7 @@
 | **Servidor** | Este equipo (Windows, Linux, macOS), servidor Linux o Docker |
 | **Versión** | 3.10.1 |
 | **Estado** | Funcional |
-| **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office · Neko |
+| **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office |
 | **Licencia** | [Comercial](LICENSE): gratis para uso personal y de prueba; hasta la 3.9.1, MIT |
 | **Repositorio** | Este mismo: código completo, capturas, instaladores e historial. Antes estaba repartido en `SotosWeb-src` y la vitrina; ahora todo vive aquí. |
 
@@ -35,6 +35,16 @@ Sotos también es un homenaje a **inevio**, aquel escritorio en la nube que demo
 Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde cero. inevio es una marca de sus respectivos dueños y Sotos no tiene relación con ella.
 
 ## Novedades
+
+**En desarrollo (3.11)**:
+
+- **WhatsApp personal integrado.** El servidor lo instala, lo enciende y lo vigila desde Administración → Servicios, sin Docker.
+- **Terminal con tuberías, redirecciones y comodines.**
+- **Carpetas y apps como accesos directos en el escritorio.**
+- **App DNS** con 1.1.1.1.
+- **Imágenes `.iso`** en el compresor.
+- **Pruebas de carga**: 300 personas a la vez y casi tres veces más rendimiento.
+- **Se quita el Navegador propio, con su proxy y el navegador virtual (Neko).** Los enlaces se abren en una pestaña nueva de tu navegador. Así hay menos superficie de ataque y menos código que mantener.
 
 **Versión 3.9.0** ([historial completo](CHANGELOG.md)): llega **WhatsApp Business con la API oficial de Meta**: una bandeja compartida para el número de tu empresa, sin riesgo de bloqueo. Además, las instalaciones con git solo avanzan a un commit firmado, y Sotos puede usar Docker a través de un **ayudante** aparte, sin tener él mismo acceso de administrador al equipo. En 3.8.0: se cierran todos los puntos de la auditoría de seguridad ([detalle](docs/AUDITORIA-2026-11.md)). Trae una **bóveda de extremo a extremo** (se cifra en tu navegador), **copias fuera del servidor cifradas**, **actualizaciones firmadas**, cuotas exactas, respaldo de Immich, pruebas automáticas, el clima con MET Norway y la app **Archivos comprimidos** (ZIP, RAR con contraseña, 7z, TAR). Licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md). En 3.7.0: versión de **seguridad**. Se cerraron los fallos críticos de la auditoría: red saliente con filtro único y sin DNS rebinding, proxy solo con sesión, todas las apps aisladas con CSP, navegador virtual solo para el administrador y registro cerrado por defecto. En 3.6.9: ocho apps nuevas. Para el trabajo y la casa: **Facturas**, **Ventas** (CRM), **Horas** y **Finanzas**. Con datos en vivo: **Sismos** y **Estación espacial**. Además, **Ajedrez** con motor propio y **Datos** para tablas y gráficas. La Gioconda de Pixel art ahora sale del cuadro real. En 3.6.8: el **SDK puede usar internet** (permiso `net`), **cifrado SOTO en el navegador** y ocho apps nuevas: SOTO, Claves, Clima, Monedas, Enciclopedia, Tablero, Visor 3D y Editor de fotos; además, la Gioconda como ejemplo de Pixel art. En 3.6.7: **diez apps nuevas en la Tienda**: Lector de libros, Solitario, Palabras, Rompecabezas, Caja de ritmos, Afinador, Pixel art, Memes y stickers, Diario, y Películas y series. En 3.6.6: **carpetas con contraseña** en Archivos y en la Bóveda, la Bóveda guarda **carpetas enteras** y se pueden **seleccionar varios elementos arrastrando un recuadro**. En 3.6.5: los enlaces para compartir se ven y se abren desde la ventana de compartir, usan la dirección pública de Sotos y avisan si solo funcionan dentro de casa; la ventana de compartir ya no queda detrás de las demás. En 3.6.4: **actualizar con un botón**, también en Docker y en NAS: cuando sale una versión nueva el administrador ve «Actualizar», la toca y Sotos se instala, se reinicia y la página se recarga sola. En 3.6.3: los enlaces para compartir se copian también entrando por la IP (Docker, NAS, red local), **Carpetas del NAS** (ver, reproducir, copiar y guardar archivos en las carpetas compartidas del NAS) y **Administración → Servicios** para instalar Office, Diagramas, Cine, Fotos o el navegador virtual después de instalar Sotos. Antes, en 3.6.2: Panel de control y los temas Núcleo y Circuito.
 
@@ -142,12 +152,6 @@ Una consola con comandos de verdad sobre tus archivos: `ls`, `cd`, `tree`, `mkdi
 
 <p align="center"><img src="docs/capturas/terminal.jpg" alt="Terminal con ls -l y neofetch" width="100%"></p>
 
-### Navegador
-
-Pestañas, historial, barra de direcciones con búsqueda y un **modo proxy** que abre dentro de Sotos páginas que normalmente prohíben mostrarse dentro de otra web. La barra de direcciones y el título siguen la navegación dentro de la página, y el clic derecho sobre enlaces e imágenes ofrece abrir en otra pestaña o guardar la imagen en tus archivos.
-
-<p align="center"><img src="docs/capturas/navegador.jpg" alt="Wikipedia dentro del Navegador de Sotos con el menú contextual sobre una imagen" width="100%"></p>
-
 ### Menú contextual en todo el sistema
 
 El clic derecho funciona en cualquier lugar: archivos, escritorio, dock, barras de título (minimizar, maximizar, ajustar a media pantalla), campos de texto (deshacer, cortar, copiar, pegar, buscar en la web), enlaces, imágenes y páginas web abiertas en el Navegador.
@@ -250,10 +254,6 @@ Varias cuentas, alias para enviar desde otras direcciones y la elección de remi
 
 <p align="center"><img src="docs/capturas/euro-office.jpg" alt="Documento abierto en Euro-Office dentro de una ventana de Sotos" width="100%"></p>
 
-### Navegador virtual
-
-<p align="center"><img src="docs/capturas/navegador-virtual.jpg" alt="Navegador virtual abriendo una página que no se deja incrustar" width="100%"></p>
-
 ### Juegos y widgets
 
 <p align="center"><img src="docs/capturas/juegos.jpg" alt="Sala de juegos" width="100%"></p>
@@ -296,7 +296,7 @@ Varias cuentas, alias para enviar desde otras direcciones y la elección de remi
 - **Archivos**: explorador completo, papelera con restauración a la carpeta original, subida de carpetas, `.zip`.
 - **Oficina**: Documentos (`.docx`), Hojas (`.xlsx`, `.csv`), Presentaciones (`.pptx`), visor de PDF con búsqueda y miniaturas, Notas con resaltado de líneas y vista previa de HTML y Markdown.
 - **Multimedia**: Galería con presentación y uso como fondo; Música con carátulas, listas, favoritas, aleatorio, repetición y teclas multimedia del sistema; Vídeo.
-- **Internet**: Navegador con proxy, accesos directos y servicios con reproductor oficial (YouTube, Spotify, mapas).
+- **Internet**: accesos directos que se abren en una pestaña nueva y servicios con reproductor oficial (YouTube, Spotify, mapas) dentro de Sotos.
 - **Personas**: Mundos (muro, carpeta y chat compartidos), notificaciones en vivo y Contactos con `.vcf`.
 - **Nube**: cuentas, sincronización en vivo, funcionamiento sin conexión, cuota de espacio, compartir con enlaces, "Compartido conmigo".
 - **Personalización**: ocho fondos ilustrados o una foto propia, tema claro u oscuro, seis colores de acento, cuatro tipografías y tres estilos de ventana.
@@ -337,7 +337,7 @@ Como WordPress o Chevereto: arrancas Sotos, abres su dirección en el navegador 
 4. **Sitio**: nombre, dirección, zona horaria e idioma.
 5. **Cuenta de administrador**, con medidor de seguridad de la contraseña.
 6. **Opciones**: registro abierto o cerrado, espacio por cuenta, tamaño máximo de archivo, papelera, copia diaria y privacidad de las bóvedas.
-7. **Servicios opcionales con Docker**: oficina completa (Euro-Office), diagramas, navegador virtual, Cine (Jellyfin) y Fotos (Immich), recomendados según la memoria del equipo.
+7. **Servicios opcionales con Docker**: oficina completa (Euro-Office), diagramas, Cine (Jellyfin) y Fotos (Immich), recomendados según la memoria del equipo.
 8. **Instalar**: mientras se instala, una presentación recorre lo que trae Sotos, con una barra de avance y el registro técnico a un clic.
 
 | | |
@@ -436,7 +436,7 @@ Todo el código está en este repositorio. Hay una guía técnica más extensa e
 ### Puesta en marcha
 
 ```powershell
-# terminal 1: servidor (API + proxy) en :8787, solo para este equipo
+# terminal 1: servidor (API) en :8787, solo para este equipo
 cd server
 npm run dev
 
@@ -455,7 +455,6 @@ Cada servicio se activa solo si su variable está en `server/.env`; si no está,
 | Servicio | Script | Puerto | Variable | Para qué |
 |---|---|---|---|---|
 | ONLYOFFICE o Euro-Office | `scripts/onlyoffice-dev.ps1 -Motor eurooffice` | 8099 | `OO_URL` | Editores de oficina completos |
-| Navegador virtual (Neko) | `scripts/neko-dev.ps1` | 8098 | `NEKO_URL` | Páginas que no se dejan incrustar |
 | draw.io propio | `scripts/drawio-dev.ps1` | 8097 | `DRAWIO_URL` | Diagramas sin depender del sitio público |
 | WhatsApp (no oficial) | `scripts/whatsapp-dev.ps1` | 8790 | `WA_URL` | WhatsApp personal, una sesión por cuenta (cliente no oficial: riesgo de bloqueo) |
 | WhatsApp Business (oficial) | — (se configura en Administración) | — | — | El número de la empresa con la API oficial de Meta |
@@ -479,7 +478,6 @@ Cada servicio se activa solo si su variable está en `server/.env`; si no está,
 | `SOTOS_ICE` | STUN público | Servidores STUN/TURN para videollamadas (JSON) |
 | `SOTOS_PUSH_CONTACT` | — | Contacto del servidor para los servicios de avisos (mailto: o https:) |
 | `JELLYFIN_URL` · `IMMICH_URL` | — | Activan Cine y Fotos (los escriben `scripts/jellyfin-dev.ps1` e `immich-dev.ps1`) |
-| `PX_PORT` · `PX_HOST` · `PX_PUBLIC` | — | Proxy del navegador en otro puerto o dominio |
 | `SOTOS_DOCKER_HELPER` · `SOTOS_DOCKER_HELPER_TOKEN` | — | Usar Docker a través del ayudante (ver «Seguridad: ayudante de Docker») |
 | `WA_GRAPH_VERSION` | `v23.0` | Versión de la API de Meta para WhatsApp Business |
 | `SOTOS_DOCKER_DIRECT` | — | `1` permite que Sotos use Docker directamente en producción (sin ayudante) |
@@ -495,7 +493,7 @@ Dockerfile · docker-compose*    despliegue en contenedores
 scripts/                        servicios de desarrollo y capturas automáticas
 services/whatsapp/              servicio opcional de WhatsApp (Baileys)
 server/                         Node.js sin dependencias: cuentas, archivos, compartir, mundos,
-                                correo, agenda, tienda, administración, bóveda, video, proxy
+                                correo, agenda, tienda, administración, bóveda, video, WhatsApp
 web/src/os/                     el sistema: escritorio, ventanas, apps, sistema de archivos
 docs/                           banner, capturas, guía e historial en inglés
 ```
@@ -515,14 +513,11 @@ flowchart LR
   subgraph NAV["Navegador del usuario"]
     UI["Escritorio React<br/>ventanas · apps · menú contextual"]
     VFS["Sistema de archivos virtual<br/>caché IndexedDB + cola sin conexión"]
-    IFR["Iframe aislado<br/>página web proxificada"]
     UI <--> VFS
-    UI <-. "postMessage" .-> IFR
   end
   subgraph SRV["Servidor de Sotos (Node.js, sin dependencias)"]
     API["API<br/>cuentas · archivos · compartir"]
     EV["Eventos en vivo (SSE)"]
-    PX["Proxy del navegador<br/>origen separado"]
     DB[("SQLite<br/>usuarios · sesiones · árbol · enlaces")]
     BL[("Contenido<br/>un archivo por blob")]
     API --- DB
@@ -530,8 +525,6 @@ flowchart LR
   end
   VFS <-->|"operaciones + contenido"| API
   EV -->|"cambios de otros dispositivos"| VFS
-  IFR <-->|"HTML reescrito"| PX
-  PX <--> WEB(("Internet"))
   API <-.->|"JWT"| OO["Servidor de documentos<br/>(opcional)"]
 ```
 
@@ -573,15 +566,6 @@ Las librerías de formatos se cargan solo cuando se abre un archivo de ese tipo.
 ### Motor de fórmulas
 
 Analizador propio: tokenizador, gramática por precedencias (comparación, concatenación, suma, producto, potencia, signo) y evaluador con memoria por celda y detección de referencias circulares. Nunca ejecuta código del documento, a diferencia de evaluar la fórmula como JavaScript, y devuelve los errores habituales (`#DIV/0!`, `#NOMBRE?`, `#VALOR!`, `#REF!`, `#CICLO!`).
-
-### Navegador y proxy
-
-Casi todos los sitios prohíben mostrarse dentro de otra página. El proxy de Sotos descarga la página, quita esas restricciones y reescribe enlaces, formularios, redirecciones, `srcset`, CSS y metadatos para que todo vuelva a pasar por él. Además inyecta un pequeño cliente que redirige `fetch`, `XMLHttpRequest`, `window.open` y el historial, y avisa al escritorio de la dirección y el título reales.
-
-- Se sirve desde un **origen distinto** al del escritorio: una página abierta nunca puede leer la sesión ni los archivos de Sotos.
-- Las cookies de cada sitio se guardan en el servidor por visitante, así los inicios de sesión sencillos funcionan.
-- Bloquea direcciones privadas y locales para que no se pueda usar contra la red interna.
-- El clic derecho dentro de la página se envía al escritorio por `postMessage`, y las acciones de pegar o seleccionar vuelven a la página por el mismo canal.
 
 ### Servidor de documentos: ONLYOFFICE o Euro-Office
 
@@ -659,16 +643,14 @@ Meta cobra según el país y el tipo de conversación.
 
 ## Limitaciones conocidas
 
-- Algunos sitios con protección contra bots o aplicaciones muy pesadas (inicios de sesión de grandes plataformas, banca) no funcionan a través del proxy. Para ellos está el botón para abrirlos en una pestaña real.
 - Entrando por IP sin HTTPS, el navegador no deja a Sotos leer el portapapeles para la opción de pegar del menú; `Ctrl + V` sigue funcionando.
 - El servidor de documentos necesita Docker y unos 4 GB de RAM.
-- El navegador virtual es uno por servidor: lo comparte quien tenga acceso a él.
 - WhatsApp Business (oficial) admite un número por servidor.
 - La interfaz en inglés traduce lo que se ve con un diccionario: algún texto poco común puede quedar en español.
 - Windows solo acepta la unidad WebDAV por HTTPS; por HTTP hay que usar una app como RaiDrive o Cyberduck.
 - Immich no funciona bajo una subruta: se abre en su propio puerto (o subdominio) del mismo servidor.
 
-**Créditos:** React, Vite, mammoth, docx, ExcelJS, PptxGenJS, JSZip, pdf.js, libarchive.js, Material Symbols, fuentes Onest, Hanken Grotesk, Space Grotesk, Lato y JetBrains Mono, Caddy, ONLYOFFICE Docs, Euro-Office, Neko, el pronóstico de MET Norway (CC BY 4.0), la búsqueda de lugares de OpenStreetMap/Nominatim (ODbL), el descompresor unRAR de RARLAB y las tasas de ExchangeRate-API (licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md)). Fondos fotográficos de dominio público (CC0). Gracias a Basted y Lyanna.
+**Créditos:** React, Vite, mammoth, docx, ExcelJS, PptxGenJS, JSZip, pdf.js, libarchive.js, Material Symbols, fuentes Onest, Hanken Grotesk, Space Grotesk, Lato y JetBrains Mono, Caddy, ONLYOFFICE Docs, Euro-Office, el pronóstico de MET Norway (CC BY 4.0), la búsqueda de lugares de OpenStreetMap/Nominatim (ODbL), el descompresor unRAR de RARLAB y las tasas de ExchangeRate-API (licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md)). Fondos fotográficos de dominio público (CC0). Gracias a Basted y Lyanna.
 
 Homenaje a inevio. Sotos no está afiliado a inevio ni a sus dueños.
 

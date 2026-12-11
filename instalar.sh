@@ -87,7 +87,6 @@ equipo)
 NODE_ENV=production
 HOST=0.0.0.0
 PORT=$PUERTO
-PX_PORT=$((PUERTO+1))
 SOTOS_DATA=$DATOS
 SOTOS_SHOW_LAN=1
 SOTOS_REGISTRATION=closed
@@ -133,12 +132,9 @@ servidor)
   sudo_ chown -R sotos:sotos /var/lib/sotos-os
   [[ -z "$DOMINIO" ]] && read -r -p "  ? Dominio para Sotos (ej. os.midominio.com) o vacío para usar la IP: " DOMINIO || true
   if [[ -n "$DOMINIO" ]]; then
-    BASE="${DOMINIO#*.}"; PXD="px.$BASE"
-    ENVTXT="NODE_ENV=production
+        ENVTXT="NODE_ENV=production
 HOST=127.0.0.1
 PORT=$PUERTO
-PX_HOST=$PXD
-PX_PUBLIC=https://$PXD
 TRUST_PROXY=1
 SOTOS_DATA=/var/lib/sotos-os
 SOTOS_REGISTRATION=closed
@@ -147,7 +143,6 @@ SOTOS_VAULT_ADMIN=$BOVEDA_ADMIN"
     ENVTXT="NODE_ENV=production
 HOST=0.0.0.0
 PORT=$PUERTO
-PX_PORT=$((PUERTO+1))
 SOTOS_DATA=/var/lib/sotos-os
 SOTOS_REGISTRATION=closed
 SOTOS_VAULT_ADMIN=$BOVEDA_ADMIN"
@@ -188,14 +183,11 @@ $DOMINIO {
 		flush_interval -1
 	}
 }
-$PXD {
-	reverse_proxy 127.0.0.1:$PUERTO
-}
 EOF
     sudo_ systemctl reload caddy || sudo_ systemctl restart caddy
     titulo "Sotos está listo"
     echo "    https://$DOMINIO"
-    echo "    DNS: registros A de $DOMINIO y $PXD hacia $(ip_publica)"
+    echo "    DNS: registro A de $DOMINIO hacia $(ip_publica)"
   else
     mostrar_ips
   fi ;;
@@ -209,8 +201,8 @@ docker)
     S="$(secreto)"
     if [[ -n "$DOMINIO" ]]; then
       BASE="${DOMINIO#*.}"
-      printf 'SOTOS_DOMAIN=%s\nPX_DOMAIN=px.%s\nOFFICE_DOMAIN=office.%s\nOO_JWT_SECRET=%s\nSOTOS_REGISTRATION=closed\nSOTOS_VAULT_ADMIN=%s\nSOTOS_QUOTA_MB=2048\nOO_VERSION=9.1.0\n' "$DOMINIO" "$BASE" "$BASE" "$S" "$BOVEDA_ADMIN" > .env
-      aviso "Registros DNS A: $DOMINIO, px.$BASE y office.$BASE → $(ip_publica)"
+      printf 'SOTOS_DOMAIN=%s\nOFFICE_DOMAIN=office.%s\nOO_JWT_SECRET=%s\nSOTOS_REGISTRATION=closed\nSOTOS_VAULT_ADMIN=%s\nSOTOS_QUOTA_MB=2048\nOO_VERSION=9.1.0\n' "$DOMINIO" "$BASE" "$S" "$BOVEDA_ADMIN" > .env
+      aviso "Registros DNS A: $DOMINIO y office.$BASE → $(ip_publica)"
     else
       IP="$(ip_publica)"; [[ -z "$IP" ]] && IP="$(ips | head -n1)"
       printf 'COMPOSE_FILE=docker-compose.ip.yml\nSOTOS_IP=%s\nOO_JWT_SECRET=%s\nSOTOS_REGISTRATION=closed\nSOTOS_VAULT_ADMIN=%s\nSOTOS_QUOTA_MB=2048\nOO_VERSION=9.1.0\n' "$IP" "$S" "$BOVEDA_ADMIN" > .env

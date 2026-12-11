@@ -11,14 +11,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const IMAGES = new Set(["onlyoffice/documentserver:9.1.0", "ghcr.io/euro-office/documentserver:v9.3.1", "jgraph/drawio:32.6.9",
-  "ghcr.io/m1k1o/neko/firefox:3.0.8", "jellyfin/jellyfin:10.10.7"]);
-const NAME = /^[a-z0-9][a-z0-9_.-]{0,40}-(docs|drawio|neko|jellyfin)$/;
+  "jellyfin/jellyfin:10.10.7"]);
+const NAME = /^[a-z0-9][a-z0-9_.-]{0,40}-(docs|drawio|jellyfin)$/;
 const NETWORK = /^[a-z0-9][a-z0-9_.-]{0,62}$/;
 const PORT = /^(127\.0\.0\.1:)?\d{2,5}(-\d{2,5})?:\d{2,5}(-\d{2,5})?(\/udp)?$/;
 const ENV = /^[A-Z][A-Z0-9_]{0,63}=[^\n\r\0]{0,400}$/;
 const PROJECT = /^[a-z0-9][a-z0-9_.-]{0,40}-immich$/;
-// guion fijo que abre una dirección en el Firefox de Neko (la dirección va como argumento aparte, nunca dentro del guion)
-export const NEKO_SCRIPT = `xdotool search --onlyvisible --class firefox windowactivate --sync %@ >/dev/null 2>&1; xdotool key --clearmodifiers ctrl+t; sleep 0.3; xdotool type --delay 6 -- "$1"; xdotool key Return`;
 const deny = (m) => { throw Object.assign(new Error("Docker: operación no permitida (" + m + ")"), { status: 403 }); };
 
 /* ---------- rutas canónicas ---------- */
@@ -132,7 +130,6 @@ export function checkDockerArgs(args, { dataDir, cwd, resolveCompose, allowNetwo
   }
   if (cmd === "exec") {
     if (r[0] === "immich_postgres" && r[1] === "pg_dumpall" && r.slice(2, 5).join(" ") === "--clean --if-exists -U" && /^[a-z_][a-z0-9_]{0,62}$/i.test(r[5] || "") && r.length === 6) return true;
-    if (r.slice(0, 4).join(" ") === "-u neko -e DISPLAY=:99.0" && NAME.test(r[4] || "") && /-neko$/.test(r[4]) && r[5] === "sh" && r[6] === "-c" && r[7] === NEKO_SCRIPT && r[8] === "sh" && /^https?:\/\/[^\s"'`$\\]{1,2000}$/.test(r[9] || "") && r.length === 10) return true;
     deny("exec");
   }
   deny("comando «" + String(cmd).slice(0, 20) + "»");

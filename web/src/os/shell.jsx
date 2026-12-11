@@ -22,7 +22,7 @@ import { eraOf, isWinSkin, baseSkin } from "./epocas.js";
 import { playEra, playUi, soundOf } from "./sonidos.js";
 import { wallUrl, isWall } from "./wallpapers.js";
 import { GlobalContextMenu } from "./context-menu.jsx";
-import { DEMO, SHOWCASE_URL } from "./config.js";
+import { DEMO, SHOWCASE_URL, openExternal } from "./config.js";
 
 /* bienvenida del demo público (una sola vez por navegador) */
 function DemoWelcome({ onClose, onApp }) {
@@ -86,7 +86,7 @@ const APP_LOADERS = {
   anuncios: () => import("./anuncios.jsx"),
   dns: () => import("./dns.jsx"),
 };
-const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", BrowserApp: "apps3", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios", DnsApp: "dns" };
+const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios", DnsApp: "dns" };
 const lazyCache = {};
 const lazyComp = (name) => lazyCache[name] || (lazyCache[name] = React.lazy(() => APP_LOADERS[COMP_MODULE[name]]().then(m => ({ default: m[name] }))));
 const APP_COMPONENTS = { ...Vault, ...Worlds, ...Contacts, ...Donar, ...Descargas, ...Nas, ...Object.fromEntries(Object.keys(COMP_MODULE).map(k => [k, lazyComp(k)])) };
@@ -360,7 +360,6 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
   const items = desk ? desk.children || [] : [];
   const apps = [
     { id: "files", icon: "folder", color: APP_BY_ID.files.color, label: "Archivos" },
-    { id: "browser", icon: "language", color: APP_BY_ID.browser.color, label: "Navegador" },
     { id: "launchpad", icon: "apps", color: APP_BY_ID.launchpad.color, label: "Aplicaciones" },
   ];
   // accesos directos (carpetas de cualquier lugar y apps) que se sueltan en el escritorio: abren lo original, no lo mueven
@@ -606,7 +605,7 @@ function Spotlight({ onOpen, onApp, onClose }) {
     else if (r.kind === "contact") onApp("contacts", { contactId: r.c.id }); else if (r.kind === "event") onApp("calendar", { date: r.e.start });
     else if (r.kind === "task") onApp("tasks", { taskId: r.t.id }); else if (r.kind === "setting") onApp("settings", { tab: r.s.tab });
     else if (r.kind === "applet") onApp("control", { applet: r.id, nonce: Date.now() });
-    else if (r.kind === "web") onApp("browser", { url: "https://duckduckgo.com/?q=" + encodeURIComponent(r.q), scName: "Buscar: " + r.q });
+    else if (r.kind === "web") openExternal("https://duckduckgo.com/?q=" + encodeURIComponent(r.q));
     onClose(); };
   useEh(() => { const esc = e => e.key === "Escape" && onClose(); document.addEventListener("keydown", esc); return () => document.removeEventListener("keydown", esc); }, []);
   useEh(() => setHi(0), [q]);
@@ -676,7 +675,7 @@ function OS() {
       for (const id of ["tasks", "calendar"]) if (!d.includes(id)) d.splice(Math.max(1, d.indexOf("worlds") + 1), 0, id);
       try { localStorage.setItem("sotos_dock_v22", "1"); } catch {}
     }
-    return d;
+    return d.filter(id => id === "__div__" || APP_BY_ID[id]); // apps que ya no existen (p. ej. el Navegador) salen del Dock
   });
   const [shortcuts, setShortcuts] = useSh(() => { try { return JSON.parse(localStorage.getItem("sotos_sc")) || [...DEFAULT_SHORTCUTS]; } catch { return [...DEFAULT_SHORTCUTS]; } });
   const [widgets, setWidgets] = useSh(() => {
@@ -774,6 +773,7 @@ function OS() {
     setWins(ws => ws.map(w => ({ ...w, z: 11 + order.indexOf(w.id) })));
   }, [wins]);
   const openApp = useCh((appId, payload) => {
+    if (appId === "browser") { if (payload?.url) openExternal(payload.url); return; } // el Navegador se quitó: los enlaces van a una pestaña nueva
     if (!APP_BY_ID[appId]) return; playUi("abrir");
     if (!appAllowed(appId, vfs.getState().user)) { toast(APP_BY_ID[appId].adminOnly ? "Solo para administradores" : "El administrador ocultó esta app para tu cuenta", { error: true }); return; }
     setWins(ws => {

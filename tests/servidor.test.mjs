@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http"; import crypto from "node:crypto"; import { DatabaseSync } from "node:sqlite";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
-const PORT = 18000 + Math.floor(Math.random() * 1500), PX = PORT + 1, B = `http://127.0.0.1:${PORT}`;
+const PORT = 18000 + Math.floor(Math.random() * 1500), B = `http://127.0.0.1:${PORT}`;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-ci-"));
 let proc, errores = "";
 const start = async () => {
-  proc = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), env: { ...process.env, PORT: String(PORT), PX_PORT: String(PX), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: DATA, SOTOS_REGISTRATION: "", SOTOS_SUPERVISED: "1" }, stdio: ["ignore", "ignore", "pipe"] });
+  proc = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: DATA, SOTOS_REGISTRATION: "", SOTOS_SUPERVISED: "1" }, stdio: ["ignore", "ignore", "pipe"] });
   proc.stderr.on("data", d => { errores += d; });
   for (let i = 0; i < 60; i++) { try { if ((await fetch(B + "/api/health")).ok) return; } catch {} await new Promise(r => setTimeout(r, 200)); }
   throw new Error("el servidor no arrancó");
@@ -70,11 +70,9 @@ test("correo: no se conecta a servidores internos ni a puertos que no son de cor
   let r = await ana.call("PUT", "mail/account", { email: "a@ci.test", imapHost: "127.0.0.1", imapPort: 993, smtpHost: "127.0.0.1", smtpPort: 465, password: "x" }); assert.equal(r.s, 400); assert.match(r.j.error, /internos/);
   r = await ana.call("PUT", "mail/account", { email: "a@ci.test", imapHost: "imap.ejemplo.com", imapPort: 22, smtpHost: "smtp.ejemplo.com", smtpPort: 465, password: "x" }); assert.equal(r.s, 400); assert.match(r.j.error, /puerto/);
 });
-test("proxy del Navegador: solo con pase de una sesión", async () => {
-  assert.equal((await fetch(`http://127.0.0.1:${PX}/px/https://example.com/`, { redirect: "manual" })).status, 401);
-  assert.equal((await jar().call("POST", "px/ticket")).s, 401);
-  const t = await ana.call("POST", "px/ticket"); assert.ok(t.j.ticket);
-  assert.equal((await fetch(`http://127.0.0.1:${PX}/px/__t/${t.j.ticket}/http://127.0.0.1:${PORT}/api/health`)).status, 403, "con pase, pero a una dirección interna");
+test("sin Navegador: el proxy y el navegador virtual ya no existen", async () => {
+  assert.equal((await ana.call("POST", "px/ticket")).s, 404);
+  assert.equal((await ana.call("GET", "neko")).s, 404);
 });
 test("apps: sandbox y CSP sin salida propia a internet", async (t) => {
   if (!fs.existsSync(path.join(ROOT, "web", "dist", "apps", "panel", "index.html"))) return t.skip("falta web/dist (compila el escritorio)");
@@ -175,9 +173,6 @@ test("anuncios (intranet): solo el administrador publica; cada cuenta ve lo suyo
   const adm = (await admin.call("GET", "anuncios/admin")).j; assert.equal(adm.items.find(a => a.id === todos.j.item.id).seen, 1, "el administrador ve cuántos lo vieron");
   for (const a of [todos, soloBea, futuro, notif]) assert.equal((await admin.call("DELETE", "anuncios/admin/" + a.j.item.id)).s, 200);
   assert.equal((await ana.call("GET", "anuncios")).j.items.length, 0);
-});
-test("navegador virtual: solo el administrador", async () => {
-  const r = await ana.call("GET", "neko"); assert.equal(r.s, 200); assert.equal(r.j.enabled, false);
 });
 test("WhatsApp Business (API oficial): webhook firmado, acceso por cuenta y ventana de 24 h", async () => {
   const secretApp = "ab12".repeat(8), hook = B + "/api/wacloud/webhook";

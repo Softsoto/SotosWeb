@@ -21,7 +21,6 @@ const APPS = [
   { id: "worlds",  name: "Mundos",    icon: "diversity_3",       color: "#c4532f", comp: "WorldsApp",    size: { w: 1040, h: 680 } },
   { id: "contacts",name: "Contactos", icon: "contacts",          color: "#2f5d8a", comp: "ContactsApp",  size: { w: 860, h: 560 } },
   { id: "chat",    name: "Mensajes",  icon: "chat_bubble",       color: "#1f7a78", comp: "ChatApp",      size: { w: 780, h: 540 } },
-  { id: "browser", name: "Navegador", icon: "language",          color: "#2a7f8f", comp: "BrowserApp",   size: { w: 880, h: 580 } },
   { id: "whatsapp", name: "WhatsApp", icon: "chat",              color: "#4f7a3a", comp: "WhatsAppApp",  size: { w: 1280, h: 800 } },
   { id: "terminal",name: "Terminal",  icon: "terminal",          color: "#26231f", comp: "TerminalApp",  size: { w: 660, h: 440 } },
   { id: "vault",    name: "Bóveda",    icon: "lock",              color: "#3b4046", comp: "VaultApp",     size: { w: 980, h: 680 }, hidden: true }, // secreta: 5 pulsaciones al logo de Aplicaciones
@@ -60,7 +59,7 @@ export function registerExtApps(list) {
 }
 
 // dock order
-const DOCK_IDS = ["launchpad","files","worlds","calendar","tasks","docs","sheets","slides","gallery","mail","contacts","browser","music","games","__div__","terminal","store","settings"];
+const DOCK_IDS = ["launchpad","files","worlds","calendar","tasks","docs","sheets","slides","gallery","mail","contacts","music","games","__div__","terminal","store","settings"];
 
 // extension -> app routing
 const ROUTE = { docx:"docs", txt:"editor", code:"code", drawio:"diagrams", excalidraw:"whiteboard", xlsx:"sheets", csv:"sheets",

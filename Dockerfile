@@ -8,8 +8,6 @@ WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
-ARG VITE_PX_ORIGIN
-ENV VITE_PX_ORIGIN=${VITE_PX_ORIGIN}
 RUN npm run build
 
 # 2) servidor (sin dependencias de npm: solo Node)

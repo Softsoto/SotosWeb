@@ -4,9 +4,8 @@
 #   cp .env.example .env   (fill in domains and secret)
 #   docker compose up -d --build
 #
-# Needs three subdomains pointing to the server (A/AAAA records):
+# Needs two subdomains pointing to the server (A/AAAA records):
 #   SOTOS_DOMAIN   the desktop        e.g. os.example.com
-#   PX_DOMAIN      browser proxy      e.g. px.example.com
 #   OFFICE_DOMAIN  ONLYOFFICE         e.g. office.example.com
 # Caddy obtains and renews the HTTPS certificates automatically.
 
@@ -17,7 +16,6 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       SOTOS_DOMAIN: ${SOTOS_DOMAIN}
-      PX_DOMAIN: ${PX_DOMAIN}
       OFFICE_DOMAIN: ${OFFICE_DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -29,8 +27,6 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      PX_HOST: ${PX_DOMAIN}
-      PX_PUBLIC: https://${PX_DOMAIN}
       TRUST_PROXY: "1"
       OO_URL: https://${OFFICE_DOMAIN}
       OO_INTERNAL: http://onlyoffice

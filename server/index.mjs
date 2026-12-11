@@ -2,12 +2,8 @@
    Sotos OS — servidor
    © 2026 Sebastian Sotomontes
 
-   Desarrollo (:8787)
-     /api/*  -> API (cuentas, archivos, compartir, ONLYOFFICE)
-     resto   -> proxy del Navegador (px.mjs)
-   Producción (NODE_ENV=production)
-     Host = PX_HOST      -> solo proxy del Navegador (origen aislado)
-     cualquier otro host -> API + escritorio compilado (web/dist)
+   Desarrollo (:8787)   /api/* -> API; el escritorio lo sirve Vite (:5173)
+   Producción (NODE_ENV=production)   API + escritorio compilado (web/dist)
    ============================================================ */
 import "./hilos.mjs"; // primero: tamaño del grupo de hilos de Node
 import http from "node:http";
@@ -15,7 +11,6 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleProxy, pxTicket } from "./px.mjs";
 import { handleClima } from "./clima.mjs";
 
 // si algo se escapa, queda escrito en errores.log de la carpeta de datos (en Docker, el volumen: sobrevive a reinicios)
@@ -38,7 +33,6 @@ import { handleAdmin } from "./admin.mjs";
 import { handleCalendar, handleTasks } from "./agenda.mjs";
 import { handleStore } from "./store.mjs";
 import { handleMail, publicUrl } from "./mail.mjs";
-import { handleNeko } from "./neko.mjs";
 import { handleWa } from "./wa.mjs";
 import { bootWa } from "./wa-servicio.mjs";
 import { handleWaCloud } from "./wa-cloud.mjs";
@@ -63,20 +57,8 @@ import { currentVersion } from "./updates.mjs";
 if (process.env.SOTOS_SMOKE === "1") { console.log("[sotos] arranque comprobado"); process.exit(0); }
 const PORT = Number(process.env.PORT || 8787);
 const PROD = process.env.NODE_ENV === "production";
-const PX_HOST = (process.env.PX_HOST || "").toLowerCase();
-const PX_PORT = Number(process.env.PX_PORT || 0);          // modo IP: proxy en un segundo puerto
-const PX_PUBLIC = (process.env.PX_PUBLIC || "").replace(/\/$/, ""); // modo dominio: https://px.midominio
 const HOST = process.env.HOST || (PROD ? "0.0.0.0" : "127.0.0.1"); // en desarrollo, solo este equipo
 
-/* origen del proxy que verá el navegador (se inyecta en la página: una sola compilación sirve para todos los modos) */
-function pxOriginFor(req) {
-  if (PX_PUBLIC) return PX_PUBLIC;
-  const host = String(req.headers.host || "localhost").split(":")[0];
-  const proto = req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
-  if (PX_PORT) return `${proto}://${host}:${PX_PORT}`;
-  if (PX_HOST) return `https://${PX_HOST}`;
-  return `${proto}://${host}:${PORT}`;
-}
 function lanAddresses() {
   const out = [];
   for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.")) out.push(a.address);
@@ -104,7 +86,7 @@ function serveStatic(req, res) {
   const am = /^\/apps\/([a-z0-9-]+)\//.exec(rel); if (am && am[1] !== "comun") { headers["content-security-policy"] = casaCsp(am[1]); headers["referrer-policy"] = "no-referrer"; }
   if (rel.startsWith("/apps/")) headers["access-control-allow-origin"] = "*"; // las apps aisladas leen sus propios archivos (y los comunes) con fetch
   if (path.basename(file) === "index.html") {
-    const cfg = JSON.stringify({ pxOrigin: pxOriginFor(req), ...clientConfig() }).replace(/</g, "\\u003c");
+    const cfg = JSON.stringify(clientConfig()).replace(/</g, "\\u003c");
     const html = fs.readFileSync(file, "utf8").replace("<head>", `<head><script>window.__SOTOS__=${cfg}</script>`);
     res.writeHead(200, headers); return res.end(html);
   }
@@ -142,7 +124,6 @@ async function handleApi(req, res) {
     case "tasks": return handleTasks(req, res, rest);
     case "store": return handleStore(req, res, rest);
     case "mail": return handleMail(req, res, rest);
-    case "neko": return handleNeko(req, res, rest);
     case "wa": return handleWa(req, res, rest);
     case "wacloud": return handleWaCloud(req, res, rest); // WhatsApp Business, API oficial de Meta
     case "anuncios": return handleAnuncios(req, res, rest); // tablón de anuncios (intranet)
@@ -155,15 +136,12 @@ async function handleApi(req, res) {
     case "install": return handleSetup(req, res, rest);
     case "services": return handleServices(req, res, rest, requireUser(req));
     case "clima": return handleClima(req, res, rest); // widget del clima (MET Norway + OpenStreetMap)
-    case "px": if (rest[0] === "ticket" && req.method === "POST") return json(res, 200, { ticket: pxTicket(requireUser(req).id) }); break; // pase del Navegador (solo con sesión)
   }
   return json(res, 404, { error: "No encontrado" });
 }
 
 const server = http.createServer(async (req, res) => {
   try {
-    const host = String(req.headers.host || "").split(":")[0].toLowerCase();
-    if (PROD && PX_HOST && host === PX_HOST) return await handleProxy(req, res);
     // instalador web: mientras Sotos no esté instalado, todo lleva al asistente
     if (req.url === "/instalar" || req.url.startsWith("/instalar?")) return serveInstaller(req, res);
     if (req.url.startsWith("/instalar/tour/")) return serveTourImage(req, res);
@@ -175,8 +153,7 @@ const server = http.createServer(async (req, res) => {
     if (req.url === "/jellyfin" || req.url.startsWith("/jellyfin/")) return proxyJellyfin(req, res); // Cine
     if (req.url.startsWith("/api/")) return await handleApi(req, res);
     if (PROD) return serveStatic(req, res);
-    if (req.url === "/favicon.ico" && !(req.headers.referer || "").includes("/px/")) { res.writeHead(204); return res.end(); }
-    await handleProxy(req, res);
+    json(res, 404, { error: "En desarrollo, el escritorio se abre en el puerto de Vite (5173)" });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     if (status === 500) console.error("[sotos]", req.method, req.url, e);
@@ -192,11 +169,3 @@ server.listen(PORT, HOST, () => {
   bootWa(); // WhatsApp integrado, si el administrador lo dejó encendido
 });
 
-// proxy del Navegador en un puerto propio (origen aislado sin necesitar un dominio)
-if (PX_PORT) {
-  const px = http.createServer(async (req, res) => {
-    try { await handleProxy(req, res); }
-    catch (e) { console.error("[px]", e); if (!res.headersSent) res.writeHead(500); res.end(); }
-  });
-  px.listen(PX_PORT, HOST, () => console.log(`[sotos] proxy del navegador en el puerto ${PX_PORT}`));
-}

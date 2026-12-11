@@ -11,7 +11,7 @@ fs.rmSync(RESTORED, { recursive: true, force: true }); // el script exige una ca
 const store = new Map(); let s3srv, S3;
 const servers = [];
 async function startSotos(data, port) {
-  const p = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), env: { ...process.env, PORT: String(port), PX_PORT: String(port + 1), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: data, SOTOS_SUPERVISED: "1", SOTOS_S3_ALLOW_HTTP: "1" }, stdio: ["ignore", "ignore", "pipe"] });
+  const p = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: data, SOTOS_SUPERVISED: "1", SOTOS_S3_ALLOW_HTTP: "1" }, stdio: ["ignore", "ignore", "pipe"] });
   let err = ""; p.stderr.on("data", d => err += d); servers.push(p); p.err = () => err;
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/api/health`)).ok) return p; } catch {} await new Promise(r => setTimeout(r, 150)); }
   throw new Error("no arrancó: " + err.slice(-500));

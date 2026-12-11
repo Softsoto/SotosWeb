@@ -112,7 +112,7 @@ const run = (cmd, args, cwd) => new Promise((ok, bad) => {
 });
 /** ¿arranca? Se prueba con una carpeta de datos TEMPORAL: la prueba nunca toca ni migra los datos reales */
 const smoke = async (root) => { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-smoke-"));
-  try { return await sh(process.execPath, [path.join(root, "server", "index.mjs")], root, { ...process.env, SOTOS_SMOKE: "1", SOTOS_DATA: tmp, PX_PORT: "" }); }
+  try { return await sh(process.execPath, [path.join(root, "server", "index.mjs")], root, { ...process.env, SOTOS_SMOKE: "1", SOTOS_DATA: tmp }); }
   finally { fs.rmSync(tmp, { recursive: true, force: true }); } };
 
 /** baja el paquete publicado, comprueba su huella y lo descomprime; devuelve la carpeta con la versión nueva */

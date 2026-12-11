@@ -32,7 +32,7 @@ Sotos is also a tribute to **inevio**, the web desktop that showed, years ago, t
 5. [Architecture](#5-architecture)
 6. [File system and sync](#6-file-system-and-sync)
 7. [API](#7-api)
-8. [Browser proxy](#8-browser-proxy)
+8. [Web pages: no built-in browser](#8-web-pages-no-built-in-browser)
 9. [Office formats and formulas](#9-office-formats-and-formulas)
 10. [Document server (ONLYOFFICE)](#10-document-server-onlyoffice)
 11. [Visual identity and wallpapers](#11-visual-identity-and-wallpapers)
@@ -48,7 +48,7 @@ Sotos is also a tribute to **inevio**, the web desktop that showed, years ago, t
 ## 1. Development setup
 
 ```powershell
-# terminal 1 — server (API + proxy) on :8787, bound to this machine only
+# terminal 1 — server (API) on :8787, bound to this machine only
 cd server
 npm run dev
 
@@ -91,12 +91,9 @@ The installer messages are in Spanish, like the rest of the product.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NODE_ENV` | — | `production` serves `web/dist` and routes the proxy by host |
+| `NODE_ENV` | — | `production` serves `web/dist` |
 | `PORT` | `8787` | Desktop + API |
 | `HOST` | `127.0.0.1` (dev) / `0.0.0.0` (prod) | Listening interface |
-| `PX_PORT` | — | Browser proxy on its own port (IP mode) |
-| `PX_HOST` | — | Host served only as the proxy (domain mode) |
-| `PX_PUBLIC` | — | Public proxy origin injected into the page |
 | `TRUST_PROXY` | — | Trust `X-Forwarded-*` (behind Caddy) |
 | `SOTOS_DATA` | `server/data` | Database, blobs and secrets |
 | `SOTOS_WEB` | `web/dist` | Built desktop |
@@ -111,9 +108,6 @@ The installer messages are in Spanish, like the rest of the product.
 | `SOTOS_INTERNAL` | `http://host.docker.internal:8787` | URL the Document Server uses to reach Sotos |
 | `SOTOS_OO_JWT` | `data/secrets.json` | JWT secret shared with the Document Server |
 | `OO_ENGINE` | — | Informational: `onlyoffice` or `eurooffice` (written by `scripts/onlyoffice-dev.ps1`) |
-| `NEKO_URL` | — | Public URL of the Neko virtual browser (enables it) |
-| `NEKO_CONTAINER` | — | Docker container name, used to open a given address in the virtual browser |
-| `SOTOS_NEKO_PASS` | `data/secrets.json` | Neko room password |
 | `SOTOS_ADMIN_EMAIL` | — | Account promoted to administrator (otherwise the first account) |
 | `SOTOS_MAIL_INSECURE` | — | `1` disables TLS certificate checks for mail (local tests only) |
 | `WA_URL` | — | WhatsApp service (`services/whatsapp`, e.g. `http://127.0.0.1:8790`); enables native WhatsApp |
@@ -137,13 +131,12 @@ Caddyfile · .env.example            reverse proxy with automatic certificates
 scripts/
   capturas.mjs                      automated screenshots (headless Edge + CDP)
   onlyoffice-dev.ps1                local Document Server (-Motor onlyoffice|eurooffice, -Puerto 8099)
-  neko-dev.ps1                      local Neko virtual browser (port 8098)
   whatsapp-dev.ps1                  native WhatsApp service (port 8790)
   drawio-dev.ps1                    self-hosted draw.io (port 8097)
 services/whatsapp/                  optional WhatsApp service (Baileys), one session per account
   sync-apps.ps1                     copies the Store apps into web/public/apps
 server/
-  index.mjs                         routing, static files, injected proxy origin
+  index.mjs                         routing, static files, injected client config
   http.mjs                          HTTP helpers, rate limiting, HS256 JWT
   db.mjs                            SQLite, data paths, secrets
   auth.mjs                          accounts, scrypt, sessions
@@ -156,18 +149,16 @@ server/
   store.mjs                         Store: per-account installs and star reviews
   admin.mjs                         admin panel: stats, registration, quotas, users
   mail.mjs                          IMAP/SMTP client and MIME parser (no dependencies), accounts, aliases
-  neko.mjs                          virtual browser session and "open this address"
   wa.mjs                            bridge to the WhatsApp service (events over the main SSE)
   media.mjs                         video preparation with ffmpeg (cached, served with Range), subtitles
   vault.mjs                         secret vault: scrypt password, AES-256-GCM at rest
   oo.mjs                            ONLYOFFICE / Euro-Office integration
-  px.mjs                            browser proxy (rewriting + injected client)
 web/src/
   main.jsx                          bootstrap, public route /#/s/<token>
   os/shell.jsx                      OS: boot, sign-in, menu bar, dock, desktop, windows
   os/tree-ops.js                    pure tree operations (shared with the server)
   os/vfs.js                         file system, IndexedDB, queue and sync
-  os/api.js · config.js             API client, proxy origin, demo flag
+  os/api.js · config.js             API client, demo flag, openExternal()
   os/files-ui.jsx                   thumbnails, drag and drop, menus, properties, sharing
   os/apps1.jsx                      Files, Notes, Sheets, Gallery, autosave
   os/apps2.jsx                      Music (ID3 covers), Video, PDF
@@ -176,7 +167,7 @@ web/src/
   os/worlds.jsx                     Worlds: wall, shared folder, live chat, members
   os/contacts.jsx                   Contacts, vCard import/export
   os/notifications.jsx              notification bell and toasts
-  os/apps3.jsx                      Mail, Messages, Browser
+  os/apps3.jsx                      Mail, Messages, WhatsApp
   os/apps4.jsx                      Settings (account, wallpapers, network), Store
   os/apps5.jsx                      Documents, Slides, Launchpad, Trash
   os/terminal.jsx                   sotos-sh
@@ -197,21 +188,18 @@ Source comments and UI strings are in Spanish.
 flowchart LR
   subgraph B["Browser"]
     UI["shell.jsx + apps"] <--> V["vfs.js<br/>IndexedDB · queue"]
-    UI <-. postMessage .-> F["proxy iframe"]
   end
   subgraph S["server/index.mjs"]
     A["auth.mjs"] & FS["fs.mjs"] & SH["shares.mjs"] & OO["oo.mjs"]
-    PX["px.mjs"]
     DB[("sotos.db")] ; BL[("blobs/&lt;uid&gt;/&lt;id&gt;")]
   end
   V <-->|"/api/fs/ops · /api/fs/blob"| FS
   FS -->|"SSE /api/fs/events"| V
-  F <--> PX --> NET(("Internet"))
   OO <-.->|JWT| DS["ONLYOFFICE Docs"]
   FS --- DB & BL
 ```
 
-In production one host (or port) is proxy-only, so the desktop session cookies never reach proxied pages.
+Web pages are not proxied: links open in a new tab of the user's own browser (`openExternal` in `config.js`). Official embeds (YouTube, Spotify, maps) still open inside a Sotos window.
 
 ## 6. File system and sync
 
@@ -253,21 +241,12 @@ Every write requires the `X-Sotos: 1` header.
 | `GET\|PUT /api/admin/…` | Admin panel (administrators only) |
 | `GET /api/mail/accounts` · `PUT\|DELETE /api/mail/account[?acc=]` · `PUT /api/mail/aliases?acc=` | Mail accounts and aliases |
 | `GET /api/mail/boxes\|messages[/:uid[/attachment]]?acc=` · `POST …/flags\|move` · `DELETE …/:uid` · `POST /api/mail/send` | Mailboxes, messages, sending |
-| `GET /api/neko` · `POST /api/neko/session\|open` | Virtual browser |
 | `GET /api/oo/status` · `POST /api/oo/config` | Document Server integration |
 | `GET /api/oo/file?t=` · `POST /api/oo/callback?t=` | Used by the Document Server, JWT-signed |
 
-## 8. Browser proxy
+## 8. Web pages: no built-in browser
 
-`/px/<absolute url>`:
-
-- Request: forwards method, body and useful headers; cookies come from an in-memory jar keyed by `sotos_px_sid`; `Referer`/`Origin` of the real site.
-- Response: strips `X-Frame-Options`, CSP, COOP/COEP/CORP, HSTS, `Set-Cookie` (moved to the jar) and similar headers; rewrites redirects; adds `Access-Control-Allow-Origin: *`.
-- HTML: rewrites `href|src|action|poster|data-src|srcset`, `style` and `<style>` `url()`/`@import`, `meta refresh`; removes `<base>`, `integrity` and `nonce`; injects the client.
-- Injected client: patches `fetch`, `XMLHttpRequest`, `window.open`, `history.pushState/replaceState`, `sendBeacon` and `Worker`, observes the DOM, reports `{type:"sotos-px", url, title}` and forwards right-clicks as `{type:"sotos-ctx", …}`; it runs `{type:"sotos-cmd"}` (insert text, delete, select all) only when it comes from `window.parent`.
-- Orphan root-relative requests (`/static/x.js`) → 307 to the last origin (from `Referer` or the `sotos_px_origin` cookie).
-- SSRF: resolves DNS and rejects loopback, private, CGNAT, link-local and multicast addresses.
-- Proxy cookies: `SameSite=None; Secure` over HTTPS or `localhost`; `SameSite=Lax` over plain HTTP by IP (same site as the desktop).
+Up to 3.10, Sotos shipped its own Browser app with a rewriting proxy (`px.mjs`) and an optional server-side Firefox (Neko). Both were removed: every web link, search and shortcut now opens in a new tab of the user's own browser, which keeps its sign-ins and security features. That removes a large attack surface (SSRF filtering, cookie jars, HTML rewriting) and a lot of code to maintain. Official embeds (YouTube, Spotify, maps) still open in a Sotos window, and WhatsApp runs through its own integrated service (Administration → Services).
 
 ## 9. Office formats and formulas
 
@@ -301,10 +280,6 @@ Local development: `scripts/onlyoffice-dev.ps1 -Motor onlyoffice` or `-Motor eur
 - **Secret vault**: hidden app (`vault.jsx`) with its own password; files and names are encrypted at rest with AES-256-GCM using a scrypt-derived key, so neither the server nor administrators can read them. Sessions auto-lock after 15 minutes idle.
 - **Video**: `server/media.mjs` prepares MKV/AVI or AC3/E-AC3/DTS videos once (video stream copied, audio to AAC), caches the result under `data/media-cache` and serves it with HTTP Range; embedded text subtitles are exported as WebVTT and external `.srt`/`.vtt` files next to the video are picked up.
 
-### Virtual browser (Neko)
-
-Some sites refuse to be shown inside another page (sign-ins, banks, WhatsApp Web). With `scripts/neko-dev.ps1`, a real Firefox runs in a container (`ghcr.io/m1k1o/neko/firefox:3.0.8`) and is streamed over WebRTC into the Browser (button **Virtual**) and into the **WhatsApp** app. The room is shared by everyone who can reach it, so on a multi-user server the WhatsApp session should be closed after use.
-
 ## 11. Visual identity and wallpapers
 
 - Paper-and-ink tokens (`--surface`, `--ink-line`, `--print-shadow`, …) for light and dark themes; no `backdrop-filter`.
@@ -332,7 +307,7 @@ A second full skin selected in Settings → Appearance (`settings.skin = "grafit
 
 ## 14. Static demo build
 
-A static, guest-only build without a server (`VITE_DEMO=1 npm run build:demo` → `../demo-dist`): `config.js#DEMO` skips sign-in, never calls the API, hides the proxy and shows a welcome dialog and a DEMO badge. The public online demo was retired; the build is kept for local presentations.
+A static, guest-only build without a server (`VITE_DEMO=1 npm run build:demo` → `../demo-dist`): `config.js#DEMO` skips sign-in, never calls the API, shows a welcome dialog and a DEMO badge. The public online demo was retired; the build is kept for local presentations.
 
 ## 15. Tests and screenshots
 
@@ -360,7 +335,7 @@ Launches headless Edge at 1600×1000 (device scale 1.5), uses a local screenshot
 | ![Sign-in](capturas/acceso.jpg) | ![Files](capturas/archivos.jpg) |
 | ![Word](capturas/word.jpg) | ![Excel](capturas/excel.jpg) |
 | ![Slides](capturas/presentaciones.jpg) | ![Terminal](capturas/terminal.jpg) |
-| ![Browser](capturas/navegador.jpg) | ![Context menu](capturas/menu-contextual.jpg) |
+| ![Context menu](capturas/menu-contextual.jpg) | |
 | ![Wallpapers](capturas/fondos.jpg) | ![Sharing](capturas/compartir.jpg) |
 | ![Public link](capturas/enlace-publico.jpg) | ![Dark theme](capturas/tema-oscuro.jpg) |
 | ![World wall](capturas/mundos-muro.jpg) | ![World chat](capturas/mundos-chat.jpg) |
@@ -370,7 +345,7 @@ Launches headless Edge at 1600×1000 (device scale 1.5), uses a local screenshot
 | ![Mail](capturas/correo.jpg) | ![Mail accounts and aliases](capturas/correo-alias.jpg) |
 | ![Calendar](capturas/calendario.jpg) | ![Tasks](capturas/tareas.jpg) |
 | ![Versions](capturas/versiones.jpg) | ![Store](capturas/tienda.jpg) |
-| ![Euro-Office](capturas/euro-office.jpg) | ![Virtual browser](capturas/navegador-virtual.jpg) |
+| ![Euro-Office](capturas/euro-office.jpg) | |
 | ![Games](capturas/juegos.jpg) | ![Widgets](capturas/widgets.jpg) |
 
 ## 17. Roadmap
@@ -379,7 +354,6 @@ Launches headless Edge at 1600×1000 (device scale 1.5), uses a local screenshot
 - Window controls: user's choice between Sotos, Mac and Windows styles.
 - Touch screens and a phone layout.
 - Interface languages besides Spanish.
-- A "lite" build without the virtual browser.
 - New apps (camera, maps, code editor); world roles and post attachments.
-- Automatic server backups, two-factor sign-in, per-user virtual browser rooms.
-- Performance (lazy-loaded apps, icon font subset), strict CSP, per-account proxy limits.
+- Automatic server backups, two-factor sign-in.
+- Performance (lazy-loaded apps, icon font subset), strict CSP.

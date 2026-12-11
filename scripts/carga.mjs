@@ -30,7 +30,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let proc, errores = "";
 async function start() {
   proc = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), stdio: ["ignore", "ignore", "pipe"],
-    env: { ...process.env, PORT: String(PORT), PX_PORT: "0", HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: DATA, SOTOS_SUPERVISED: "1", SOTOS_REGISTRATION: "",
+    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: DATA, SOTOS_SUPERVISED: "1", SOTOS_REGISTRATION: "",
       TRUST_PROXY: "1" /* cada usuario simulado llega con su propia IP (x-forwarded-for), como detrás de un proxy */ } });
   proc.stderr.on("data", d => { errores += d; });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(B + "/api/health")).ok) return; } catch {} await sleep(150); }
