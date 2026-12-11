@@ -136,7 +136,7 @@
       <svg class="welcome-logo"><use href="#sotos"/></svg>
       <h1 data-t="Bienvenido a Sotos">Bienvenido a Sotos</h1>
       <p class="sub" data-t="Un ordenador completo dentro del navegador. En unos minutos lo dejamos listo.">Un ordenador completo dentro del navegador. En unos minutos lo dejamos listo.</p>
-      <p data-t="El asistente revisa este servidor, prepara la base de datos, crea tu cuenta de administrador, te deja elegir cómo funcionará y, si hay Docker, instala los servicios opcionales: oficina completa, diagramas, navegador virtual, cine y fotos.">El asistente revisa este servidor, prepara la base de datos, crea tu cuenta de administrador, te deja elegir cómo funcionará y, si hay Docker, instala los servicios opcionales: oficina completa, diagramas, navegador virtual, cine y fotos.</p>
+      <p data-t="El asistente revisa este servidor, prepara la base de datos, crea tu cuenta de administrador, te deja elegir cómo funcionará y, si hay Docker, instala los servicios opcionales: oficina completa, diagramas, cine y fotos.">El asistente revisa este servidor, prepara la base de datos, crea tu cuenta de administrador, te deja elegir cómo funcionará y, si hay Docker, instala los servicios opcionales: oficina completa, diagramas, cine y fotos.</p>
       <div id="demoNote" class="note" hidden data-t="Modo demostración: los servicios de Docker se simulan; todo lo demás es la instalación real.">Modo demostración: los servicios de Docker se simulan; todo lo demás es la instalación real.</div>
       <div id="codeBox" hidden>
         <div class="note" data-t="Estás instalando desde otro equipo. Por seguridad, escribe el código de instalación que aparece en la consola del servidor.">Estás instalando desde otro equipo. Por seguridad, escribe el código de instalación que aparece en la consola del servidor.</div>
@@ -256,7 +256,7 @@ const SLIDES = [
 ];
 const EN = {
   "Instalar Sotos": "Install Sotos", "Conoce Sotos": "Discover Sotos", "Bienvenido a Sotos": "Welcome to Sotos", "Un ordenador completo dentro del navegador. En unos minutos lo dejamos listo.": "A complete computer in your browser. It'll be ready in a few minutes.",
-  "El asistente revisa este servidor, prepara la base de datos, crea tu cuenta de administrador, te deja elegir cómo funcionará y, si hay Docker, instala los servicios opcionales: oficina completa, diagramas, navegador virtual, cine y fotos.": "The wizard checks this server, prepares the database, creates your administrator account, lets you choose how it works and, if Docker is available, installs the optional services: full office suite, diagrams, virtual browser, cinema and photos.",
+  "El asistente revisa este servidor, prepara la base de datos, crea tu cuenta de administrador, te deja elegir cómo funcionará y, si hay Docker, instala los servicios opcionales: oficina completa, diagramas, cine y fotos.": "The wizard checks this server, prepares the database, creates your administrator account, lets you choose how it works and, if Docker is available, installs the optional services: full office suite, diagrams, cinema and photos.",
   "Modo demostración: los servicios de Docker se simulan; todo lo demás es la instalación real.": "Demo mode: Docker services are simulated; everything else is the real installation.",
   "Estás instalando desde otro equipo. Por seguridad, escribe el código de instalación que aparece en la consola del servidor.": "You're installing from another device. For security, enter the installation code shown in the server console.",
   "Código de instalación": "Installation code", "Requisitos": "Requirements", "Lo marcado en rojo es obligatorio; lo amarillo es opcional.": "Red items are required; yellow ones are optional.", "Revisando…": "Checking…",
@@ -291,7 +291,6 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<":
 const SERVICES = [
   ["office", "Oficina completa (Euro-Office)", "Word, Excel y PowerPoint con todas sus funciones, y edición a la vez entre varias personas. Unos 4 GB de memoria.", "Full office suite (Euro-Office)", "Word, Excel and PowerPoint with all their features, and real-time co-editing. About 4 GB of memory."],
   ["drawio", "Diagramas (draw.io)", "Editor de diagramas propio, sin depender del sitio público.", "Diagrams (draw.io)", "Self-hosted diagram editor, independent of the public site."],
-  ["neko", "Navegador virtual", "Un Firefox real en el servidor para abrir las páginas que no se dejan mostrar dentro de otra web.", "Virtual browser", "A real Firefox on the server to open pages that refuse to be embedded."],
   ["jellyfin", "Cine (Jellyfin)", "Videos y música como en un servicio de streaming, cada persona con su biblioteca.", "Cinema (Jellyfin)", "Videos and music like a streaming service, each person with their own library."],
   ["immich", "Fotos (Immich)", "Fotos por fecha y lugar, con caras, búsqueda inteligente y recuerdos. Descarga varios GB.", "Photos (Immich)", "Photos by date and place, with faces, smart search and memories. Downloads several GB."],
 ];

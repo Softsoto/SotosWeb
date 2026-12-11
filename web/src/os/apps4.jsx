@@ -14,6 +14,8 @@ import { ERAS } from "./epocas.js";
 import { playEra, eraSoundsOn, setEraSounds, soundOf } from "./sonidos.js";
 import { api, sotosVersion } from "./api.js";
 import { WALLS, PHOTO_WALLS, ERA_WALLS, wallUrl } from "./wallpapers.js";
+import { PERSONALITIES, personalityOf, MODERN_ACCENT, MODERN_WALL, STUDIO_DEFAULT } from "./personalidades.js";
+import { StudioEditor } from "./estudio.jsx";
 const { useState: useS4, useRef: useR4, useEffect: useE4 } = React;
 
 function Row({ label, desc, children }) {
@@ -279,10 +281,20 @@ function RegionPanel({ settings, update }) {
 export const SKINS = () => [{ v: "sotos", label: "Sotos", desc: "Papel, tinta y color plano", accent: "#c4532f" },
   { v: "grafito", label: "Grafito", desc: "Gris y carbón, dock lateral, fondo en blanco y negro", accent: "#60b25e" },
   ...Object.entries(ERAS).map(([v, e]) => ({ v, label: e.name, year: e.year, desc: e.desc, accent: e.accent, wall: e.wall }))];
+/** cambia de personalidad (Clásico, Moderno o Studio) guardando el último tema clásico para volver a él */
+export function applyPersona(settings, update, p) {
+  const cur = personalityOf(settings.skin); if (cur === p) return;
+  if (cur === "clasico") update("lastClassic", settings.skin || "sotos");
+  const own = String(settings.wallpaper).startsWith("file:");
+  if (p === "clasico") return applySkin(settings, update, settings.lastClassic || "sotos");
+  if (p === "moderno") { update("skin", "moderno"); update("accent", MODERN_ACCENT); if (!own) update("wallpaper", MODERN_WALL); return; }
+  const st = settings.studio || STUDIO_DEFAULT; if (!settings.studio) update("studio", st);
+  update("skin", "studio"); if (!own) update("wallpaper", st.wallpaper);
+}
 export function applySkin(settings, update, v) {
   const k = SKINS().find(s => s.v === v); if (!k) return;
   update("skin", k.v);
-  const known = ["#c4532f", "#60b25e", ...Object.values(ERAS).map(e => e.accent)]; if (known.includes(settings.accent)) update("accent", k.accent);
+  const known = ["#c4532f", "#60b25e", MODERN_ACCENT, ...Object.values(ERAS).map(e => e.accent)]; if (known.includes(settings.accent)) update("accent", k.accent);
   const wp = String(settings.wallpaper), isPhoto = wp.startsWith("foto-"), isEra = wp.startsWith("era-"), own = wp.startsWith("file:");
   if (k.wall && !own) update("wallpaper", k.wall); // cada época trae su fondo
   if (k.v === "grafito" && !isPhoto && !own) update("wallpaper", "foto-usaquen");
@@ -378,7 +390,13 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
           </>}
           {tab === "apariencia" && <>
             <h2 style={{ fontSize: 19, fontWeight: 800 }}>Apariencia</h2>
-            <div className="skin-grid">
+            <div className="persona-pick" role="radiogroup" aria-label="Personalidad">
+              {PERSONALITIES.map(p => <button key={p.v} role="radio" aria-checked={personalityOf(settings.skin) === p.v} className={"persona-card" + (personalityOf(settings.skin) === p.v ? " on" : "")} onClick={() => applyPersona(settings, update, p.v)}>
+                <Ic name={p.icon} size={22} /><b>{p.label}</b><span>{p.desc}</span></button>)}
+            </div>
+            {personalityOf(settings.skin) === "moderno" && <div className="persona-note"><Ic name="info" size={17} /> Abre las apps desde el primer botón del dock (con buscador y categorías) y los ajustes rápidos desde <Ic name="tune" size={15} /> en la barra superior.</div>}
+            {personalityOf(settings.skin) === "studio" && <StudioEditor settings={settings} update={update} />}
+            {personalityOf(settings.skin) === "clasico" && <div className="skin-grid">
               {SKINS().map(k => (
                 <button key={k.v} className={"skin-card" + ((settings.skin || "sotos") === k.v ? " on" : "")}
                   onClick={() => applySkin(settings, update, k.v)}>
@@ -386,7 +404,7 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
                   <span className="skin-name">{k.label}{k.year && <span className="skin-year">{k.year}</span>}{(settings.skin || "sotos") === k.v && <Ic name="check_circle" size={16} />}</span>
                   <span className="skin-desc">{k.desc}</span>
                 </button>))}
-            </div>
+            </div>}
             {soundOf(settings.skin) && <Row label="Sonidos del tema" desc="Al entrar, al salir, al abrir y cerrar ventanas y en los avisos. Son propios de Sotos, sintetizados">
               <Segmented value={eraSoundsOn() ? "y" : "n"} onChange={v => { setEraSounds(v === "y"); if (v === "y") playEra(soundOf(settings.skin), "entrar"); tick4(x => x + 1); }}
                 options={[{ v: "y", label: "Sí", icon: "volume_up" }, { v: "n", label: "No", icon: "volume_off" }]} />
@@ -404,7 +422,7 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
               <Segmented value={settings.theme} onChange={v => update("theme", v)}
                 options={[{ v: "light", label: "Claro", icon: "light_mode" }, { v: "dark", label: "Oscuro", icon: "dark_mode" }]} />
             </Row>
-            <Row label="Color de acento" desc="Botones, selección y resaltados">
+            {personalityOf(settings.skin) !== "studio" && <Row label="Color de acento" desc="Botones, selección y resaltados">
               <div style={{ display: "flex", gap: 8 }}>
                 {ACCENTS.map(c => (
                   <button key={c} onClick={() => update("accent", c)}
@@ -414,8 +432,8 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
                   </button>
                 ))}
               </div>
-            </Row>
-            {settings.skin !== "grafito" && !ERAS[settings.skin] && <><Row label="Tipografía" desc="Fuente de la interfaz">
+            </Row>}
+            {settings.skin !== "grafito" && !ERAS[settings.skin] && personalityOf(settings.skin) === "clasico" && <><Row label="Tipografía" desc="Fuente de la interfaz">
               <Segmented value={settings.font} onChange={v => update("font", v)} options={fonts} />
             </Row>
             <Row label="Estilo de ventana" desc="Esquinas y sombras">
@@ -425,7 +443,7 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
           </>}
           {tab === "escritorio" && <>
             <h2 style={{ fontSize: 19, fontWeight: 800 }}>Escritorio y Dock</h2>
-            {settings.skin !== "grafito" && !ERAS[settings.skin] && <Row label="Posición del dock" desc="Dónde aparece la barra de apps">
+            {settings.skin !== "grafito" && !ERAS[settings.skin] && personalityOf(settings.skin) === "clasico" && <Row label="Posición del dock" desc="Dónde aparece la barra de apps">
               <Segmented value={settings.dock} onChange={v => update("dock", v)}
                 options={[{ v: "bottom", label: "Abajo", icon: "dock_to_bottom" }, { v: "left", label: "Izquierda", icon: "dock_to_right" }]} />
             </Row>}

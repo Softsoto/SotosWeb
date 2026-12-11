@@ -95,6 +95,13 @@ const SETS = {
     aviso: (a) => { voice(a, { note: 86, dur: 0.18, type: "triangle", gain: 0.07, attack: 0.003 }); voice(a, { note: 91, at: 0.1, dur: 0.35, type: "triangle", gain: 0.05, attack: 0.003 }); },
     abrir: (a) => voice(a, { note: 79, dur: 0.08, gain: 0.03, attack: 0.002 }),
   },
+  // Moderno: tonos sinusoidales cortos en una sexta, sin cola; discretos para usar todo el día
+  moderno: {
+    entrar: (a) => { [67, 71, 74, 79].forEach((n, i) => voice(a, { note: n, at: i * 0.09, dur: 0.9 - i * 0.1, gain: 0.05, attack: 0.01 })); },
+    salir: (a) => { [79, 74, 67].forEach((n, i) => voice(a, { note: n, at: i * 0.09, dur: 0.6, gain: 0.045, attack: 0.01 })); },
+    aviso: (a) => { voice(a, { note: 83, dur: 0.16, gain: 0.06, attack: 0.004 }); voice(a, { note: 88, at: 0.09, dur: 0.28, gain: 0.05, attack: 0.004 }); },
+    abrir: (a) => voice(a, { note: 86, dur: 0.06, gain: 0.025, attack: 0.002 }),
+  },
 };
 /* eventos comunes a todas las épocas, con el timbre de cada una */
 const noise = (a, { at = 0, dur = 0.12, gain = 0.05, hp = 1200 }) => { // soplo corto (papelera, cerrar)
@@ -103,8 +110,8 @@ const noise = (a, { at = 0, dur = 0.12, gain = 0.05, hp = 1200 }) => { // soplo 
   const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; f.type = "highpass"; f.frequency.value = hp; g.gain.value = gain;
   src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
 };
-const TIMBRE = { grafito: "sine", prado: "triangle", cristal: "sine", vidrio: "sine", mosaico: "sine", aluminio: "triangle", nucleo: "triangle", circuito: "sawtooth" };
-const BASE = { grafito: 74, prado: 72, cristal: 69, vidrio: 71, mosaico: 76, aluminio: 74, nucleo: 67, circuito: 62 };
+const TIMBRE = { moderno: "sine", grafito: "sine", prado: "triangle", cristal: "sine", vidrio: "sine", mosaico: "sine", aluminio: "triangle", nucleo: "triangle", circuito: "sawtooth" };
+const BASE = { moderno: 79, grafito: 74, prado: 72, cristal: 69, vidrio: 71, mosaico: 76, aluminio: 74, nucleo: 67, circuito: 62 };
 for (const [set, ev] of Object.entries(SETS)) {
   const ty = TIMBRE[set], b = BASE[set];
   ev.cerrar ||= (a) => { voice(a, { note: b, dur: 0.12, type: ty, gain: 0.04, attack: 0.003, glide: -5 }); };
@@ -116,15 +123,17 @@ for (const [set, ev] of Object.entries(SETS)) {
 }
 
 /** qué juego de sonidos usa un tema (los de época y Grafito); null si el tema es silencioso */
-export const soundOf = (skin) => ERAS[skin]?.sound || (skin === "grafito" ? "grafito" : null);
+let studioSound = null; // juego elegido en Studio (ajustes del tema propio)
+export const setStudioSound = (s) => { studioSound = SETS[s] ? s : null; };
+export const soundOf = (skin) => skin === "studio" ? studioSound : ERAS[skin]?.sound || (skin === "grafito" || skin === "moderno" ? skin : null);
 /** juegos que se pueden escuchar en el Panel de control → Sonido */
-export const SOUND_SCHEMES = [["grafito", "Grafito"], ...Object.values(ERAS).map(e => [e.sound, `${e.name} (${e.year})`])];
+export const SOUND_SCHEMES = [["grafito", "Grafito"], ["moderno", "Moderno"], ...Object.values(ERAS).map(e => [e.sound, `${e.name} (${e.year})`])];
 
 /** sonido de la interfaz según el tema actual (data-skin en <html>); suena en los temas de época y en Grafito */
-const ERA_SOUND = { grafito: "grafito", prado: "prado", cristal: "cristal", vidrio: "vidrio", mosaico: "mosaico", aluminio: "aluminio", nucleo: "nucleo", circuito: "circuito" };
+const ERA_SOUND = { moderno: "moderno", grafito: "grafito", prado: "prado", cristal: "cristal", vidrio: "vidrio", mosaico: "mosaico", aluminio: "aluminio", nucleo: "nucleo", circuito: "circuito" };
 let last = 0;
 export function playUi(event) {
-  const d = document.documentElement.dataset, set = ERA_SOUND[d.variant] || ERA_SOUND[d.skin]; if (!set) return;
+  const d = document.documentElement.dataset, set = d.studio === "1" ? studioSound : ERA_SOUND[d.variant] || ERA_SOUND[d.skin]; if (!set) return;
   const now = performance.now(); if (event !== "error" && event !== "aviso" && now - last < 60) return; last = now; // sin metralla al abrir muchas ventanas
   playEra(set, event);
 }

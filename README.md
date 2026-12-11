@@ -91,7 +91,7 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 - **Tienda**: herramientas y juegos que se instalan al instante en tu cuenta, con reseñas de estrellas.
 - **Panel de administración**: usuarios, cuotas, registro abierto o cerrado y estadísticas del servidor.
 - **ONLYOFFICE o Euro-Office**: editores de oficina completos dentro de Sotos, probados con ambos motores.
-- **Navegador virtual y WhatsApp**: un Firefox real en el servidor abre las páginas que no se dejan mostrar dentro de otra web, y la app de **WhatsApp** lo usa para tener WhatsApp Web dentro de Sotos.
+- **WhatsApp**: Sotos ejecuta su propio servicio de WhatsApp (una sesión vinculada con código QR) y lo muestra en la app de **WhatsApp**. Las páginas web se abren en una pestaña nueva de tu navegador.
 - **Juegos** separados con portadas propias, **11 widgets** (temporizador, calculadora, recientes, reloj mundial, monedas, sistema…), miniaturas de vídeo, carátulas de música, símbolos en las carpetas del sistema, descompresor de `.zip`, `.7z`, `.rar` y `.tar`, y eliminar definitivamente desde la Papelera.
 
 **Versión 2.1**, Sotos se vuelve un lugar para compartir con otras personas:

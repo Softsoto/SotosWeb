@@ -6,6 +6,10 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 ## 3.11.0 — en desarrollo
 
 ### Nuevo
+- **Tres personalidades** (Ajustes → Apariencia):
+  - **Clásico**: Sotos, Grafito y los temas de época, como hasta ahora.
+  - **Moderno**: azul noche plano, dock flotante, lanzador con buscador y categorías, y ajustes rápidos con el estado del servidor, las direcciones de la red, el almacenamiento y atajos.
+  - **Studio**: tu propio tema, con colores de barra, dock, paneles y texto (avisa si el texto no se lee), fondo, dock flotante, en barra o en riel, forma de los íconos, esquinas, letra y sonidos. Hasta 8 temas guardados, exportar e importar en .json y cuatro temas para empezar.
 - **WhatsApp personal integrado.** El propio servidor instala, enciende y vigila el servicio de WhatsApp (Administración → Servicios → WhatsApp personal), sin Docker ni scripts aparte. Si se cae, se reinicia solo, y vuelve a encenderse con Sotos.
 - **Terminal sotos-sh 3**:
   - tuberías, `&&`, `||`, `;`, redirecciones (`>`, `>>`), comodines, variables, `True` y alias;

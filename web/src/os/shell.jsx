@@ -19,7 +19,9 @@ import { FilePickerHost } from "./filepicker.jsx";
 import { Taskbar, StartMenu, StartScreen } from "./taskbar.jsx";
 import { AccountPanel } from "./cuenta.jsx";
 import { eraOf, isWinSkin, baseSkin } from "./epocas.js";
-import { playEra, playUi, soundOf } from "./sonidos.js";
+import { playEra, playUi, soundOf, setStudioSound } from "./sonidos.js";
+import { personalityOf, cleanStudio, studioVars } from "./personalidades.js";
+import { ModernLauncher, QuickSettings } from "./moderno.jsx";
 import { wallUrl, isWall } from "./wallpapers.js";
 import { GlobalContextMenu } from "./context-menu.jsx";
 import { DEMO, SHOWCASE_URL, openExternal } from "./config.js";
@@ -114,7 +116,7 @@ const WIN_STYLES = {
 };
 
 /* -------------------- Menu bar -------------------- */
-function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout, onSearch, onOpenLink, onAccount }) {
+function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout, onSearch, onOpenLink, onAccount, modern, onQuick }) {
   const [now, setNow] = useSh(new Date());
   const [menu, setMenu] = useSh(null);
   const [cal, setCal] = useSh(false);
@@ -159,7 +161,7 @@ function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout,
     <div className="menubar">
       <div className="brand" onClick={() => onApp("settings")} style={{ cursor: "pointer" }}><BrandMark size={17} />Sotos</div>
       <div className="menu-item active-app">{activeApp ? activeApp.name : "Escritorio"}</div>
-      {Object.keys(MENUS).map(name => (
+      {!modern && Object.keys(MENUS).map(name => (
         <div key={name} className="menu-wrap" onMouseDown={e => e.stopPropagation()}>
           <div className={"menu-item" + (menu === name ? " open" : "")}
             onClick={() => setMenu(menu === name ? null : name)} onMouseEnter={() => menu && setMenu(name)}>{name}</div>
@@ -179,7 +181,8 @@ function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout,
         <TransfersIndicator />
         <SyncIndicator />
         <BatteryIndicator />
-        <div className="ti" title="Cerrar sesión" onClick={onLogout}><Ic name="power_settings_new" /></div>
+        {modern ? <button className="ti qs-trigger" title="Ajustes rápidos" aria-label="Ajustes rápidos" onClick={onQuick}><Ic name="tune" /></button>
+          : <div className="ti" title="Cerrar sesión" onClick={onLogout}><Ic name="power_settings_new" /></div>}
         <div className="ti acct-trigger" title="Tu cuenta" role="button" tabIndex={0} onClick={onAccount} onKeyDown={e => e.key === "Enter" && onAccount()} style={{ padding: "0 4px" }}><Avatar profile={profile} size={20} /></div>
         <div className="ti clock" onMouseDown={e => e.stopPropagation()} onClick={() => { setCal(c => !c); setMenu(null); }}>
           <span style={{ textTransform: "capitalize" }}>{date}</span> &nbsp;{time}
@@ -277,7 +280,7 @@ function CalendarPopover({ now, month, setMonth, clock24 }) {
 
 /* -------------------- Dock -------------------- */
 export const APP_MIME = "application/x-sotos-app"; // arrastrar una app (desde Aplicaciones o el escritorio) hasta el Dock
-function Dock({ position, order, running, minimized, badges, onApp, dockApi }) {
+function Dock({ position, order, running, minimized, badges, onApp, dockApi, onLauncher }) {
   const [ctx, setCtx] = useSh(null), [hotAt, setHotAt] = useSh(null);
   const drag = useRh(null), self = useRh(null);
   const hasApp = (e) => [...e.dataTransfer.types].includes(APP_MIME) || [...e.dataTransfer.types].includes(DRAG_MIME);
@@ -319,8 +322,8 @@ function Dock({ position, order, running, minimized, badges, onApp, dockApi }) {
     if (!appAllowed(id, vfs.getState().user)) return null;
     const app = APP_BY_ID[id]; if (!app) return null;
     return (
-      <button key={(pinned ? "" : "x:") + id} className={"dock-item" + (hotAt === i && pinned ? " drop-before" : "")} data-app={id} draggable={pinned}
-        onClick={() => onApp(id)}
+      <button key={(pinned ? "" : "x:") + id} className={"dock-item" + (hotAt === i && pinned ? " drop-before" : "") + (id === "launchpad" && onLauncher ? " dock-launcher" : "")} data-app={id} draggable={pinned}
+        onClick={() => id === "launchpad" && onLauncher ? onLauncher() : onApp(id)}
         onContextMenu={e => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, id, pinned }); }}
         onDragStart={e => { drag.current = i; e.dataTransfer.setData(APP_MIME, id); e.dataTransfer.effectAllowed = "move"; }}
         onDragEnd={dragEnd(id)}
@@ -335,7 +338,7 @@ function Dock({ position, order, running, minimized, badges, onApp, dockApi }) {
   return (
     <div ref={self} className={"dock " + position + (hotAt === order.length ? " drop-end" : "")}
       onDragOver={over(order.length)} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setHotAt(null); }} onDrop={e => { e.preventDefault(); onDrop(order.length, e); }}>
-      {position.includes("rail") && <button className="rail-logo" title="Aplicaciones" onClick={() => onApp("launchpad")}><BrandMark size={32} /></button>}
+      {position.includes("rail") && <button className={"rail-logo" + (onLauncher ? " dock-launcher" : "")} title="Aplicaciones" onClick={() => onLauncher ? onLauncher() : onApp("launchpad")}><BrandMark size={32} /></button>}
       {order.map((id, i) => id === "__div__" ? <div key={"d" + i} className="divider" onDragOver={over(i)} onDrop={e => { e.preventDefault(); e.stopPropagation(); onDrop(i, e); }} /> : item(id, i, true))}
       {!!extra.length && <div className="divider" />}
       {extra.map((id, i) => item(id, order.length + i, false))}
@@ -696,6 +699,7 @@ function OS() {
   const [spot, setSpot] = useSh(false);
   const [start, setStart] = useSh(false); // menú Inicio / pantalla de mosaicos (temas de época)
   const [acct, setAcct] = useSh(null); // panel de la cuenta (clic en la foto): dónde se abre
+  const [ml, setMl] = useSh(false), [qs, setQs] = useSh(false); // Moderno y Studio: lanzador por categorías y ajustes rápidos
   const [shareId, setShareId] = useSh(null);
   const [sendId, setSendId] = useSh(null), [versionsId, setVersionsId] = useSh(null);
   useEh(() => { const f = (e) => setVersionsId(e.detail); window.addEventListener("sotos-versions", f); return () => window.removeEventListener("sotos-versions", f); }, []);
@@ -732,15 +736,21 @@ function OS() {
   useEh(() => {
     const r = document.documentElement;
     r.setAttribute("data-theme", settings.theme);
-    r.setAttribute("data-skin", baseSkin(settings.skin || "sotos"));
+    const studio = settings.skin === "studio" ? cleanStudio(settings.studio) : null;
+    r.setAttribute("data-skin", studio ? studio.base : baseSkin(settings.skin || "sotos"));
+    if (studio) { r.setAttribute("data-studio", "1"); r.setAttribute("data-icons", studio.icons); } else { r.removeAttribute("data-studio"); r.removeAttribute("data-icons"); }
+    setStudioSound(studio?.sound);
     if (eraOf(settings.skin)?.base) r.setAttribute("data-variant", settings.skin); else r.removeAttribute("data-variant"); // Núcleo: estructura de Prado con su arte
     setBrandLogo(settings.logo);
     r.setAttribute("data-wallgray", settings.skin === "grafito" && settings.wallGray !== false ? "1" : "0");
     r.style.setProperty("--accent", settings.accent);
-    r.style.setProperty("--ui", `"${settings.font}", system-ui, sans-serif`);
+    r.style.setProperty("--ui", `"${studio ? studio.font : settings.font}", system-ui, sans-serif`);
     Object.entries(WIN_STYLES[settings.winStyle]).forEach(([k, v]) => r.style.setProperty(k, v));
-    if (settings.skin === "grafito" || eraOf(settings.skin)) ["--win-radius", "--win-shadow", "--win-border", "--ui"].forEach(k => r.style.removeProperty(k)); // las épocas traen sus propias ventanas y letra
-  }, [settings.theme, settings.accent, settings.font, settings.winStyle, settings.skin, settings.wallGray, settings.logo]);
+    if (settings.skin === "grafito" || settings.skin === "moderno" || eraOf(settings.skin)) ["--win-radius", "--win-shadow", "--win-border", "--ui"].forEach(k => r.style.removeProperty(k)); // las épocas y Moderno traen sus propias ventanas y letra
+    const sv = studio ? studioVars(studio) : studioVars(cleanStudio({}));
+    Object.entries(sv).forEach(([k, v]) => { if (studio) r.style.setProperty(k, v); else if (k.startsWith("--st-")) r.style.removeProperty(k); });
+    if (studio) { r.style.removeProperty("--win-shadow"); r.style.removeProperty("--win-border"); }
+  }, [settings.theme, settings.accent, settings.font, settings.winStyle, settings.skin, settings.wallGray, settings.logo, settings.studio]);
   useEh(() => { applyA11y(settings.a11y); }, [settings.a11y]); // Panel de control → Accesibilidad
 
   // fondo: degradado de la lista o imagen del usuario ("file:<id>")
@@ -937,6 +947,10 @@ function OS() {
   const minimizedApps = new Set([...running].filter(a => wins.filter(w => w.appId === a).every(w => w.minimized)));
   const top = wins.reduce((a, b) => (!a || b.z > a.z) && !b.minimized ? b : a, null);
   const activeApp = top ? APP_BY_ID[top.appId] : null;
+  // personalidad: Clásico (temas de siempre), Moderno (dock flotante, lanzador y ajustes rápidos) o Studio (tema propio)
+  const persona = personalityOf(settings.skin), modern = persona !== "clasico";
+  const studioDock = persona === "studio" ? cleanStudio(settings.studio).dock : null;
+  const dockPos = persona === "moderno" || studioDock === "float" ? "bottom float" : studioDock === "rail" || settings.skin === "grafito" ? "left rail" : studioDock === "bar" ? "bottom" : settings.skin === "aluminio" ? "bottom shelf" : settings.dock;
 
   const shownProfile = user ? { ...profile, name: user.name, avatar: profile.avatar || user.avatar || null } : profile;
   logoutRef.current = logout;
@@ -948,7 +962,7 @@ function OS() {
   return (
     <div id="os" data-screen-label="Escritorio">
       <div className="wallpaper" style={{ background: wallpaper.css }} />
-      <Desktop shifted={settings.dock === "left" || settings.skin === "grafito"} openApp={openApp} openItem={openItem} settings={settings} update={update} widgetApi={widgetApi} />
+      <Desktop shifted={dockPos.includes("left")} openApp={openApp} openItem={openItem} settings={settings} update={update} widgetApi={widgetApi} />
       {widgets.map(w => (
         <Widget key={w.id} w={w} note={notes[w.id]} onNote={setNote}
           onMove={widgetApi.move} onClose={widgetApi.remove} onOpen={openItem} />
@@ -974,8 +988,10 @@ function OS() {
         {start && eraOf(settings.skin).start === "menu" && <StartMenu skin={baseSkin(settings.skin)} profile={shownProfile} order={dockCfg} onApp={openApp} onOpenFolder={(id) => openApp("files", { folderId: id, nonce: Date.now() })} onLogout={logout} onClose={() => setStart(false)} onSearchAll={() => setSpot(true)} onAccount={() => { setStart(false); setAcct("bottom-left"); }} />}
         {start && eraOf(settings.skin).start === "screen" && <StartScreen profile={shownProfile} order={dockCfg} badges={badges} wallSrc={wallSrc} onApp={(id) => { setStart(false); openApp(id); }} onDesktop={() => setStart(false)} onLogout={logout} onAccount={() => setAcct("top-right")} />}
       </> : <>
-        <MenuBar activeApp={activeApp} settings={settings} update={update} profile={shownProfile} onApp={openApp} onNew={newDoc} onLogout={logout} onSearch={() => setSpot(true)} onOpenLink={openLink} onAccount={() => setAcct(a => a ? null : "top-right")} />
-        <Dock position={settings.skin === "grafito" ? "left rail" : settings.skin === "aluminio" ? "bottom shelf" : settings.dock} order={dockCfg} running={running} minimized={minimizedApps} badges={badges} onApp={openApp} dockApi={dockApi} />
+        <MenuBar modern={modern} onQuick={() => setQs(v => !v)} activeApp={activeApp} settings={settings} update={update} profile={shownProfile} onApp={openApp} onNew={newDoc} onLogout={logout} onSearch={() => setSpot(true)} onOpenLink={openLink} onAccount={() => setAcct(a => a ? null : "top-right")} />
+        <Dock position={dockPos} onLauncher={modern ? () => setMl(v => !v) : null} order={dockCfg} running={running} minimized={minimizedApps} badges={badges} onApp={openApp} dockApi={dockApi} />
+        {modern && ml && <ModernLauncher onApp={openApp} onClose={() => setMl(false)} profile={shownProfile} onLogout={logout} />}
+        {modern && qs && <QuickSettings settings={settings} update={update} onApp={openApp} onClose={() => setQs(false)} />}
       </>}
       {acct && <AccountPanel profile={shownProfile} anchor={acct} onClose={() => setAcct(null)} onApp={openApp} onLogout={logout} />}
       {stage === "desktop" && <AnunciosLayer openApp={openApp} />}

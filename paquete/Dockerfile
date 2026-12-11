@@ -4,7 +4,7 @@
 FROM node:24-alpine
 # ffmpeg: películas MKV con audio AC3/DTS y subtítulos
 # docker-cli + compose: con /var/run/docker.sock montado, el asistente instala los servicios opcionales
-# (Office, Diagramas, Cine, Fotos, navegador virtual) en el Docker del propio NAS
+# (Office, Diagramas, Cine, Fotos) en el Docker del propio NAS
 RUN apk add --no-cache ffmpeg tzdata su-exec docker-cli docker-cli-compose
 ENV NODE_ENV=production SOTOS_DATA=/data PORT=8787 HOST=0.0.0.0 SOTOS_SUPERVISED=1
 WORKDIR /app
