@@ -3,7 +3,7 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
-## 3.11.0 — en desarrollo
+## 3.11.0 — 11 de diciembre de 2026
 
 > **Vuelve a ser MIT.** Sotos completo (escritorio, servidor, motor de almacenamiento y SDK) es otra vez software libre con licencia MIT.
 

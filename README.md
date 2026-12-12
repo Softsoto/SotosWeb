@@ -10,7 +10,7 @@
 | **Tipo** | Escritorio web · ordenador en la nube |
 | **Plataforma** | Cualquier navegador moderno (Chrome, Edge, Firefox, Safari), en computador, tableta o celular |
 | **Servidor** | Este equipo (Windows, Linux, macOS), servidor Linux o Docker |
-| **Versión** | 3.10.1 |
+| **Versión** | 3.11.0 |
 | **Estado** | Funcional |
 | **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office |
 | **Licencia** | [MIT](LICENSE): software libre, también el SDK y el motor de almacenamiento |
@@ -36,7 +36,7 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 ## Novedades
 
-**En desarrollo (3.11)**:
+**Versión 3.11** (11 de diciembre de 2026):
 
 - **Vuelve a ser MIT.** Todo Sotos es otra vez software libre.
 - **Almacenamiento (NAS).** Un motor aparte convierte un mini PC con Debian 13 en un NAS: salud de los discos, RAID, pools Btrfs, carpetas compartidas por SMB y SFTP, instantáneas, copias a otro NAS y alertas. Ver [Almacenamiento](#almacenamiento-nas).

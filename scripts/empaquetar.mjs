@@ -28,7 +28,7 @@ function copy(rel, dest = rel) {
 }
 log("Reuniendo los archivos…");
 for (const p of ["server", "web/dist", "web/src/os/tree-ops.js", "VERSION", "README.md", "CHANGELOG.md", "LICENSE", ".env.example", "instalar-sotos.ps1", "instalar-sotos.sh",
-  "sdk", "scripts/restablecer-clave.mjs", "scripts/restaurar-copia.mjs", "scripts/whatsapp-dev.ps1", "scripts/jellyfin-dev.ps1", "scripts/immich-dev.ps1", "scripts/onlyoffice-dev.ps1", "scripts/drawio-dev.ps1",
+  "sdk", "storage", "scripts/restablecer-clave.mjs", "scripts/restaurar-copia.mjs", "scripts/whatsapp-dev.ps1", "scripts/jellyfin-dev.ps1", "scripts/immich-dev.ps1", "scripts/onlyoffice-dev.ps1", "scripts/drawio-dev.ps1",
   "services/whatsapp/index.mjs", "services/whatsapp/package.json", "services/whatsapp/package-lock.json"]) copy(p);
 // módulos del escritorio que el servidor importa (../web/src/…): se buscan solos, con sus propias importaciones,
 // para que el paquete nunca arranque con ERR_MODULE_NOT_FOUND (pasó con apps-casa.js en 3.9–3.10)
