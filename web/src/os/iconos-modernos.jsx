@@ -180,6 +180,39 @@ const ICONS = {
     <path className={W} d="M16.5 16.5h15a7 7 0 0 1 6.8 8.6l-1.3 5.8a3.4 3.4 0 0 1-5.8 1.6L27.6 29h-7.2l-3.6 3.5a3.4 3.4 0 0 1-5.8-1.6l-1.3-5.8a7 7 0 0 1 6.8-8.6z" />
     <g className={T}><rect x="15" y="21.6" width="7" height="2.4" rx="1.2" /><rect x="17.3" y="19.3" width="2.4" height="7" rx="1.2" /><circle cx="29.5" cy="20.8" r="1.8" /><circle cx="32.6" cy="24.4" r="1.8" /></g>
   </>],
+  // contenedores: tres cajas apiladas
+  contenedores: ["#2f74b5", <>
+    <rect className={W} x="10" y="24.5" width="13" height="11" rx="2" /><rect className={W} x="25" y="24.5" width="13" height="11" rx="2" /><rect className={W} x="17.5" y="11.5" width="13" height="11" rx="2" />
+    <g className={T}><rect x="14" y="28.6" width="5" height="2.4" rx="1.2" /><rect x="29" y="28.6" width="5" height="2.4" rx="1.2" /><rect x="21.5" y="15.6" width="5" height="2.4" rx="1.2" /></g>
+  </>],
+  // convertidor: dos flechas en círculo
+  convertidor: ["#7a55c8", <>
+    <path className="sw" strokeWidth="3.4" d="M14 21.5a10.5 10.5 0 0 1 18.6-4.6M34 26.5a10.5 10.5 0 0 1-18.6 4.6" />
+    <path className={W} d="M34.6 11.5v8.4h-8.4zM13.4 36.5v-8.4h8.4z" />
+  </>],
+  // velocidad: medidor con aguja
+  velocidad: ["#1f9a82", <>
+    <path className={W} d="M10.5 31a13.5 13.5 0 1 1 27 0z" />
+    <g className={T}><rect x="13.2" y="25.6" width="3.4" height="2.2" rx="1.1" /><rect x="31.4" y="25.6" width="3.4" height="2.2" rx="1.1" /><rect x="22.9" y="16" width="2.2" height="3.4" rx="1.1" /></g>
+    <path className={D} d="M23 30.4l7.2-9.4 1.6 1.2-6.2 10z" /><circle className={D} cx="24" cy="31" r="2.6" />
+  </>],
+  // grabadora: micrófono
+  grabadora: ["#d4493f", <>
+    <rect className={W} x="18.5" y="9.5" width="11" height="18" rx="5.5" />
+    <g className={T}><rect x="21" y="14" width="6" height="2" rx="1" /><rect x="21" y="18" width="6" height="2" rx="1" /></g>
+    <path className="sw" strokeWidth="2.8" d="M14.5 23.5a9.5 9.5 0 0 0 19 0M24 33v4.5M19 38h10" />
+  </>],
+  // DNS dinámico: casa con una señal hacia afuera
+  ddns: ["#2f8a5c", <>
+    <path className={W} d="M10.5 25L22 15l11.5 10v11a2 2 0 0 1-2 2h-19a2 2 0 0 1-2-2z" />
+    <rect className={T} x="18.5" y="28" width="7" height="10" rx="1.4" />
+    <path className="sw" strokeWidth="2.6" d="M31 12.5a8 8 0 0 1 5.5 5.5M30.6 7.6a13 13 0 0 1 10.8 10.8" />
+  </>],
+  // autenticador: escudo con reloj
+  autenticador: ["#2f7a62", <>
+    <path className={W} d="M24 9.5l12 4.2v9.4c0 7-5 12.2-12 15.4-7-3.2-12-8.4-12-15.4v-9.4z" />
+    <circle className={T} cx="24" cy="23" r="6.5" /><path className={D} d="M23 19h2v4.2l2.8 1.7-1 1.7-3.8-2.3z" />
+  </>],
 };
 
 export const hasModernIcon = (app) => !!ICONS[app];

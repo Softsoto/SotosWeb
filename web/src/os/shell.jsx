@@ -89,8 +89,15 @@ const APP_LOADERS = {
   anuncios: () => import("./anuncios.jsx"),
   dns: () => import("./dns.jsx"),
   almacen: () => import("./almacen.jsx"),
+  contenedores: () => import("./contenedores.jsx"),
+  convertidor: () => import("./convertidor.jsx"),
+  velocidad: () => import("./velocidad.jsx"),
+  grabadora: () => import("./grabadora.jsx"),
+  ddns: () => import("./ddns.jsx"),
 };
-const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios", DnsApp: "dns", AlmacenApp: "almacen" };
+// herramientas que reciben un archivo pero no lo «abren»: la ventana lleva el nombre de la app
+const TOOL_TITLE = new Set(["convertidor"]);
+const COMP_MODULE = { CineApp: "media", FotosApp: "media", CodeApp: "creative", DiagramsApp: "creative", PaintApp: "creative", WhiteboardApp: "creative", EditorApp: "apps1", FilesApp: "apps1", GalleryApp: "apps1", SaveBadge: "apps1", SheetsApp: "apps1", MusicApp: "apps2", PdfApp: "apps2", VideoApp: "apps2", ChatApp: "apps3", MailApp: "apps3", WhatsAppApp: "apps3", SettingsApp: "apps4", StoreApp: "apps4", WebApp: "apps4", DocsApp: "apps5", LaunchpadApp: "apps5", SlidesApp: "apps5", TrashApp: "apps5", WebViewApp: "apps5", GamesApp: "games", TerminalApp: "terminal", AdminApp: "admin", CalendarApp: "calendar", TasksApp: "tasks", ControlPanelApp: "panel", ArchiveApp: "comprimidos" , AnunciosApp: "anuncios", DnsApp: "dns", AlmacenApp: "almacen", ContenedoresApp: "contenedores", ConvertidorApp: "convertidor", VelocidadApp: "velocidad", GrabadoraApp: "grabadora", DdnsApp: "ddns" };
 const lazyCache = {};
 const lazyComp = (name) => lazyCache[name] || (lazyCache[name] = React.lazy(() => APP_LOADERS[COMP_MODULE[name]]().then(m => ({ default: m[name] }))));
 const APP_COMPONENTS = { ...Vault, ...Worlds, ...Contacts, ...Donar, ...Descargas, ...Nas, ...Object.fromEntries(Object.keys(COMP_MODULE).map(k => [k, lazyComp(k)])) };
@@ -703,7 +710,8 @@ function OS() {
   const [acct, setAcct] = useSh(null); // panel de la cuenta (clic en la foto): dónde se abre
   const [ml, setMl] = useSh(false), [qs, setQs] = useSh(false); // Moderno y Studio: lanzador por categorías y ajustes rápidos
   const narrow = useNarrow(); // celular: estilo de pantalla de inicio (Bahía, Mosaico vivo o Cajón)
-  const mobileStyle = narrow && ["bahia", "mosaico", "cajon"].includes(settings.mobile) ? settings.mobile : null;
+  const mobilePick = settings.mobile || "bahia"; // sin elegir: Bahía (quien quiera el escritorio en el celular elige «Como el escritorio»)
+  const mobileStyle = narrow && ["bahia", "mosaico", "cajon"].includes(mobilePick) ? mobilePick : null;
   useEh(() => { const r = document.documentElement; if (mobileStyle) r.setAttribute("data-mobile", mobileStyle); else r.removeAttribute("data-mobile"); }, [mobileStyle]);
   const [shareId, setShareId] = useSh(null);
   const [sendId, setSendId] = useSh(null), [versionsId, setVersionsId] = useSh(null);
@@ -983,7 +991,7 @@ function OS() {
         const Comp = APP_COMPONENTS[app.comp];
         const extra = { ...storeProps, ...(win.payload || {}), winId: win.id, appId: win.appId, setWinTitle: (t) => setRect(win.id, { customTitle: t ? String(t).slice(0, 80) : null }), closeWin: () => close(win.id) };
         const fnode = win.payload && win.payload.fileId ? vfs.node(win.payload.fileId) : null;
-        const title = win.customTitle ? win.customTitle : fnode ? fnode.name : win.payload?.sharedNode ? win.payload.sharedNode.name + " · compartido" : (win.payload && win.payload.scName) ? win.payload.scName : app.name;
+        const title = win.customTitle ? win.customTitle : fnode && !TOOL_TITLE.has(win.appId) ? fnode.name : win.payload?.sharedNode ? win.payload.sharedNode.name + " · compartido" : (win.payload && win.payload.scName) ? win.payload.scName : app.name;
         return (
           <Win key={win.id} win={{ ...win, title }} app={app} focused={top && top.id === win.id}
             onFocus={() => focus(win.id)} onClose={() => close(win.id)} onMin={() => min(win.id)} onMax={() => max(win.id)}

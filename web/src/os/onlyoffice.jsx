@@ -12,8 +12,9 @@ import { useVfs } from "./vfs.js";
 import { api } from "./api.js";
 const { useState, useEffect, useRef } = React;
 
-let statusP = null;
-const ooStatus = () => statusP || (statusP = api("GET", "oo/status").catch(() => ({ enabled: false })));
+let statusP = null, statusAt = 0;
+// se vuelve a preguntar cada 20 s: si alguien enciende Docker, Word y Excel completos vuelven sin recargar
+const ooStatus = () => { if (!statusP || Date.now() - statusAt > 20000) { statusAt = Date.now(); statusP = api("GET", "oo/status").catch(() => ({ enabled: false })); } return statusP; };
 const scriptPs = new Map();
 function loadScript(src) {
   if (!scriptPs.has(src)) scriptPs.set(src, new Promise((res, rej) => {
@@ -28,7 +29,7 @@ export function useOnlyOffice() {
   const mode = useVfs(s => s.mode);
   const [st, setSt] = useState(null);
   useEffect(() => { if (mode === "cloud") ooStatus().then(x => { if (x?.engine) engineName = x.engine; setSt(x); }); }, [mode]);
-  return { ready: mode !== "cloud" || st !== null, enabled: mode === "cloud" && !!st?.enabled, url: st?.url };
+  return { ready: mode !== "cloud" || st !== null, enabled: mode === "cloud" && !!st?.enabled && st?.alive !== false, down: mode === "cloud" && !!st?.enabled && st?.alive === false, url: st?.url };
 }
 
 let seq = 0;
@@ -52,11 +53,11 @@ export function OnlyOfficeEditor({ fileId, share, world, sharedNode, onFallback 
           ...config, width: "100%", height: "100%", type: "desktop",
           events: {
             onAppReady: () => live && setLoading(false),
-            onError: (e) => { console.error("[onlyoffice]", e); live && setErr(e?.data?.errorDescription || "Error del editor"); },
+            onError: (e) => { console.error("[onlyoffice]", e); if (!live) return; if (onFallback && !share && !world) { toast(`${engineName} dio un error; se abrió el editor de Sotos`, { icon: "edit_document" }); onFallback(); } else setErr(e?.data?.errorDescription || "Error del editor"); },
             onRequestClose: () => {},
           },
         });
-      } catch (e) { if (live) { setErr(e.message); setLoading(false); } }
+      } catch (e) { if (!live) return; if (onFallback && !share && !world) { toast(`${engineName} no respondió; se abrió el editor de Sotos`, { icon: "edit_document" }); onFallback(); } else { setErr(e.message); setLoading(false); } }
     })();
     return () => { live = false; try { editor?.destroyEditor(); } catch {} if (holder.current) holder.current.innerHTML = ""; };
   }, [nodeId, share, world]);
@@ -82,7 +83,10 @@ export function withOnlyOffice(Builtin) {
     if (!oo.ready) return <EmptyState icon="hourglass_empty" text="Abriendo…" />;
     const can = oo.enabled && !fallback && (props.share || props.world || (props.fileId && vfs.node(props.fileId)));
     if (can) return <OnlyOfficeEditor fileId={props.fileId} share={props.share} world={props.world} sharedNode={props.sharedNode} onFallback={() => setFallback(true)} />;
-    if (props.share || props.world) return <EmptyState icon="cloud_off" text={`Este documento compartido solo se puede abrir con ${engineName} en el servidor`} />;
+    if (props.share || props.world) return <EmptyState icon="cloud_off" text={oo.down ? `${engineName} está apagado en el servidor (el administrador debe encender Docker). Este documento compartido solo se abre con él.` : `Este documento compartido solo se puede abrir con ${engineName} en el servidor`} />;
+    if (oo.down && !fallback) return <div className="app" style={{ flexDirection: "column" }}>
+      <div className="oo-down" role="status"><Ic name="info" size={18} /> <span>{engineName} no responde (¿Docker está apagado en el servidor?). Se abrió el editor de Sotos; el archivo se guarda igual.</span></div>
+      <div style={{ flex: 1, minHeight: 0, display: "flex" }}><Builtin {...props} /></div></div>;
     return <Builtin {...props} />;
   };
 }

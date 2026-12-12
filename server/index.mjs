@@ -30,6 +30,10 @@ import { handleNotifications, handleContacts, handlePresence } from "./social.mj
 import { handleInbox } from "./inbox.mjs";
 import { handleNas, nasEnabled } from "./nas.mjs";
 import { handleAlmacen } from "./almacen.mjs";
+import { handleContenedores } from "./contenedores.mjs";
+import { handleVelocidad } from "./velocidad.mjs";
+import { handleConvertir } from "./convertidor.mjs";
+import { handleDdns, startDdns } from "./ddns.mjs";
 import { handleAdmin } from "./admin.mjs";
 import { handleCalendar, handleTasks } from "./agenda.mjs";
 import { handleStore } from "./store.mjs";
@@ -56,6 +60,7 @@ import { currentVersion } from "./updates.mjs";
 
 // prueba de arranque del actualizador: todos los módulos cargaron bien → salir sin abrir puertos
 if (process.env.SOTOS_SMOKE === "1") { console.log("[sotos] arranque comprobado"); process.exit(0); }
+startDdns(); // DNS dinámico (si está configurado)
 const PORT = Number(process.env.PORT || 8787);
 const PROD = process.env.NODE_ENV === "production";
 const HOST = process.env.HOST || (PROD ? "0.0.0.0" : "127.0.0.1"); // en desarrollo, solo este equipo
@@ -120,6 +125,10 @@ async function handleApi(req, res) {
     case "inbox": return handleInbox(req, res, rest);
     case "nas": return handleNas(req, res, rest);
     case "almacen": return handleAlmacen(req, res, rest);
+    case "contenedores": return handleContenedores(req, res, rest); // Docker: ver todo, manejar solo lo de Sotos
+    case "velocidad": return handleVelocidad(req, res, rest);       // prueba de velocidad equipo ↔ servidor
+    case "convertir": return handleConvertir(req, res, rest);       // video, audio e imágenes con ffmpeg
+    case "ddns": return handleDdns(req, res, rest);                 // DNS dinámico: DuckDNS, No-IP, Dynu, FreeDNS, Cloudflare
     case "presence": return handlePresence(req, res);
     case "admin": return handleAdmin(req, res, rest);
     case "calendar": return handleCalendar(req, res, rest);

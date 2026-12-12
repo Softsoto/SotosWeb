@@ -41,7 +41,7 @@ export const idb = {
 const EXT = {
   docx: "docx", doc: "docx", odt: "docx", rtf: "docx", xlsx: "xlsx", xls: "xlsx", ods: "xlsx", csv: "csv", pptx: "pptx", ppt: "pptx", odp: "pptx", pdf: "pdf",
   png: "img", jpg: "img", jpeg: "img", gif: "img", webp: "img", bmp: "img", svg: "img", avif: "img", ico: "img",
-  mp3: "audio", wav: "audio", ogg: "audio", m4a: "audio", flac: "audio", aac: "audio", opus: "audio",
+  mp3: "audio", wav: "audio", ogg: "audio", m4a: "audio", flac: "audio", aac: "audio", opus: "audio", weba: "audio",
   mp4: "video", webm: "video", mov: "video", mkv: "video", ogv: "video", m4v: "video",
   txt: "txt", log: "txt", ini: "txt", cfg: "txt", nfo: "txt", drawio: "drawio", excalidraw: "excalidraw",
   md: "code", html: "code", htm: "code", css: "code", js: "code", mjs: "code", jsx: "code", ts: "code", tsx: "code", json: "code", xml: "code", yml: "code", yaml: "code",
@@ -52,7 +52,7 @@ const MIME = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", pdf: "application/pdf", csv: "text/csv", txt: "text/plain", html: "text/html", htm: "text/html",
   css: "text/css", js: "text/javascript", json: "application/json", md: "text/markdown", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
-  webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", zip: "application/zip", iso: "application/x-iso9660-image", drawio: "application/vnd.jgraph.mxfile", excalidraw: "application/json",
+  webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", weba: "audio/webm", opus: "audio/ogg", flac: "audio/flac", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", zip: "application/zip", iso: "application/x-iso9660-image", drawio: "application/vnd.jgraph.mxfile", excalidraw: "application/json",
 };
 export const extOf = (name) => { const m = /\.([^.]+)$/.exec(name || ""); return m ? m[1].toLowerCase() : ""; };
 export const typeOf = (name) => EXT[extOf(name)] || "file";

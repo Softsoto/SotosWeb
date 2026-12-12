@@ -45,6 +45,8 @@ export const APPS_CASA = [
     desc: "Abre y crea archivos .soto cifrados con AES-256-GCM y scrypt, compatibles con SOTO de escritorio.", permissions: ["files.read", "files.write"], opens: ["soto"] },
   { id: "claves", name: "Claves", icon: "key", color: "#3d4a5c", cat: "Seguridad", size: { w: 1000, h: 700 },
     desc: "Gestor de contraseñas cifrado con el sistema de SOTO: solo tú tienes la clave maestra.", permissions: ["storage", "files.read", "files.write"] },
+  { id: "autenticador", name: "Autenticador", icon: "shield_lock", color: "#2f5d50", cat: "Seguridad", size: { w: 760, h: 640 },
+    desc: "Códigos de verificación en dos pasos (TOTP) para tus cuentas, cifrados con tu clave maestra.", permissions: ["storage", "files.read", "files.write"] },
   { id: "tablero", name: "Tablero", icon: "view_quilt", color: "#2f6b8a", cat: "Productividad", size: { w: 1180, h: 760 },
     desc: "Tableros tipo kanban con columnas, tarjetas, etiquetas, fechas y listas de chequeo.", permissions: ["storage", "files.write"] },
   { id: "visor3d", name: "Visor 3D", icon: "category", color: "#5b4b8a", cat: "Creatividad", size: { w: 1100, h: 760 },

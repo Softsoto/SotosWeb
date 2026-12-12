@@ -14,11 +14,24 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
   - opciones `--usuario` y `--datos`;
   - el motor vive en `/opt/sotos-storage` y el servicio usa la ruta real de Node.
 - **Documentación del motor**, reescrita en español: arquitectura, primeros pasos, seguridad, alertas, instantáneas y copias, registro, archivos que crea, todas las operaciones de la API y problemas frecuentes.
+- **Cinco apps nuevas**:
+  - **Convertidor**: video, audio e imágenes (MP4, WebM, MP3, M4A, Opus, FLAC, WAV, JPG, PNG, WebP) con ffmpeg en el servidor; también con clic derecho → «Convertir a…». El resultado queda junto al original, respeta la cuota y avisa si tardó más de un minuto.
+  - **Autenticador** (Tienda): códigos de dos pasos (TOTP) en una bóveda cifrada con clave maestra; se agregan por enlace `otpauth://`, clave o imagen del QR; copia con limpieza del portapapeles, cierre automático y respaldo `.soto`.
+  - **Grabadora**: notas de voz que se guardan en la carpeta Grabaciones.
+  - **Prueba de velocidad**: latencia, bajada y subida entre tu equipo y tu servidor.
+  - **Contenedores** (administradores): estado, consumo, encender, apagar, reiniciar y registro de los servicios de Sotos en Docker. Solo actúa sobre los contenedores de Sotos.
+- **DNS dinámico** (administradores): DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare. Revisa la IP pública cada 5 minutos, actualiza solo cuando cambia (y una vez al día de todos modos), guarda las claves cifradas y avisa una vez si falla.
+- **Línea de tiempo** del diseño en `docs/LINEA-DE-TIEMPO.md`, desde el prototipo del 13 de noviembre hasta hoy.
+- Capturas del README nuevas, con el tema Moderno y transparencias.
 
 ### Arreglos
 - La partición de arranque de la Raspberry (`/boot/firmware`) cuenta como disco del sistema.
 - `SOTOS_STORAGE_PROTECT` ya no se rompía con rutas de Windows (`C:\…`).
 - La prueba de desmontar ya no dependía del sistema operativo: fallaba en GitHub (Linux).
+- **Word, Excel y PowerPoint ya no muestran un error cuando Euro-Office u ONLYOFFICE no responden** (por ejemplo, con Docker apagado): Sotos revisa cada 20 segundos si el servidor de documentos está vivo y, si no, abre el editor propio con un aviso. Si el editor externo falla a mitad de camino, cambia solo al propio.
+- **El celular toma el tema**: la pantalla de inicio usa «Bahía» por defecto y los colores y transparencias del tema elegido, en vez de colores fijos oscuros.
+- Ajustes → Apariencia → Transparencias mostraba la palabra «SQUARE» en lugar del ícono de «Sólido».
+- La ventana del Convertidor se titulaba con el nombre del archivo en vez de «Convertidor».
 
 ## 3.11.0 — 11 de diciembre de 2026
 

@@ -403,7 +403,7 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
                 options={[{ v: "y", label: "Sí", icon: "blur_on" }, { v: "n", label: "Sólido", icon: "square" }]} />
             </Row>}
             <Row label="En el celular" desc="Pantalla de inicio cuando abres Sotos en una pantalla angosta">
-              <select className="st-input" value={settings.mobile || "clasico"} onChange={e => update("mobile", e.target.value)} aria-label="Estilo en el celular">
+              <select className="st-input" value={settings.mobile || "bahia"} onChange={e => update("mobile", e.target.value)} aria-label="Estilo en el celular">
                 {MOBILE_STYLES.map(m => <option key={m.v} value={m.v}>{m.label}</option>)}
               </select>
             </Row>

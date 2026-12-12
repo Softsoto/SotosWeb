@@ -1,7 +1,7 @@
 /* ============================================================
    Sotos — política de Docker: lo ÚNICO que Sotos le puede pedir a Docker
    La comparten Sotos (modo directo) y el ayudante (docker-ayudante.mjs). Todo lo que no está aquí se rechaza:
-   imágenes fuera de la lista, contenedores ajenos, --privileged, --cap-add, red o PID del equipo, dispositivos,
+   imágenes fuera de la lista, actuar sobre contenedores ajenos (listarlos sí: «ps» y «stats», solo lectura), --privileged, --cap-add, red o PID del equipo, dispositivos,
    montar docker.sock o carpetas fuera de los datos de Sotos (también a través de enlaces simbólicos), exec arbitrarios.
    Compose (Immich): se valida el modelo EFECTIVO (`docker compose config --format json`, con anclas, variables y
    volúmenes en forma larga ya resueltos) contra una lista cerrada, no el YAML crudo.
@@ -17,6 +17,9 @@ const NETWORK = /^[a-z0-9][a-z0-9_.-]{0,62}$/;
 const PORT = /^(127\.0\.0\.1:)?\d{2,5}(-\d{2,5})?:\d{2,5}(-\d{2,5})?(\/udp)?$/;
 const ENV = /^[A-Z][A-Z0-9_]{0,63}=[^\n\r\0]{0,400}$/;
 const PROJECT = /^[a-z0-9][a-z0-9_.-]{0,40}-immich$/;
+/** contenedores que instaló Sotos (los únicos que la app Contenedores puede encender, apagar, reiniciar o leer) */
+export const MANAGED = (n) => typeof n === "string" && (NAME.test(n) || /^immich_(server|machine_learning|redis|postgres)$/.test(n));
+const JSON_FMT = "{{json .}}";
 const deny = (m) => { throw Object.assign(new Error("Docker: operación no permitida (" + m + ")"), { status: 403 }); };
 
 /* ---------- rutas canónicas ---------- */
@@ -86,6 +89,11 @@ export function checkDockerArgs(args, { dataDir, cwd, resolveCompose, allowNetwo
   if (!Array.isArray(args) || !args.length || args.some(a => typeof a !== "string" || a.length > 2000 || /[\0]/.test(a))) deny("argumentos");
   const [cmd, ...r] = args;
   if (cmd === "info") { if (r.join(" ") !== "--format {{.ServerVersion}}") deny("info"); return true; }
+  // app Contenedores: ver todos (solo lectura); actuar y leer registros solo de los que instaló Sotos
+  if (cmd === "ps") { if (r.length !== 4 || r[0] !== "-a" || r[1] !== "--no-trunc" || r[2] !== "--format" || r[3] !== JSON_FMT) deny("ps"); return true; }
+  if (cmd === "stats") { if (r.length !== 4 || r[0] !== "--no-stream" || r[1] !== "--no-trunc" || r[2] !== "--format" || r[3] !== JSON_FMT) deny("stats"); return true; }
+  if (["start", "stop", "restart"].includes(cmd)) { if (r.length !== 1 || !MANAGED(r[0])) deny(cmd + ": solo contenedores instalados por Sotos"); return true; }
+  if (cmd === "logs") { if (r.length !== 5 || r[0] !== "--tail" || !/^([1-9]\d{0,3})$/.test(r[1]) || Number(r[1]) > 2000 || r[2] !== "--timestamps" || r[3] !== "--" || !MANAGED(r[4])) deny("logs: solo contenedores instalados por Sotos"); return true; }
   if (cmd === "pull") { if (r.length !== 1 || !IMAGES.has(r[0])) deny("imagen fuera de la lista"); return true; }
   if (cmd === "rm") { if (r.length !== 2 || r[0] !== "-f" || !NAME.test(r[1])) deny("rm"); return true; }
   if (cmd === "run") {

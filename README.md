@@ -2,7 +2,7 @@
 
 <p align="center">Un ordenador completo dentro del navegador: archivos en la nube, Word, Excel y PowerPoint, correo real, calendario, tareas, WhatsApp, terminal y una identidad visual propia. También es un homenaje a inevio.</p>
 
-<p align="center"><a href="https://sotomontes.com/#sotos-web">Ver en sotomontes.com</a> · <a href="docs/README.en.md">English</a> · <a href="#recorrido">Recorrido</a> · <a href="#instalación">Instalación</a> · <a href="#cómo-funciona-por-dentro">Cómo funciona</a> · <a href="#para-desarrolladores">Para desarrolladores</a> · <a href="#novedades">Novedades</a> · <a href="CHANGELOG.md">Historial de cambios</a> · <a href="#un-homenaje-a-inevio">Homenaje a inevio</a></p>
+<p align="center"><a href="https://sotomontes.com/#sotos-web">Ver en sotomontes.com</a> · <a href="docs/README.en.md">English</a> · <a href="#recorrido">Recorrido</a> · <a href="#instalación">Instalación</a> · <a href="#cómo-funciona-por-dentro">Cómo funciona</a> · <a href="#para-desarrolladores">Para desarrolladores</a> · <a href="#novedades">Novedades</a> · <a href="CHANGELOG.md">Historial de cambios</a> · <a href="docs/LINEA-DE-TIEMPO.md">Línea de tiempo</a> · <a href="#un-homenaje-a-inevio">Homenaje a inevio</a></p>
 
 | Ficha técnica | |
 |---|---|
@@ -24,7 +24,7 @@ Sotos es un sistema operativo de escritorio que vive en una pestaña del navegad
 
 Los documentos se abren y se guardan en sus formatos de siempre (`.docx`, `.xlsx`, `.pptx`, `.pdf`), así que cualquier archivo creado en Sotos se puede descargar y seguir editando en otro programa, y al revés.
 
-<p align="center"><img src="docs/capturas/escritorio.jpg" alt="Escritorio de Sotos con la ventana de Archivos sobre el fondo Páramo" width="100%"></p>
+<p align="center"><img src="docs/capturas/escritorio.jpg" alt="Escritorio de Sotos con el tema Moderno y transparencias: la ventana de Archivos sobre el fondo Páramo" width="100%"></p>
 
 ## Un homenaje a inevio
 
@@ -35,6 +35,8 @@ Sotos también es un homenaje a **inevio**, aquel escritorio en la nube que demo
 Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde cero. inevio es una marca de sus respectivos dueños y Sotos no tiene relación con ella.
 
 ## Novedades
+
+**En desarrollo** (12 de diciembre de 2026): cinco apps nuevas (**Convertidor**, **Autenticador**, **Grabadora**, **Prueba de velocidad** y **Contenedores**), **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare, Word y Excel que abren el editor propio cuando Euro-Office no está encendido, y el celular con el tema y las transparencias que elegiste. Mira cómo cambió el diseño desde el primer día en la [línea de tiempo](docs/LINEA-DE-TIEMPO.md).
 
 **Versión 3.11** (11 de diciembre de 2026):
 
@@ -130,7 +132,7 @@ Al abrir Sotos se elige entre iniciar sesión, crear una cuenta o probarlo como 
 
 Explorador completo: iconos o lista con columnas, orden por nombre, fecha, tamaño o tipo, selección múltiple, arrastrar y soltar (también carpetas enteras desde el equipo), copiar, cortar, pegar, renombrar, papelera con deshacer, descarga de carpetas como `.zip`, extracción de `.zip` y propiedades de cada elemento. La barra lateral muestra el espacio usado real de tu cuenta.
 
-<p align="center"><img src="docs/capturas/archivos.jpg" alt="Archivos en vista de lista dentro de Documentos" width="100%"></p>
+<p align="center"><img src="docs/capturas/archivos.jpg" alt="Archivos en Sotos Drive con el tema Moderno" width="100%"></p>
 
 ### Documentos
 
@@ -142,7 +144,7 @@ Editor de texto enriquecido que abre y guarda `.docx` reales: fuentes, tamaños,
 
 Abre y guarda `.xlsx` y `.csv` con varias hojas. Tiene su propio motor de fórmulas (`SUM`, `AVERAGE`, `IF`, `ROUND`, `CONCAT` y más, también con sus nombres en español), selección de rangos con la suma, el promedio y el recuento al pie, autosuma, negrita, cursiva, alineación, copiar y pegar compatible con otras hojas de cálculo y deshacer.
 
-<p align="center"><img src="docs/capturas/excel.jpg" alt="Presupuesto con fórmulas y un rango seleccionado" width="100%"></p>
+<p align="center"><img src="docs/capturas/excel.jpg" alt="Presupuesto con fórmulas en la hoja de cálculo" width="100%"></p>
 
 ### Presentaciones
 
@@ -160,13 +162,43 @@ Una consola con comandos de verdad sobre tus archivos: `ls`, `cd`, `tree`, `mkdi
 
 El clic derecho funciona en cualquier lugar: archivos, escritorio, dock, barras de título (minimizar, maximizar, ajustar a media pantalla), campos de texto (deshacer, cortar, copiar, pegar, buscar en la web), enlaces, imágenes y páginas web abiertas en el Navegador.
 
-<p align="center"><img src="docs/capturas/menu-contextual.jpg" alt="Menú contextual sobre un archivo del escritorio" width="100%"></p>
+<p align="center"><img src="docs/capturas/menu-contextual.jpg" alt="Menú contextual sobre una nota de voz, con la opción Convertir a…" width="100%"></p>
 
-### Fondos e identidad
+### Apariencia y fondos
 
-Ocho fondos ilustrados que Sotos dibuja a la resolución exacta de tu pantalla: Páramo, Cerros, Cafetal, Caño, Tatacoa, Caribe, Papel y Tinta. También se puede usar cualquier foto propia como fondo.
+En Ajustes → Apariencia se elige la personalidad del escritorio (Clásico, Moderno o Studio), las transparencias (vidrio esmerilado o sólido), la pantalla de inicio del celular y los sonidos. Hay ocho fondos ilustrados que Sotos dibuja a la resolución exacta de tu pantalla (Páramo, Cerros, Cafetal, Caño, Tatacoa, Caribe, Papel y Tinta), fotos en 4K de dominio público y cualquier foto propia.
 
-<p align="center"><img src="docs/capturas/fondos.jpg" alt="Ajustes, sección de fondos" width="100%"></p>
+<p align="center"><img src="docs/capturas/fondos.jpg" alt="Ajustes, sección Apariencia con el tema Moderno y las transparencias encendidas" width="100%"></p>
+
+### En el celular
+
+En una pantalla angosta Sotos cambia a una pantalla de inicio táctil, con los colores y las transparencias del tema que elegiste. Cada app se abre a pantalla completa y se reorganiza para el dedo.
+
+<p align="center"><img src="docs/capturas/movil-inicio.jpg" alt="Pantalla de inicio de Sotos en un celular" width="38%">&nbsp;&nbsp;<img src="docs/capturas/movil-app.jpg" alt="Prueba de velocidad abierta en un celular" width="38%"></p>
+
+### Convertidor
+
+Convierte video, audio e imágenes entre los formatos más usados (MP4, WebM, MP3, M4A, Opus, FLAC, WAV, JPG, PNG y WebP) en tu propio servidor, con ffmpeg. Se abre desde la app o con clic derecho → «Convertir a…» en Archivos. El archivo nuevo queda junto al original y cuenta en tu espacio; si tarda más de un minuto, Sotos te avisa al terminar.
+
+<p align="center"><img src="docs/capturas/convertidor.jpg" alt="Convertidor con una nota de voz lista para pasar a MP3" width="100%"></p>
+
+### Autenticador
+
+Los códigos de verificación en dos pasos de tus cuentas (correo, banco, redes) en una bóveda cifrada con una clave maestra que solo tú conoces. Se agregan con el enlace `otpauth://`, la clave o una imagen del código QR, se copian con un clic (el portapapeles se limpia a los 30 segundos), se cierra sola a los 5 minutos y se respalda en un archivo `.soto`. Se instala desde la Tienda.
+
+<p align="center"><img src="docs/capturas/autenticador.jpg" alt="Autenticador con tres cuentas de ejemplo y sus códigos" width="100%"></p>
+
+### Grabadora y Prueba de velocidad
+
+La **Grabadora** graba notas de voz con el micrófono y las guarda en la carpeta Grabaciones. La **Prueba de velocidad** mide la latencia, la bajada y la subida entre tu equipo y tu servidor de Sotos, útil para saber si conviene ver videos o subir carpetas grandes desde donde estás.
+
+<p align="center"><img src="docs/capturas/grabadora.jpg" alt="Grabadora de notas de voz" width="49%">&nbsp;<img src="docs/capturas/velocidad.jpg" alt="Prueba de velocidad" width="49%"></p>
+
+### DNS dinámico y Contenedores (administración)
+
+**DNS dinámico** mantiene un nombre fijo (por ejemplo `micasa.duckdns.org`) apuntando a tu casa aunque tu proveedor de internet cambie la IP. Funciona con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare. Revisa la IP cada 5 minutos, guarda las claves cifradas y avisa al administrador si algo falla. **Contenedores** muestra los servicios de Sotos que corren en Docker (Office, Diagramas, Cine, Fotos) con su consumo, y permite encenderlos, apagarlos, reiniciarlos y ver su registro.
+
+<p align="center"><img src="docs/capturas/ddns.jpg" alt="DNS dinámico con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare" width="100%"></p>
 
 ### Compartir
 

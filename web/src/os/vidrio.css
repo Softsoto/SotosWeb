@@ -57,9 +57,11 @@
 [data-glass="1"] .spot-overlay { background: rgba(6, 12, 26, .28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* ---------- celular ---------- */
-[data-glass="1"] :is(.mh-w-clock, .mh-favs) { background: color-mix(in srgb, #111b30 55%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
-[data-glass="1"] :is(.mc-search, .mc-card) { background: color-mix(in srgb, #eef1f6 80%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
-[data-glass="1"] :is(.mc-drawer, .mh-recents) { background: color-mix(in srgb, #13161d 78%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+/* el mismo vidrio que los widgets del escritorio, con el color del tema (claro u oscuro) */
+[data-glass="1"] :is(.mh-w-clock, .mh-favs, .mc-search, .mc-card) { background: var(--gl-pop); color: var(--text); border: 1px solid var(--gl-edge); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+[data-glass="1"] :is(.mc-drawer, .mh-recents) { background: color-mix(in srgb, var(--surface) 86%, transparent); color: var(--text); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+[data-glass="1"] .mh-nav { background: var(--gl-chrome); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+[data-glass="1"] .mh-nav button { color: #fff; }
 
 /* ---------- sin soporte o con «reducir transparencia»: vuelve a sólido ---------- */
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {

@@ -13,7 +13,8 @@ const IGNORE = new Set(["attachment", "cookie", "upgrade", "drafts", "gif", "har
   // nombres de apps, campos y palabras sueltas del código que nunca se dibujan como ícono.
   // OJO: antes de agregar una, buscarla en listas de íconos (Paint, Juegos, Mundos, Contactos…): si se usa, sale como texto.
   "abc", "artist", "chips", "details", "diamond", "face", "flip", "height", "label", "light", "move", "orbit",
-  "reminder", "resize", "reviews", "scan", "score", "signature", "spa", "square", "stars",
+  "reminder", "resize", "reviews", "scan", "score", "signature", "spa", "stars", // "square" sí se usa: Ajustes › Transparencias › Sólido
+ 
   "sticker", "store", "sweep", "target", "task", "tour", "unsubscribe", "upcoming", "wc",
   "box", "update", "menu", "radio", "navigation", "pending",
   "tsv", "storage", "files", "docs"]);

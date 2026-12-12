@@ -234,3 +234,47 @@ test("límites de intentos: siguen después de reiniciar el servidor", async () 
   // Q-04: las reservas también sobreviven al reinicio (bea sigue sin espacio para otra subida grande)
   assert.equal(await putBlob(bea.cookie, "reserva05", 400 * 1024), 507, "reservas persistentes tras reiniciar");
 });
+test("apps nuevas: prueba de velocidad, contenedores y convertidor", async () => {
+  const dani = jar();
+  assert.equal((await admin.call("POST", "admin/users", { email: "dani@ci.test", name: "Dani", password: "Dani-ci-2026x", quotaMb: 5 })).s, 201);
+  assert.equal((await dani.call("POST", "auth/login", { email: "dani@ci.test", password: "Dani-ci-2026x" })).s, 200);
+  // Prueba de velocidad: con sesión, tamaño exacto y sin comprimir
+  assert.equal((await fetch(B + "/api/velocidad/ping")).status, 401, "sin sesión no hay prueba");
+  assert.equal((await dani.call("GET", "velocidad/ping")).s, 200);
+  const baj = await fetch(B + "/api/velocidad/bajada?mb=1", { headers: { cookie: dani.cookie, "accept-encoding": "gzip, br" } });
+  assert.equal(baj.status, 200); assert.equal(baj.headers.get("cache-control"), "no-store, no-transform");
+  assert.equal((await baj.arrayBuffer()).byteLength, 1048576, "1 MiB exacto");
+  const sub = await fetch(B + "/api/velocidad/subida", { method: "POST", headers: { "x-sotos": "1", cookie: dani.cookie }, body: Buffer.alloc(300 * 1024, 9) });
+  assert.equal(sub.status, 200); assert.equal((await sub.json()).bytes, 300 * 1024);
+  assert.equal((await fetch(B + "/api/velocidad/subida", { method: "POST", headers: { cookie: dani.cookie }, body: "x" })).status, 403, "anti-CSRF: sin X-Sotos no se acepta");
+  // Contenedores: solo administradores; nunca contenedores ajenos (con o sin Docker en la máquina de pruebas)
+  assert.equal((await dani.call("GET", "contenedores")).s, 403);
+  const lista = await admin.call("GET", "contenedores"); assert.equal(lista.s, 200); assert.ok(Array.isArray(lista.j.items));
+  for (const c of ["postgres", "sotos", "..%2Fsotos-docs", "immich_otro"]) assert.equal((await admin.call("POST", `contenedores/${c}/stop`)).s, 403, "ajeno: " + c);
+  assert.equal((await admin.call("GET", "contenedores/postgres/registro")).s, 403);
+  assert.equal((await dani.call("POST", "contenedores/sotos-docs/stop")).s, 403, "una cuenta normal tampoco maneja los de Sotos");
+  // Convertidor
+  const info = await dani.call("GET", "convertir"); assert.equal(info.s, 200); assert.equal(typeof info.j.ffmpeg, "boolean");
+  const root = (await dani.call("GET", "fs/state")).j.state.root.id;
+  const n = 8000, wav = Buffer.alloc(44 + n * 2); // medio segundo de silencio, 16 kHz mono
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
+  assert.equal((await fetch(B + "/api/fs/blob/vozwav0001", { method: "PUT", headers: { "x-sotos": "1", cookie: dani.cookie }, body: wav })).status, 200);
+  assert.equal((await dani.call("POST", "fs/ops", { ops: [{ t: "create", parent: root, node: { id: "vozwav0001", name: "voz.wav", type: "audio", size: wav.length, ctime: 1, mtime: 1 } }] })).s, 200);
+  if (!info.j.ffmpeg) { assert.equal((await dani.call("POST", "convertir", { id: "vozwav0001", formato: "mp3" })).s, 501, "sin ffmpeg lo dice claro"); return; }
+  assert.equal((await dani.call("POST", "convertir", { id: "vozwav0001", formato: "exe" })).s, 400, "formato inventado");
+  assert.equal((await dani.call("POST", "convertir", { id: "vozwav0001", formato: "__proto__" })).s, 400);
+  assert.equal((await dani.call("POST", "convertir", { id: "noexiste01", formato: "m4a" })).s, 404);
+  assert.equal((await dani.call("POST", "convertir", { id: "vozwav0001", formato: "png" })).s, 415, "un audio no se convierte en imagen");
+  assert.equal((await ana.call("POST", "convertir", { id: "vozwav0001", formato: "m4a" })).s, 404, "el archivo de otra cuenta no existe para ti");
+  const fmt = info.j.formatos.mp3 ? "mp3" : "m4a";
+  const r = await dani.call("POST", "convertir", { id: "vozwav0001", formato: fmt }); assert.equal(r.s, 200, JSON.stringify(r.j));
+  let job; for (let i = 0; i < 100; i++) { job = (await dani.call("GET", "convertir")).j.trabajos.find(j => j.id === r.j.job.id); if (job.state !== "convirtiendo") break; await new Promise(ok => setTimeout(ok, 200)); }
+  assert.equal(job.state, "listo", job.error || "");
+  const st = (await dani.call("GET", "fs/state")).j.state.root.children;
+  const out = st.find(c => c.id === job.result.id); assert.ok(out, "el archivo nuevo quedó en la misma carpeta");
+  assert.equal(out.name, "voz." + fmt); assert.equal(out.type, "audio"); assert.ok(out.size > 0);
+  assert.ok(st.some(c => c.id === "vozwav0001"), "el original sigue ahí");
+  const dl = await fetch(B + "/api/fs/blob/" + out.id, { headers: { cookie: dani.cookie } }); assert.equal(dl.status, 200); assert.equal((await dl.arrayBuffer()).byteLength, out.size);
+  assert.equal((await ana.call("DELETE", "convertir/" + job.id)).s, 404, "nadie más ve ni cancela tus conversiones");
+});

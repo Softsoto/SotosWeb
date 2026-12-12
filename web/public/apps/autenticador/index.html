@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autenticador</title>
+<!-- Sotos — Autenticador: códigos de verificación en dos pasos (TOTP), cifrados con SOTO · © 2026 Sebastian Sotomontes -->
+<link rel="stylesheet" href="../comun/apps.css">
+<style>
+  .gate { height: 100%; display: grid; place-items: center; padding: 20px; overflow: auto; }
+  .gate .ap-card { width: min(400px, 100%); padding: 26px; display: grid; gap: 12px; text-align: center; }
+  .gate .lockico { width: 64px; height: 64px; margin: 0 auto; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
+  .gate .lockico svg { width: 32px; height: 32px; fill: none; stroke: var(--accent); stroke-width: 2; }
+  .grid { padding: 14px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-content: start; }
+  .acc { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; gap: 4px 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); cursor: pointer; text-align: left; width: 100%; }
+  .acc:hover { border-color: var(--line-2); background: color-mix(in srgb, var(--panel-2) 50%, var(--panel)); }
+  .acc:focus-visible, .ap-btn:focus-visible, .ap-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .acc .ini { grid-row: span 2; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 17px; }
+  .acc .who { min-width: 0; } .acc .who b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc .who small { display: block; color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc .code { grid-column: 2; font: 700 26px/1.1 var(--mono); letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+  .acc .code.soon { color: var(--bad); }
+  .acc .ring { grid-column: 3; grid-row: 1 / span 2; width: 34px; height: 34px; }
+  .acc .ring circle { fill: none; stroke-width: 3.5; } .acc .ring .bg { stroke: var(--line); } .acc .ring .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .acc .ring text { font: 600 10px var(--font); fill: var(--ink-2); text-anchor: middle; dominant-baseline: central; }
+  .acc .more { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); cursor: pointer; opacity: 0; font-size: 16px; line-height: 1; }
+  .acc:hover .more, .acc:focus-within .more, .acc .more:focus-visible { opacity: 1; }
+  .note { margin: 0 14px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); color: var(--ink-2); font-size: 12.5px; }
+  .add-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .drop { border: 1.5px dashed var(--line-2); border-radius: var(--r); padding: 18px; text-align: center; color: var(--ink-2); font-size: 13px; }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+    .acc .code { font-size: 30px; } .acc .more { opacity: 1; }
+    .ap-bar #q { order: 9; width: 100% !important; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ap-btn:active { transform: none; } }
+</style>
+</head>
+<body>
+<div class="ap">
+  <div class="ap-bar" id="bar" hidden>
+    <h1>Autenticador</h1><input class="ap-in" id="q" placeholder="Buscar" style="width:180px" aria-label="Buscar cuenta">
+    <span class="sp"></span>
+    <button class="ap-btn" id="more">Respaldo</button>
+    <button class="ap-btn" id="lock">Cerrar</button>
+    <button class="ap-btn primary" id="add">+ Agregar</button>
+  </div>
+  <div class="gate" id="gate"></div>
+  <div class="ap-main" id="main" hidden><div class="grid" id="grid"></div>
+    <div class="note">Los códigos dependen de la hora de este equipo: si un sitio los rechaza, revisa que el reloj esté en hora automática. No guardes aquí la verificación en dos pasos de tu propia cuenta de Sotos: si pierdes el acceso, no podrías abrir el Autenticador para entrar.</div></div>
+</div>
+<script src="/sdk/sotos-sdk.js"></script>
+<script src="../comun/apps.js"></script>
+<script src="../comun/soto.js"></script>
+<script src="totp.js"></script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const enc = new TextEncoder(), dec = new TextDecoder();
+let vault = null, master = null, idleT = null, tick = null;   // solo en memoria mientras está abierto
+const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hue = (s) => { let h = 0; for (const ch of s || "?") h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>';
+/* las cuentas van en un .soto con un solo archivo (autenticador.json), cifrado con la clave maestra */
+async function seal() { const bytes = await SotoCrypto.write([{ name: "autenticador.json", data: enc.encode(JSON.stringify(vault)) }], master, { comment: "Autenticador (Sotos)" }); await ap.store.set("boveda", b64(bytes)); }
+async function unseal(pw, stored) { const a = await SotoCrypto.read(unb64(stored), pw); return JSON.parse(dec.decode(await a.extract(a.entries[0]))); }
+function bump() { clearTimeout(idleT); idleT = setTimeout(() => lockNow("Se cerró solo tras 5 minutos sin uso"), 5 * 60_000); }
+["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => vault && bump()));
+
+/* ---------- entrar ---------- */
+async function gate() {
+  clearInterval(tick);
+  if (!SotoCrypto.available) { $("#gate").innerHTML = `<div class="ap-card"><div class="lockico">${LOCK_SVG}</div><h2 style="margin:0">Hace falta una conexión segura</h2><div class="ap-muted" style="font-size:13px">El navegador solo permite cifrar cuando entras a Sotos con <b>HTTPS</b> o desde el mismo equipo. Por una dirección <b>http://</b> de la red, el Autenticador no puede abrirse.</div></div>`; return; }
+  $("#bar").hidden = true; $("#main").hidden = true; $("#gate").hidden = false;
+  const stored = await ap.store.get("boveda");
+  $("#gate").innerHTML = `<div class="ap-card"><div class="lockico">${LOCK_SVG}</div><h2 style="margin:0">${stored ? "Autenticador" : "Crea tu autenticador"}</h2>
+    <div class="ap-muted" style="font-size:13px">${stored ? "Escribe tu clave maestra." : "Guarda los códigos de verificación en dos pasos de tus cuentas (correo, banco, redes). Se cifran con el sistema de SOTO usando una clave maestra que solo tú conoces. <b>Si la olvidas, no hay forma de recuperarlos</b>: guarda también los códigos de respaldo que te da cada sitio."}</div>
+    <input class="ap-in" type="password" id="m1" placeholder="Clave maestra" autocomplete="${stored ? "current-password" : "new-password"}" aria-label="Clave maestra">
+    ${stored ? "" : '<input class="ap-in" type="password" id="m2" placeholder="Repítela" autocomplete="new-password" aria-label="Repite la clave maestra">'}
+    <button class="ap-btn primary" id="go">${stored ? "Abrir" : "Crear"}</button><div class="ap-faint" id="gs"></div></div>`;
+  $("#m1").focus();
+  const go = async () => {
+    const p = $("#m1").value; if (!p) return;
+    if (!stored) { if (p.length < 10) return ap.toast("La clave maestra debe tener al menos 10 caracteres"); if (p !== $("#m2").value) return ap.toast("No coinciden"); }
+    $("#go").disabled = true; $("#gs").textContent = "Derivando la clave…";
+    try { if (stored) vault = await unseal(p, stored); else { vault = { items: [], created: Date.now() }; master = p; await seal(); } master = p; bump(); app(); }
+    catch (e) { ap.toast(e.code === "password" ? "Clave maestra incorrecta" : e.message); $("#go").disabled = false; $("#gs").textContent = ""; $("#m1").select(); }
+  };
+  $("#go").onclick = go; $("#gate").querySelectorAll("input").forEach(i => i.onkeydown = (e) => { if (e.key === "Enter") go(); });
+}
+function lockNow(msg) { vault = null; master = null; clearTimeout(idleT); clearInterval(tick); $("#grid").innerHTML = ""; gate(); if (msg) ap.toast(msg); }
+
+/* ---------- lista con códigos que se renuevan solos ---------- */
+function app() { $("#gate").hidden = true; $("#bar").hidden = false; $("#main").hidden = false; render(); clearInterval(tick); tick = setInterval(refresh, 1000); }
+function render() {
+  const q = $("#q").value.toLowerCase();
+  const items = vault.items.filter(i => !q || (i.issuer + " " + i.label).toLowerCase().includes(q)).sort((a, b) => (a.issuer || a.label).localeCompare(b.issuer || b.label, "es"));
+  if (!vault.items.length) { $("#grid").innerHTML = `<div class="ap-empty" style="grid-column:1/-1;height:auto;padding:40px 20px"><div><b>Aún no hay cuentas</b><p class="ap-muted">En el sitio, activa la verificación en dos pasos con «app de autenticación» y usa «+ Agregar» para pegar el enlace, la clave o una imagen del código QR.</p></div></div>`; return; }
+  $("#grid").innerHTML = items.length ? items.map(i => `<div class="acc" role="button" tabindex="0" data-id="${ap.esc(i.id)}" aria-label="Copiar el código de ${ap.esc(i.issuer || i.label)}">
+      <span class="ini" style="background:hsl(${hue(i.issuer || i.label)} 42% 40%)">${ap.esc(((i.issuer || i.label || "?").trim()[0] || "?").toUpperCase())}</span>
+      <span class="who"><b>${ap.esc(i.issuer || i.label || "Cuenta")}</b><small>${ap.esc(i.issuer ? i.label : "")}</small></span>
+      <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"/><text x="18" y="18"></text></svg>
+      <span class="code" aria-live="off">······</span>
+      <button class="more" title="Opciones" aria-label="Opciones de ${ap.esc(i.issuer || i.label)}" data-more="${ap.esc(i.id)}">⋯</button></div>`).join("")
+    : `<div class="ap-empty" style="grid-column:1/-1;height:auto;padding:30px"><div><b>Sin resultados</b></div></div>`;
+  refresh();
+}
+const fmt = (c) => c.length === 6 ? c.slice(0, 3) + " " + c.slice(3) : c.length === 8 ? c.slice(0, 4) + " " + c.slice(4) : c;
+async function refresh() {
+  if (!vault) return;
+  for (const el of document.querySelectorAll(".acc")) {
+    const i = vault.items.find(x => x.id === el.dataset.id); if (!i) continue;
+    try {
+      const r = await SotosTotp.code(i); el._code = r.code;
+      el.querySelector(".code").textContent = fmt(r.code); el.querySelector(".code").classList.toggle("soon", r.left <= 5);
+      el.querySelector(".fg").setAttribute("stroke-dashoffset", String(94.25 * (1 - r.left / r.period)));
+      el.querySelector("text").textContent = r.left;
+    } catch { el.querySelector(".code").textContent = "clave dañada"; }
+  }
+}
+$("#grid").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-more]"); if (m) { e.stopPropagation(); return options(vault.items.find(x => x.id === m.dataset.more)); }
+  const a = e.target.closest(".acc"); if (a && a._code) copy(a._code);
+});
+$("#grid").addEventListener("keydown", (e) => { const a = e.target.closest(".acc"); if (a && e.target === a && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (a._code) copy(a._code); } });
+$("#q").oninput = render;
+/* copiar: el portapapeles se limpia solo a los 30 s */
+let clipT; async function copy(text) {
+  const ok = await navigator.clipboard.writeText(text).then(() => true).catch(() => { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); const r = document.execCommand("copy"); t.remove(); return r; });
+  if (!ok) return ap.toast("No se pudo copiar"); ap.toast("Código copiado · se borra en 30 s"); clearTimeout(clipT);
+  clipT = setTimeout(() => navigator.clipboard.writeText("").catch(() => {}), 30_000);
+}
+
+/* ---------- agregar: enlace otpauth, clave a mano o imagen del QR ---------- */
+const hasQr = () => "BarcodeDetector" in window;
+async function qrFromBlob(blob) {
+  if (!hasQr()) throw new Error("Este navegador no sabe leer códigos QR en imágenes (Chrome y Edge de Windows no lo traen): copia la clave de configuración que el sitio muestra debajo del QR");
+  const det = new BarcodeDetector({ formats: ["qr_code"] }); const bmp = await createImageBitmap(blob);
+  const found = await det.detect(bmp); bmp.close?.();
+  const hit = found.find(f => /^otpauth/i.test(f.rawValue)) || found[0];
+  if (!hit) throw new Error("No se encontró un código QR en la imagen: recórtala para que el QR se vea grande");
+  return hit.rawValue;
+}
+async function addFrom(text, extra = {}) {
+  let acc; try { acc = SotosTotp.parse(text); } catch (e) { ap.toast(e.message, 4500); return false; }
+  if (vault.items.some(x => x.secret === acc.secret)) { ap.toast("Esa cuenta ya está en el Autenticador"); return false; }
+  if (!acc.issuer && !acc.label) { const r = await ap.ask({ title: "¿De qué cuenta es?", fields: [{ key: "issuer", label: "Sitio o servicio", placeholder: "Banco, correo, red social…" }, { key: "label", label: "Usuario o correo (opcional)" }], ok: "Guardar" }); if (!r || !r.issuer.trim()) return false; acc.issuer = r.issuer.trim().slice(0, 80); acc.label = r.label.trim().slice(0, 120); }
+  Object.assign(acc, extra, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), added: Date.now() });
+  vault.items.push(acc); await seal(); render(); ap.toast(`Agregada: ${acc.issuer || acc.label}`); return true;
+}
+$("#add").onclick = async () => {
+  const m = document.createElement("div"); m.className = "ap-modal";
+  m.innerHTML = `<div class="ap-card" role="dialog" aria-modal="true" style="display:grid;gap:12px;width:min(460px,100%)"><h2 style="margin:0">Agregar cuenta</h2>
+    <label class="ap-field">Enlace <b>otpauth://</b> o clave de configuración<input class="ap-in" id="ax" placeholder="otpauth://totp/… o JBSW Y3DP EHPK 3PXP" spellcheck="false" autocomplete="off"></label>
+    <div class="drop" id="adrop">${hasQr() ? "Pega aquí una captura del código QR (Ctrl+V) o elige una imagen." : "Este navegador no lee códigos QR en imágenes: usa la clave de configuración que el sitio muestra junto al QR (suele decir «¿No puedes escanear?»)."}</div>
+    <div class="row" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">${hasQr() ? '<button class="ap-btn" id="aimg">Elegir imagen del QR</button>' : ""}<span style="flex:1"></span><button class="ap-btn" id="ano">Cancelar</button><button class="ap-btn primary" id="aok">Agregar</button></div></div>`;
+  document.body.appendChild(m); $("#ax").focus();
+  const close = () => { m.remove(); document.removeEventListener("paste", onPaste, true); document.removeEventListener("keydown", onKey, true); };
+  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } else if (e.key === "Enter" && e.target.id === "ax") { e.preventDefault(); $("#aok").click(); } };
+  const fromBlob = async (b) => { try { const t = await qrFromBlob(b); if (await addFrom(t)) close(); } catch (e) { ap.toast(e.message, 5000); } };
+  const onPaste = (e) => { const it = [...(e.clipboardData?.items || [])].find(x => x.type.startsWith("image/")); if (it) { e.preventDefault(); fromBlob(it.getAsFile()); } };
+  document.addEventListener("paste", onPaste, true); document.addEventListener("keydown", onKey, true);
+  m.addEventListener("mousedown", (e) => { if (e.target === m) close(); });
+  $("#ano").onclick = close;
+  $("#aok").onclick = async () => { const v = $("#ax").value.trim(); if (!v) return ap.toast("Pega el enlace o la clave"); if (await addFrom(v)) close(); };
+  if ($("#aimg")) $("#aimg").onclick = async () => { try { const [f] = await sotos.files.pick({ exts: ["png", "jpg", "jpeg", "webp", "gif", "bmp"], title: "Imagen del código QR" }); if (f) fromBlob(await sotos.files.read(f)); } catch (e) { ap.toast(e.message); } };
+};
+async function options(i) {
+  if (!i) return;
+  const r = await ap.ask({ title: i.issuer || i.label, fields: [{ key: "a", label: "¿Qué quieres hacer?", type: "select", value: "edit", options: [["edit", "Cambiar el nombre"], ["link", "Copiar el enlace otpauth (para pasarla a otro teléfono)"], ["del", "Quitar esta cuenta"]] }], ok: "Seguir" });
+  if (!r) return;
+  if (r.a === "edit") { const e = await ap.ask({ title: "Cambiar el nombre", fields: [{ key: "issuer", label: "Sitio o servicio", value: i.issuer }, { key: "label", label: "Usuario o correo", value: i.label }], ok: "Guardar" }); if (!e) return; i.issuer = e.issuer.trim().slice(0, 80); i.label = e.label.trim().slice(0, 120); await seal(); render(); }
+  if (r.a === "link") { if (!(await ap.confirm("El enlace contiene la clave secreta: quien lo tenga puede generar tus códigos. ¿Copiarlo?", { ok: "Copiar" }))) return; copy(SotosTotp.uri(i)); }
+  if (r.a === "del") { if (!(await ap.confirm(`¿Quitar «${i.issuer || i.label}»? Si la verificación sigue activa en ese sitio, necesitarás un código de respaldo para entrar.`, { ok: "Quitar" }))) return; vault.items = vault.items.filter(x => x.id !== i.id); await seal(); render(); }
+}
+$("#lock").onclick = () => lockNow();
+/* ---------- respaldo: .soto que también abre SOTO de escritorio ---------- */
+$("#more").onclick = async () => {
+  const r = await ap.ask({ title: "Respaldo", text: "La copia es un .soto cifrado con tu clave maestra; también lo abre SOTO de escritorio.", fields: [{ key: "a", label: "¿Qué quieres hacer?", type: "select", value: "export", options: [["export", "Guardar una copia (.soto)"], ["import", "Traer cuentas de una copia .soto"], ["master", "Cambiar la clave maestra"]] }], ok: "Seguir" });
+  if (!r) return;
+  if (r.a === "export") { const bytes = await SotoCrypto.write([{ name: "autenticador.json", data: enc.encode(JSON.stringify(vault, null, 1)) }], master, { comment: "Respaldo del Autenticador (Sotos)" }); ap.save(`Autenticador ${new Date().toISOString().slice(0, 10)}.soto`, new Blob([bytes])); }
+  if (r.a === "import") { try { const [f] = await sotos.files.pick({ exts: ["soto"], title: "Copia del Autenticador" }); if (!f) return; const p = await ap.ask({ title: "Clave de esa copia", fields: [{ key: "p", label: "Clave maestra con la que se guardó", type: "password" }], ok: "Abrir" }); if (!p) return;
+      const a = await SotoCrypto.read(new Uint8Array(await (await sotos.files.read(f)).arrayBuffer()), p.p); const v = JSON.parse(dec.decode(await a.extract(a.entries.find(e => e.name === "autenticador.json") || a.entries[0])));
+      let n = 0; for (const it of v.items || []) { try { SotosTotp.base32(it.secret); } catch { continue; } if (!vault.items.some(x => x.secret === it.secret)) { vault.items.push(it); n++; } } await seal(); render(); ap.toast(`${n} cuenta(s) nuevas importadas`); } catch (e) { ap.toast(e.code === "password" ? "Clave incorrecta" : e.message); } }
+  if (r.a === "master") { const p = await ap.ask({ title: "Cambiar la clave maestra", fields: [{ key: "o", label: "Clave actual", type: "password" }, { key: "n", label: "Nueva (mínimo 10)", type: "password" }, { key: "m", label: "Repítela", type: "password" }], ok: "Cambiar" });
+    if (!p) return; if (p.o !== master) return ap.toast("La clave actual no es esa"); if (p.n.length < 10 || p.n !== p.m) return ap.toast("La nueva debe tener 10 caracteres o más y coincidir"); master = p.n; await seal(); ap.toast("Clave maestra cambiada"); }
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden && vault) refresh(); });
+(async () => { await ap.ready; gate(); })();
+</script>
+</body>
+</html>

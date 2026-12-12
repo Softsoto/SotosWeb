@@ -27,13 +27,21 @@ const KEY = () => secret("oo_jwt");
 const DOC_TYPE = { docx: "word", doc: "word", odt: "word", rtf: "word", txt: "word", xlsx: "cell", xls: "cell", ods: "cell", csv: "cell", pptx: "slide", ppt: "slide", odp: "slide" };
 const extOf = (n) => (/\.([^.]+)$/.exec(n) || [])[1]?.toLowerCase() || "";
 export const ooEnabled = () => !!OO_URL;
+/** ¿responde el Document Server? (se pregunta a lo sumo cada 20 s; si Docker está apagado, el escritorio abre el editor propio sin mostrar errores) */
+let alive = { at: 0, ok: false, p: null };
+export function ooAlive() {
+  if (!OO_INTERNAL) return Promise.resolve(false);
+  if (Date.now() - alive.at < 20000) return Promise.resolve(alive.ok);
+  return alive.p ||= fetch(OO_INTERNAL + "/healthcheck", { signal: AbortSignal.timeout(2500) }).then(r => r.ok, () => false)
+    .then(ok => { alive = { at: Date.now(), ok, p: null }; return ok; });
+}
 // mientras alguien edita, todos los que abren el mismo archivo reciben la MISMA clave: así entran a la misma
 // sesión y editan juntos en tiempo real (si no, un guardado intermedio cambiaría la clave y abriría otra sesión)
 const live = new Map(); // "owner:node" → { key, at }
 
 export async function handleOO(req, res, parts) {
   const [a] = parts;
-  if (a === "status") return json(res, 200, { enabled: ooEnabled(), url: OO_URL || null, engine: /euro/i.test(process.env.OO_ENGINE || "") ? "Euro-Office" : "ONLYOFFICE" });
+  if (a === "status") return json(res, 200, { enabled: ooEnabled(), alive: ooEnabled() ? await ooAlive() : false, url: OO_URL || null, engine: /euro/i.test(process.env.OO_ENGINE || "") ? "Euro-Office" : "ONLYOFFICE" });
   if (!ooEnabled()) fail(503, "ONLYOFFICE no está configurado en este servidor");
 
   // configuración firmada para abrir un documento (propio o compartido con permiso)

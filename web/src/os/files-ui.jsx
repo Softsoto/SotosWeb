@@ -123,6 +123,7 @@ export function itemMenu(nodes, { canPaste } = {}) {
   if (one && one.type === "txt") items.push({ id: "with:code", label: "Abrir en el editor de código", icon: "code" });
   if (one && one.type === "code") items.push({ id: "with:editor", label: "Abrir en Notas (vista previa)", icon: "edit_note" });
   if (one && one.type !== "folder") for (const a of APPS.filter(a => a.ext && a.opens?.includes(vfs.extOf(one.name)) && isInstalled(a.id))) items.push({ id: "with:" + a.id, label: `Abrir con ${a.name}`, icon: a.icon }); // apps del SDK
+  if (one && ["video", "audio", "img"].includes(one.type) && vfs.getState().mode === "cloud") items.push({ id: "with:convertidor", label: "Convertir a…", icon: "autorenew" }); // ffmpeg en el servidor
   if (one && isArchive(one)) items.push({ id: "unzip", label: "Extraer aquí", icon: "unarchive" });
   items.push({ id: "compress", label: nodes.length > 1 ? `Comprimir ${nodes.length} elementos en .zip` : "Comprimir en .zip", icon: "folder_zip" });
   items.push({ sep: true });

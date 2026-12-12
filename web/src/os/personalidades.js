@@ -32,7 +32,7 @@ const CAT_OF = {
   mail: "comunicacion", chat: "comunicacion", whatsapp: "comunicacion", worlds: "comunicacion",
   gallery: "multimedia", music: "multimedia", video: "multimedia", cine: "multimedia", fotos: "multimedia",
   paint: "creatividad", diagrams: "creatividad", whiteboard: "creatividad", code: "creatividad",
-  comprimidos: "utilidades", dns: "utilidades", descargas: "utilidades", vault: "utilidades", terminal: "utilidades", nas: "utilidades", donar: "utilidades",
+  comprimidos: "utilidades", dns: "utilidades", convertidor: "utilidades", velocidad: "utilidades", grabadora: "utilidades", contenedores: "sistema", ddns: "sistema", descargas: "utilidades", vault: "utilidades", terminal: "utilidades", nas: "utilidades", donar: "utilidades",
   games: "juegos",
   settings: "sistema", control: "sistema", admin: "sistema", almacen: "sistema", store: "sistema", trash: "sistema",
 };
