@@ -123,7 +123,7 @@ Si un permiso falta, la promesa se rechaza con `error.code === "permission"`.
 
 ### Tema
 
-El SDK pone `data-sotos-theme="dark"` o `"light"` en `<html>` y la variable CSS `--sotos-accent` con el color de acento de la persona:
+El SDK pone `data-sotos-theme="dark"` o `"light"` en `<html>`, `data-sotos-skin` con la personalidad del escritorio (`moderno` es la principal) y la variable CSS `--sotos-accent` con el color de acento de la persona:
 
 ```css
 :root { --fondo: #f6f1e7; --texto: #2b2622; }

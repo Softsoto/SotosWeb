@@ -6,6 +6,7 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 ## En desarrollo
 
 ### Nuevo
+- **Moderno es el tema principal.** Las cuentas nuevas, los invitados y el demo arrancan en Moderno con la foto 4K «Valle andino», acento azul y transparencias. La pantalla de acceso y las apps de la Tienda también toman sus colores (el SDK informa el tema en `html[data-sotos-skin]`). Clásico y Studio siguen disponibles en Ajustes → Apariencia.
 - **Raspberry Pi**:
   - el instalador reconoce el modelo, revisa la memoria, avisa si el sistema es de 32 bits o si los datos quedarían en la microSD, y explica por qué una Pi Zero o 1 no sirve;
   - guía nueva en `docs/RASPBERRY.md`.

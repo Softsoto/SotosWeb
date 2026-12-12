@@ -24,7 +24,7 @@ Sotos es un sistema operativo de escritorio que vive en una pestaña del navegad
 
 Los documentos se abren y se guardan en sus formatos de siempre (`.docx`, `.xlsx`, `.pptx`, `.pdf`), así que cualquier archivo creado en Sotos se puede descargar y seguir editando en otro programa, y al revés.
 
-<p align="center"><img src="docs/capturas/escritorio.jpg" alt="Escritorio de Sotos con el tema Moderno y transparencias: la ventana de Archivos sobre el fondo Páramo" width="100%"></p>
+<p align="center"><img src="docs/capturas/escritorio.jpg" alt="Escritorio de Sotos con el tema Moderno y transparencias: la ventana de Archivos sobre la foto 4K Valle andino" width="100%"></p>
 
 ## Un homenaje a inevio
 
@@ -36,7 +36,7 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 ## Novedades
 
-**En desarrollo** (12 de diciembre de 2026): cinco apps nuevas (**Convertidor**, **Autenticador**, **Grabadora**, **Prueba de velocidad** y **Contenedores**), **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare, Word y Excel que abren el editor propio cuando Euro-Office no está encendido, y el celular con el tema y las transparencias que elegiste. Mira cómo cambió el diseño desde el primer día en la [línea de tiempo](docs/LINEA-DE-TIEMPO.md).
+**En desarrollo** (12 de diciembre de 2026): **Moderno con fotos en 4K pasa a ser el tema principal** para todos, cinco apps nuevas (**Convertidor**, **Autenticador**, **Grabadora**, **Prueba de velocidad** y **Contenedores**), **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare, Word y Excel que abren el editor propio cuando Euro-Office no está encendido, y el celular con el tema y las transparencias que elegiste. Mira cómo cambió el diseño desde el primer día en la [línea de tiempo](docs/LINEA-DE-TIEMPO.md).
 
 **Versión 3.11** (11 de diciembre de 2026):
 
@@ -126,7 +126,7 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 Al abrir Sotos se elige entre iniciar sesión, crear una cuenta o probarlo como invitado. La hora y el fondo del sistema acompañan la pantalla de bienvenida.
 
-<p align="center"><img src="docs/capturas/acceso.jpg" alt="Pantalla de acceso con el fondo Páramo" width="100%"></p>
+<p align="center"><img src="docs/capturas/acceso.jpg" alt="Pantalla de acceso de Sotos con el tema Moderno sobre la foto 4K Valle andino" width="100%"></p>
 
 ### Archivos
 

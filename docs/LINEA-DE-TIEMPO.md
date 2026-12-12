@@ -74,7 +74,7 @@ El modo oscuro pasa a un carbón frío con acento azul.
 
 ## 11 de diciembre · Versión 3.11: Moderno, Studio, vidrio y NAS
 
-<p align="center"><img src="linea-de-tiempo/06-moderno-vidrio.jpg" alt="Tema Moderno con transparencias: dock flotante, ventanas con título de vidrio y bandeja abajo a la derecha" width="100%"></p>
+<p align="center"><img src="linea-de-tiempo/06-moderno-vidrio.jpg" alt="Tema Moderno con transparencias sobre la foto 4K Valle andino: dock flotante, ventanas con título de vidrio y bandeja abajo a la derecha" width="100%"></p>
 
 El diseño se ordena en **tres personalidades**:
 
@@ -94,6 +94,7 @@ Sotos vuelve a ser software libre con licencia MIT.
 
 <p align="center"><img src="linea-de-tiempo/07-celular.jpg" alt="Pantalla de inicio de Sotos en el celular con el tema Moderno y transparencias" width="38%"></p>
 
+- **Moderno con fotos en 4K es el tema principal**: lo reciben todas las cuentas nuevas, los invitados y el demo, también en la pantalla de acceso y dentro de las apps de la Tienda.
 - **Cinco apps nuevas**: Convertidor, Autenticador, Grabadora, Prueba de velocidad y Contenedores.
 - **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare.
 - Word y Excel abren el editor propio cuando el servidor de documentos no está encendido.
@@ -116,4 +117,4 @@ Sotos vuelve a ser software libre con licencia MIT.
 | 24 – 27 nov | 3.6.1 – 3.6.9 | Panel de control, NAS, más de 20 apps |
 | 28 – 29 nov | 3.7 – 3.10 | Auditoría de seguridad |
 | 11 dic | 3.11 | Moderno, Studio, vidrio, motor de almacenamiento, MIT |
-| 12 dic | en desarrollo | Utilidades, DNS dinámico, celular con tema |
+| 12 dic | en desarrollo | Moderno 4K como tema principal, utilidades, DNS dinámico |

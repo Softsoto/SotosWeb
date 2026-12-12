@@ -511,7 +511,7 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
   const sent = React.useRef(null), greeted = React.useRef(false); // greeted: la app ya cargó y saludó (hello)
   const can = (p) => app.permissions?.includes(p);
   const send = (msg) => frame.current?.contentWindow?.postMessage({ sotos: "event", ...msg }, "*");
-  const theme = () => ({ dark: document.documentElement.getAttribute("data-theme") === "dark", accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c4532f" });
+  const theme = () => ({ dark: document.documentElement.getAttribute("data-theme") === "dark", skin: document.documentElement.getAttribute("data-skin") || "", glass: document.documentElement.getAttribute("data-glass") === "1", accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c4532f" });
   // celular o ventana angosta: la app lo sabe al saludar y con el evento «layout»
   const layout = () => { const w = frame.current?.clientWidth || innerWidth, h = frame.current?.clientHeight || innerHeight; return { mobile: w < 620 || matchMedia("(max-width: 760px)").matches, touch: matchMedia("(pointer: coarse)").matches, width: w, height: h }; };
   // archivos que la persona ya le dio a esta app (en este navegador): la app puede volver a abrirlos con files.recent
@@ -568,7 +568,7 @@ function SdkHost({ app, fileId, setWinTitle, closeWin }) {
       try { reply({ ok: true, result: await fn(m.params || {}) }); } catch (err) { reply({ ok: false, error: err.message, code: err.code }); }
     };
     window.addEventListener("message", onMsg);
-    const mo = new MutationObserver(() => send({ name: "theme", data: theme() })); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
+    const mo = new MutationObserver(() => send({ name: "theme", data: theme() })); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-skin", "data-glass", "style"] });
     let lt = 0; const ro = new ResizeObserver(() => { clearTimeout(lt); lt = setTimeout(() => { if (greeted.current) send({ name: "layout", data: layout() }); }, 120); });
     if (frame.current) ro.observe(frame.current);
     return () => { window.removeEventListener("message", onMsg); mo.disconnect(); ro.disconnect(); clearTimeout(lt); };

@@ -20,7 +20,7 @@ import { Taskbar, StartMenu, StartScreen } from "./taskbar.jsx";
 import { AccountPanel } from "./cuenta.jsx";
 import { eraOf, isWinSkin, baseSkin } from "./epocas.js";
 import { playEra, playUi, soundOf, setStudioSound } from "./sonidos.js";
-import { personalityOf, cleanStudio, studioVars } from "./personalidades.js";
+import { personalityOf, cleanStudio, studioVars, MODERN_ACCENT, MODERN_WALL } from "./personalidades.js";
 import { ModernLauncher, QuickSettings } from "./moderno.jsx";
 import { MobileHome, useNarrow } from "./movil.jsx";
 import { wallUrl, isWall } from "./wallpapers.js";
@@ -116,7 +116,7 @@ if (typeof window !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent)
   document.addEventListener("touchend", (e) => { clearTimeout(t); if (fired) e.preventDefault(); }, { passive: false });
 }
 
-const DEFAULTS = { region: { timeZone: "auto", dateFormat: "auto", showExt: true }, theme: "light", accent: "#c4532f", wallpaper: "paramo", dock: "bottom", font: "Onest", winStyle: "soft", clock24: true, skin: "sotos", wallGray: true };
+const DEFAULTS = { region: { timeZone: "auto", dateFormat: "auto", showExt: true }, theme: "light", accent: MODERN_ACCENT, wallpaper: MODERN_WALL, dock: "bottom", font: "Onest", winStyle: "soft", clock24: true, skin: "moderno", glass: true, mobile: "bahia", wallGray: true }; // Moderno con foto 4K es el tema principal
 const WIN_STYLES = {
   // identidad Sotos: borde de tinta y sombra desplazada, como una lámina impresa
   soft:  { "--win-radius": "10px", "--win-shadow": "5px 5px 0 var(--print-shadow), 0 24px 48px -26px rgba(0,0,0,.45)", "--win-border": "1.5px solid var(--ink-line)" },
@@ -655,7 +655,7 @@ function OS() {
   const [settings, setSettings] = useSh(() => {
     try {
       // el demo público abre en oscuro con acento azul y el fondo Noche, como la página del proyecto
-      const base = DEMO ? { ...DEFAULTS, theme: "dark", accent: "#2e9bdc", wallpaper: "noche" } : DEFAULTS;
+      const base = DEFAULTS;
       const s = { ...base, ...JSON.parse(localStorage.getItem("sotos") || "{}") };
       // migrar la paleta anterior a la de identidad
       if (["#2f6fed", "#34c759", "#8e5cf6", "#ff375f", "#ff8a00", "#0aa5b5"].includes(s.accent)) s.accent = DEFAULTS.accent;

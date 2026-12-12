@@ -101,7 +101,7 @@
       setTitle: function (t) { return call("window.setTitle", { title: String(t) }); },
       close: function () { return call("window.close"); }
     },
-    /** eventos: "theme" ({ dark, accent }), "open" (archivo de «Abrir con»), "layout" ({ mobile, touch, width, height }) */
+    /** eventos: "theme" ({ dark, skin, glass, accent }), "open" (archivo de «Abrir con»), "layout" ({ mobile, touch, width, height }) */
     on: function (name, fn) { (handlers[name] = handlers[name] || []).push(fn); if (name === "open") { var q = queue; queue = []; q.forEach(function (d) { fn(d); }); } return function () { handlers[name] = (handlers[name] || []).filter(function (f) { return f !== fn; }); }; }
   };
   // celular: html[data-sotos-mobile] y sotos.layout (si el escritorio es viejo y no lo informa, se mide aquí)
@@ -112,14 +112,20 @@
     if (l.touch) d.setAttribute("data-sotos-touch", ""); else d.removeAttribute("data-sotos-touch");
   }
   applyLayout();
+  // tema: html[data-sotos-theme] (light/dark), html[data-sotos-skin] (moderno, sotos, grafito…) y --sotos-accent
+  function applyTheme(t) {
+    var d = document.documentElement; d.dataset.sotosTheme = t.dark ? "dark" : "light";
+    if (t.skin) d.dataset.sotosSkin = t.skin; else delete d.dataset.sotosSkin;
+    d.style.setProperty("--sotos-accent", t.accent || "#4c8dff");
+  }
   var hostLayout = false;
   window.addEventListener("resize", function () { if (!hostLayout) applyLayout(); });
   sotos.ready = call("hello", { sdk: 1.1 }).then(function (info) {
-    var t = info && info.theme; if (t) { document.documentElement.dataset.sotosTheme = t.dark ? "dark" : "light"; document.documentElement.style.setProperty("--sotos-accent", t.accent || "#c4532f"); }
+    var t = info && info.theme; if (t) applyTheme(t);
     if (info && info.layout) { hostLayout = true; applyLayout(info.layout); }
     return info;
   });
   sotos.on("layout", function (l) { hostLayout = true; applyLayout(l); });
-  sotos.on("theme", function (t) { document.documentElement.dataset.sotosTheme = t.dark ? "dark" : "light"; document.documentElement.style.setProperty("--sotos-accent", t.accent || "#c4532f"); });
+  sotos.on("theme", applyTheme);
   window.sotos = sotos;
 })();

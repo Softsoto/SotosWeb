@@ -16,7 +16,17 @@
   --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 20px -10px rgba(0,0,0,.6);
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
+/* Moderno (el tema principal): las mismas superficies azul niebla / azul noche del escritorio */
+:root[data-sotos-skin="moderno"] {
+  --bg: #eef2f9; --panel: #f7f9fd; --panel-2: #e6ecf6; --line: #d6deeb; --line-2: #c3cede;
+  --ink: #152036; --ink-2: #526079; --ink-3: #8794ab; --ok: #2f8a55; --bad: #c43d3d;
+  --shadow: 0 1px 2px rgba(21, 32, 54, .08), 0 6px 18px -12px rgba(21, 32, 54, .3);
+}
+:root[data-sotos-skin="moderno"][data-sotos-theme="dark"] {
+  --bg: #111a2d; --panel: #172036; --panel-2: #1f2a44; --line: #263452; --line-2: #33436a;
+  --ink: #e6ecf8; --ink-2: #9aa8c4; --ink-3: #66748f; --ok: #6cc08c; --bad: #ef8a8a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 20px -14px rgba(0, 0, 0, .7);
+}* { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
