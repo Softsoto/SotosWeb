@@ -58,7 +58,7 @@ export function SharePage({ token }) {
   const [data, setData] = useState(null), [err, setErr] = useState(null);
   const [path, setPath] = useState([]);
   const load = () => getShare(token).then(d => { setErr(null); setData(d); }).catch(e => setErr(e));
-  useEffect(() => { document.documentElement.setAttribute("data-theme", "light"); load(); }, [token]);
+  useEffect(() => { const r = document.documentElement; r.setAttribute("data-theme", "light"); r.setAttribute("data-skin", "moderno"); r.style.setProperty("--accent", "#4c8dff"); load(); }, [token]); // la página pública usa Moderno, el tema principal
   // sin respuesta del servidor (se está reiniciando, o el enlace es de una red a la que no estás conectado): reintenta solo
   const offline = err && (!err.status || err.status >= 500);
   useEffect(() => { if (!offline) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [offline, token]);

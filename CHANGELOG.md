@@ -31,7 +31,9 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 - Historial de cambios más fácil de leer: los puntos largos se separan en listas.
 - **Guía de creación de temas** en `docs/GUIA-DE-TEMAS.md`: Studio, formato `.json`, íconos, dock, transparencias, fondos, variables CSS, celular y cómo preparar un tema con imágenes hechas por IA.
 - La pantalla de carga, el ícono de la app instalable y el color del navegador en el celular pasan al azul de Moderno (el papel queda para Clásico).
-- Capturas del README dentro de una ventana de navegador, con el banner y el homenaje a inevio rehechos en el estilo de Moderno.
+- Todas las capturas del README rehechas con Moderno (también las del recorrido: compartir, versiones, PDF, música, video, Mundos, notificaciones, contactos, tareas, Paint, avatares, widgets y modo oscuro), dentro de una ventana de navegador con fondo transparente.
+- Banner y homenaje a inevio rehechos en el estilo de Moderno.
+- La página pública de un enlace compartido usa el estilo de Moderno.
 
 ### Arreglos
 - La partición de arranque de la Raspberry (`/boot/firmware`) cuenta como disco del sistema.

@@ -19,7 +19,7 @@ Sotos is also a tribute to **inevio**, the web desktop that showed, years ago, t
 | Deployment | This computer · Linux server with systemd and Caddy · Docker (Caddy + Sotos + document server) |
 | UI language | Spanish |
 
-<p align="center"><img src="capturas/escritorio.jpg" alt="Desktop" width="100%"></p>
+<p align="center"><img src="capturas/escritorio.webp" alt="Desktop" width="100%"></p>
 
 ---
 
@@ -332,21 +332,21 @@ Launches headless Edge at 1600×1000 (device scale 1.5), uses a local screenshot
 
 | | |
 |---|---|
-| ![Sign-in](capturas/acceso.jpg) | ![Files](capturas/archivos.jpg) |
-| ![Word](capturas/word.jpg) | ![Excel](capturas/excel.jpg) |
-| ![Slides](capturas/presentaciones.jpg) | ![Terminal](capturas/terminal.jpg) |
-| ![Context menu](capturas/menu-contextual.jpg) | |
-| ![Wallpapers](capturas/fondos.jpg) | ![Sharing](capturas/compartir.jpg) |
-| ![Public link](capturas/enlace-publico.jpg) | ![Dark theme](capturas/tema-oscuro.jpg) |
-| ![World wall](capturas/mundos-muro.jpg) | ![World chat](capturas/mundos-chat.jpg) |
-| ![Notifications](capturas/notificaciones.jpg) | ![Contacts](capturas/contactos.jpg) |
-| ![PDF viewer](capturas/visor-pdf.jpg) | ![Music covers](capturas/musica-caratulas.jpg) |
+| ![Sign-in](capturas/acceso.webp) | ![Files](capturas/archivos.webp) |
+| ![Word](capturas/word.webp) | ![Excel](capturas/excel.webp) |
+| ![Slides](capturas/presentaciones.webp) | ![Terminal](capturas/terminal.webp) |
+| ![Context menu](capturas/menu-contextual.webp) | |
+| ![Wallpapers](capturas/fondos.webp) | ![Sharing](capturas/compartir.webp) |
+| ![Public link](capturas/enlace-publico.webp) | ![Dark theme](capturas/tema-oscuro.webp) |
+| ![World wall](capturas/mundos-muro.webp) | ![World chat](capturas/mundos-chat.webp) |
+| ![Notifications](capturas/notificaciones.webp) | ![Contacts](capturas/contactos.webp) |
+| ![PDF viewer](capturas/visor-pdf.webp) | ![Music covers](capturas/musica-caratulas.webp) |
 | ![Grafito light](capturas/tema-grafito-light.jpg) | ![Grafito dark](capturas/tema-grafito-dark.jpg) |
-| ![Mail](capturas/correo.jpg) | ![Mail accounts and aliases](capturas/correo-alias.jpg) |
-| ![Calendar](capturas/calendario.jpg) | ![Tasks](capturas/tareas.jpg) |
-| ![Versions](capturas/versiones.jpg) | ![Store](capturas/tienda.jpg) |
+| ![Mail](capturas/correo.webp) | ![Mail accounts and aliases](capturas/correo-alias.webp) |
+| ![Calendar](capturas/calendario.webp) | ![Tasks](capturas/tareas.webp) |
+| ![Versions](capturas/versiones.webp) | ![Store](capturas/tienda.webp) |
 | ![Euro-Office](capturas/euro-office.jpg) | |
-| ![Games](capturas/juegos.jpg) | ![Widgets](capturas/widgets.jpg) |
+| ![Games](capturas/juegos.webp) | ![Widgets](capturas/widgets.webp) |
 
 ## 17. Roadmap
 

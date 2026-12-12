@@ -74,7 +74,7 @@ El modo oscuro pasa a un carbón frío con acento azul.
 
 ## 11 de diciembre · Versión 3.11: Moderno, Studio, vidrio y NAS
 
-<p align="center"><img src="linea-de-tiempo/06-moderno-vidrio.jpg" alt="Tema Moderno con transparencias sobre el fondo Ondas: dock flotante, ventanas con título de vidrio y bandeja abajo a la derecha" width="100%"></p>
+<p align="center"><img src="linea-de-tiempo/06-moderno-vidrio.webp" alt="Tema Moderno con transparencias sobre el fondo Ondas: dock flotante, ventanas con título de vidrio y bandeja abajo a la derecha" width="100%"></p>
 
 El diseño se ordena en **tres personalidades**:
 

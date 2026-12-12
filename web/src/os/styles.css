@@ -2851,3 +2851,13 @@ html[data-a11y-motion="off"] .recorrido-hueco, html[data-a11y-motion="off"] .rec
 /* fechas en español: solo la primera letra en mayúscula («Sábado, 12 de diciembre») */
 .cap1::first-letter { text-transform: uppercase; }
 span.cap1 { display: inline-block; }
+
+/* página pública de un enlace compartido con el estilo de Moderno */
+body:has(.share-page) { background: linear-gradient(165deg, #eef3fd 0%, #d6e2fa 45%, #a9c1f2 100%) fixed; }
+[data-skin="moderno"] .share-page { color: #152036; }
+[data-skin="moderno"] .sp-brand { font-family: var(--ui); text-transform: lowercase; letter-spacing: -.02em; color: #152036; }
+[data-skin="moderno"] .sp-card { background: rgba(255, 255, 255, .92); border: 1px solid rgba(21, 32, 54, .1); border-radius: 18px; box-shadow: 0 1px 2px rgba(21, 32, 54, .08), 0 24px 50px -24px rgba(21, 40, 90, .45); }
+[data-skin="moderno"] .sp-doc { border: 1px solid rgba(21, 32, 54, .12); box-shadow: 0 1px 2px rgba(21, 32, 54, .06), 0 10px 24px -16px rgba(21, 40, 90, .35); border-radius: 4px; }
+[data-skin="moderno"] .sp-sheet th { background: #eef2f9; color: #526079; }
+[data-skin="moderno"] .sp-sheet td, [data-skin="moderno"] .sp-sheet th { border-color: rgba(21, 32, 54, .12); }
+[data-skin="moderno"] .sp-foot { color: #526079; }

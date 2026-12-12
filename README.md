@@ -24,7 +24,7 @@ Sotos es un sistema operativo de escritorio que vive en una pestaña del navegad
 
 Los documentos se abren y se guardan en sus formatos de siempre (`.docx`, `.xlsx`, `.pptx`, `.pdf`), así que cualquier archivo creado en Sotos se puede descargar y seguir editando en otro programa, y al revés.
 
-<p align="center"><img src="docs/capturas/escritorio.jpg" alt="Escritorio de Sotos con el tema Moderno y transparencias: la ventana de Archivos sobre el fondo Ondas" width="100%"></p>
+<p align="center"><img src="docs/capturas/escritorio.webp" alt="Escritorio de Sotos con el tema Moderno y transparencias: la ventana de Archivos sobre el fondo Ondas" width="100%"></p>
 
 ## Un homenaje a inevio
 
@@ -36,7 +36,15 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 ## Novedades
 
-**En desarrollo** (12 de diciembre de 2026): **Moderno pasa a ser el tema principal** para todos, con **Ondas**, un fondo 4K hecho para Sotos, cinco apps nuevas (**Convertidor**, **Autenticador**, **Grabadora**, **Prueba de velocidad** y **Contenedores**), **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare, Word y Excel que abren el editor propio cuando Euro-Office no está encendido, y el celular con el tema y las transparencias que elegiste. Mira cómo cambió el diseño desde el primer día en la [línea de tiempo](docs/LINEA-DE-TIEMPO.md).
+**En desarrollo** (12 de diciembre de 2026):
+
+- **Moderno es el tema principal** para todos, con **Ondas**, un fondo 4K hecho para Sotos (y sus variantes Ondas de noche y Laguna).
+- **Cinco apps nuevas:** Convertidor, Autenticador, Grabadora, Prueba de velocidad y Contenedores.
+- **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare.
+- **Word y Excel** abren el editor propio cuando Euro-Office no está encendido.
+- **El celular** toma el tema y las transparencias que elegiste.
+- **Guía de creación de temas** en [docs/GUIA-DE-TEMAS.md](docs/GUIA-DE-TEMAS.md).
+- Mira cómo cambió el diseño desde el primer día en la [línea de tiempo](docs/LINEA-DE-TIEMPO.md).
 
 **Versión 3.11** (11 de diciembre de 2026):
 
@@ -52,15 +60,79 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 - **Pruebas de carga**: 300 personas a la vez y casi tres veces más rendimiento.
 - **Se quita el Navegador propio, con su proxy y el navegador virtual (Neko).** Los enlaces se abren en una pestaña nueva de tu navegador. Así hay menos superficie de ataque y menos código que mantener.
 
-**Versión 3.9.0** ([historial completo](CHANGELOG.md)): llega **WhatsApp Business con la API oficial de Meta**: una bandeja compartida para el número de tu empresa, sin riesgo de bloqueo. Además, las instalaciones con git solo avanzan a un commit firmado, y Sotos puede usar Docker a través de un **ayudante** aparte, sin tener él mismo acceso de administrador al equipo. En 3.8.0: se cierran todos los puntos de la auditoría de seguridad ([detalle](docs/AUDITORIA-2026-11.md)). Trae una **bóveda de extremo a extremo** (se cifra en tu navegador), **copias fuera del servidor cifradas**, **actualizaciones firmadas**, cuotas exactas, respaldo de Immich, pruebas automáticas, el clima con MET Norway y la app **Archivos comprimidos** (ZIP, RAR con contraseña, 7z, TAR). Licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md). En 3.7.0: versión de **seguridad**. Se cerraron los fallos críticos de la auditoría: red saliente con filtro único y sin DNS rebinding, proxy solo con sesión, todas las apps aisladas con CSP, navegador virtual solo para el administrador y registro cerrado por defecto. En 3.6.9: ocho apps nuevas. Para el trabajo y la casa: **Facturas**, **Ventas** (CRM), **Horas** y **Finanzas**. Con datos en vivo: **Sismos** y **Estación espacial**. Además, **Ajedrez** con motor propio y **Datos** para tablas y gráficas. La Gioconda de Pixel art ahora sale del cuadro real. En 3.6.8: el **SDK puede usar internet** (permiso `net`), **cifrado SOTO en el navegador** y ocho apps nuevas: SOTO, Claves, Clima, Monedas, Enciclopedia, Tablero, Visor 3D y Editor de fotos; además, la Gioconda como ejemplo de Pixel art. En 3.6.7: **diez apps nuevas en la Tienda**: Lector de libros, Solitario, Palabras, Rompecabezas, Caja de ritmos, Afinador, Pixel art, Memes y stickers, Diario, y Películas y series. En 3.6.6: **carpetas con contraseña** en Archivos y en la Bóveda, la Bóveda guarda **carpetas enteras** y se pueden **seleccionar varios elementos arrastrando un recuadro**. En 3.6.5: los enlaces para compartir se ven y se abren desde la ventana de compartir, usan la dirección pública de Sotos y avisan si solo funcionan dentro de casa; la ventana de compartir ya no queda detrás de las demás. En 3.6.4: **actualizar con un botón**, también en Docker y en NAS: cuando sale una versión nueva el administrador ve «Actualizar», la toca y Sotos se instala, se reinicia y la página se recarga sola. En 3.6.3: los enlaces para compartir se copian también entrando por la IP (Docker, NAS, red local), **Carpetas del NAS** (ver, reproducir, copiar y guardar archivos en las carpetas compartidas del NAS) y **Administración → Servicios** para instalar Office, Diagramas, Cine, Fotos o el navegador virtual después de instalar Sotos. Antes, en 3.6.2: Panel de control y los temas Núcleo y Circuito.
+**Versión 3.9.0** ([historial completo](CHANGELOG.md)):
 
-**Versión 3.6**: **temas de época** (Prado, Cristal, Vidrio, Mosaico y Aluminio) con íconos, fondos y sonidos propios, **tu cuenta a un clic en tu foto**, **Contribuir y donaciones**, y **descargas al servidor**.
+- **WhatsApp Business con la API oficial de Meta**: una bandeja compartida para el número de tu empresa, sin riesgo de bloqueo.
+- Las instalaciones con git solo avanzan a un commit firmado.
+- Sotos usa Docker a través de un **ayudante** aparte, sin tener él mismo acceso de administrador al equipo.
 
-**Versión 3.5**: **SDK para crear apps** de la Tienda, **calendario y contactos en el celular** (CalDAV/CardDAV), **recuperar la contraseña por correo**, **copias fuera del servidor** (otro disco, NAS o S3), enlaces con **contraseña, límite de descargas y carpetas para pedir archivos**, y un **selector de archivos** común a todas las apps.
+**Versión 3.8.0**, se cierran todos los puntos de la auditoría de seguridad ([detalle](docs/AUDITORIA-2026-11.md)):
 
-**Versión 3.4**: **paquetes de instalación** (instalador `.exe` para Windows, instalador de un solo archivo para Linux, hosting y NAS, paquete para Synology con Docker) y **actualizaciones con un clic** desde Administración.
+- **Bóveda de extremo a extremo**: se cifra en tu navegador.
+- **Copias fuera del servidor cifradas** y **actualizaciones firmadas**.
+- Cuotas exactas, respaldo de Immich, pruebas automáticas y el clima con MET Norway.
+- App **Archivos comprimidos**: ZIP, RAR con contraseña, 7z y TAR.
+- Licencias en [docs/LICENCIAS.md](docs/LICENCIAS.md).
 
-**Versión 3.3**: **asistente de instalación** como el de WordPress, para computador, hosting, Synology u otro NAS, con tema oscuro y una presentación de Sotos mientras se instala.
+**Versión 3.7.0**, versión de **seguridad** que cierra los fallos críticos de la auditoría:
+
+- Red saliente con filtro único y sin DNS rebinding.
+- Todas las apps aisladas con CSP.
+- Registro cerrado por defecto.
+
+**Versión 3.6.9**, ocho apps nuevas:
+
+- Para el trabajo y la casa: **Facturas**, **Ventas** (CRM), **Horas** y **Finanzas**.
+- Con datos en vivo: **Sismos** y **Estación espacial**.
+- **Ajedrez** con motor propio y **Datos** para tablas y gráficas.
+
+**Versión 3.6.8**:
+
+- El **SDK puede usar internet** (permiso `net`).
+- **Cifrado SOTO en el navegador**.
+- Ocho apps nuevas: SOTO, Claves, Clima, Monedas, Enciclopedia, Tablero, Visor 3D y Editor de fotos.
+
+**Versión 3.6.7**, **diez apps nuevas en la Tienda**: Lector de libros, Solitario, Palabras, Rompecabezas, Caja de ritmos, Afinador, Pixel art, Memes y stickers, Diario, y Películas y series.
+
+**Versión 3.6.6**:
+
+- **Carpetas con contraseña** en Archivos y en la Bóveda.
+- La Bóveda guarda **carpetas enteras**.
+- Se pueden **seleccionar varios elementos arrastrando un recuadro**.
+
+**Versión 3.6.5**: los enlaces para compartir se ven y se abren desde la ventana de compartir, usan la dirección pública de Sotos y avisan si solo funcionan dentro de casa.
+
+**Versión 3.6.4**: **actualizar con un botón**, también en Docker y en NAS. Cuando sale una versión nueva, el administrador toca «Actualizar» y Sotos se instala, se reinicia y la página se recarga sola.
+
+**Versión 3.6.3**:
+
+- Los enlaces para compartir se copian también entrando por la IP (Docker, NAS, red local).
+- **Carpetas del NAS**: ver, reproducir, copiar y guardar archivos en las carpetas compartidas.
+- **Administración → Servicios** para instalar Office, Diagramas, Cine o Fotos después de instalar Sotos.
+
+**Versión 3.6.2**: Panel de control y los temas Núcleo y Circuito.
+
+**Versión 3.6**:
+
+- **Temas de época** (Prado, Cristal, Vidrio, Mosaico y Aluminio) con íconos, fondos y sonidos propios.
+- **Tu cuenta a un clic** en tu foto.
+- **Contribuir y donaciones**, y **descargas al servidor**.
+
+**Versión 3.5**:
+
+- **SDK para crear apps** de la Tienda.
+- **Calendario y contactos en el celular** (CalDAV/CardDAV).
+- **Recuperar la contraseña por correo**.
+- **Copias fuera del servidor**: otro disco, NAS o S3.
+- Enlaces con **contraseña, límite de descargas y carpetas para pedir archivos**.
+- Un **selector de archivos** común a todas las apps.
+
+**Versión 3.4**:
+
+- **Paquetes de instalación**: instalador `.exe` para Windows, instalador de un solo archivo para Linux, hosting y NAS, y paquete para Synology con Docker.
+- **Actualizaciones con un clic** desde Administración.
+
+**Versión 3.3**: **asistente de instalación** para computador, hosting, Synology u otro NAS, con tema oscuro y una presentación de Sotos mientras se instala.
 
 **Versión 3.2**:
 
@@ -126,49 +198,49 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 Al abrir Sotos se elige entre iniciar sesión, crear una cuenta o probarlo como invitado. La hora y el fondo del sistema acompañan la pantalla de bienvenida.
 
-<p align="center"><img src="docs/capturas/acceso.jpg" alt="Pantalla de acceso de Sotos con el tema Moderno sobre el fondo Ondas" width="100%"></p>
+<p align="center"><img src="docs/capturas/acceso.webp" alt="Pantalla de acceso de Sotos con el tema Moderno sobre el fondo Ondas" width="100%"></p>
 
 ### Archivos
 
 Explorador completo: iconos o lista con columnas, orden por nombre, fecha, tamaño o tipo, selección múltiple, arrastrar y soltar (también carpetas enteras desde el equipo), copiar, cortar, pegar, renombrar, papelera con deshacer, descarga de carpetas como `.zip`, extracción de `.zip` y propiedades de cada elemento. La barra lateral muestra el espacio usado real de tu cuenta.
 
-<p align="center"><img src="docs/capturas/archivos.jpg" alt="Archivos en Sotos Drive con el tema Moderno" width="100%"></p>
+<p align="center"><img src="docs/capturas/archivos.webp" alt="Archivos en Sotos Drive con el tema Moderno" width="100%"></p>
 
 ### Documentos
 
 Editor de texto enriquecido que abre y guarda `.docx` reales: fuentes, tamaños, color, resaltado, listas, alineación, títulos, citas, tablas, imágenes y enlaces. Exporta a PDF, guarda solo mientras escribes y limpia el formato peligroso de lo que se pega desde otras páginas.
 
-<p align="center"><img src="docs/capturas/word.jpg" alt="Documento de Word abierto en Sotos" width="100%"></p>
+<p align="center"><img src="docs/capturas/word.webp" alt="Documento de Word abierto en Sotos" width="100%"></p>
 
 ### Hojas de cálculo
 
 Abre y guarda `.xlsx` y `.csv` con varias hojas. Tiene su propio motor de fórmulas (`SUM`, `AVERAGE`, `IF`, `ROUND`, `CONCAT` y más, también con sus nombres en español), selección de rangos con la suma, el promedio y el recuento al pie, autosuma, negrita, cursiva, alineación, copiar y pegar compatible con otras hojas de cálculo y deshacer.
 
-<p align="center"><img src="docs/capturas/excel.jpg" alt="Presupuesto con fórmulas en la hoja de cálculo" width="100%"></p>
+<p align="center"><img src="docs/capturas/excel.webp" alt="Presupuesto con fórmulas en la hoja de cálculo" width="100%"></p>
 
 ### Presentaciones
 
 Diapositivas de título y de viñetas, fondos de la paleta de Sotos, reordenar, duplicar y modo presentación a pantalla completa con teclado. Guarda `.pptx` reales que se abren en PowerPoint, y al volver a Sotos se recupera la presentación sin pérdidas.
 
-<p align="center"><img src="docs/capturas/presentaciones.jpg" alt="Editor de presentaciones" width="100%"></p>
+<p align="center"><img src="docs/capturas/presentaciones.webp" alt="Editor de presentaciones" width="100%"></p>
 
 ### Terminal
 
 Una consola con comandos de verdad sobre tus archivos: `ls`, `cd`, `tree`, `mkdir`, `touch`, `cat`, `head`, `tail`, `echo` con redirección, `cp`, `mv`, `rm`, `find`, `grep`, `du`, `wc`, `open` y `download`. Tiene autocompletado con Tab, historial con las flechas y comillas para nombres con espacios.
 
-<p align="center"><img src="docs/capturas/terminal.jpg" alt="Terminal con ls -l y neofetch" width="100%"></p>
+<p align="center"><img src="docs/capturas/terminal.webp" alt="Terminal con ls -l y neofetch" width="100%"></p>
 
 ### Menú contextual en todo el sistema
 
 El clic derecho funciona en cualquier lugar: archivos, escritorio, dock, barras de título (minimizar, maximizar, ajustar a media pantalla), campos de texto (deshacer, cortar, copiar, pegar, buscar en la web), enlaces, imágenes y páginas web abiertas en el Navegador.
 
-<p align="center"><img src="docs/capturas/menu-contextual.jpg" alt="Menú contextual sobre una nota de voz, con la opción Convertir a…" width="100%"></p>
+<p align="center"><img src="docs/capturas/menu-contextual.webp" alt="Menú contextual sobre una nota de voz, con la opción Convertir a…" width="100%"></p>
 
 ### Apariencia y fondos
 
 En Ajustes → Apariencia se elige la personalidad del escritorio (Clásico, Moderno o Studio), las transparencias (vidrio esmerilado o sólido), la pantalla de inicio del celular y los sonidos. Hay ocho fondos ilustrados que Sotos dibuja a la resolución exacta de tu pantalla (Páramo, Cerros, Cafetal, Caño, Tatacoa, Caribe, Papel y Tinta), fotos en 4K de dominio público y cualquier foto propia.
 
-<p align="center"><img src="docs/capturas/fondos.jpg" alt="Ajustes, sección Apariencia con el tema Moderno y las transparencias encendidas" width="100%"></p>
+<p align="center"><img src="docs/capturas/fondos.webp" alt="Ajustes, sección Apariencia con el tema Moderno y las transparencias encendidas" width="100%"></p>
 
 ### En el celular
 
@@ -180,67 +252,67 @@ En una pantalla angosta Sotos cambia a una pantalla de inicio táctil, con los c
 
 Convierte video, audio e imágenes entre los formatos más usados (MP4, WebM, MP3, M4A, Opus, FLAC, WAV, JPG, PNG y WebP) en tu propio servidor, con ffmpeg. Se abre desde la app o con clic derecho → «Convertir a…» en Archivos. El archivo nuevo queda junto al original y cuenta en tu espacio; si tarda más de un minuto, Sotos te avisa al terminar.
 
-<p align="center"><img src="docs/capturas/convertidor.jpg" alt="Convertidor con una nota de voz lista para pasar a MP3" width="100%"></p>
+<p align="center"><img src="docs/capturas/convertidor.webp" alt="Convertidor con una nota de voz lista para pasar a MP3" width="100%"></p>
 
 ### Autenticador
 
 Los códigos de verificación en dos pasos de tus cuentas (correo, banco, redes) en una bóveda cifrada con una clave maestra que solo tú conoces. Se agregan con el enlace `otpauth://`, la clave o una imagen del código QR, se copian con un clic (el portapapeles se limpia a los 30 segundos), se cierra sola a los 5 minutos y se respalda en un archivo `.soto`. Se instala desde la Tienda.
 
-<p align="center"><img src="docs/capturas/autenticador.jpg" alt="Autenticador con tres cuentas de ejemplo y sus códigos" width="100%"></p>
+<p align="center"><img src="docs/capturas/autenticador.webp" alt="Autenticador con tres cuentas de ejemplo y sus códigos" width="100%"></p>
 
 ### Grabadora y Prueba de velocidad
 
 La **Grabadora** graba notas de voz con el micrófono y las guarda en la carpeta Grabaciones. La **Prueba de velocidad** mide la latencia, la bajada y la subida entre tu equipo y tu servidor de Sotos, útil para saber si conviene ver videos o subir carpetas grandes desde donde estás.
 
-<p align="center"><img src="docs/capturas/grabadora.jpg" alt="Grabadora de notas de voz" width="49%">&nbsp;<img src="docs/capturas/velocidad.jpg" alt="Prueba de velocidad" width="49%"></p>
+<p align="center"><img src="docs/capturas/grabadora.webp" alt="Grabadora de notas de voz" width="49%">&nbsp;<img src="docs/capturas/velocidad.webp" alt="Prueba de velocidad" width="49%"></p>
 
 ### DNS dinámico y Contenedores (administración)
 
 **DNS dinámico** mantiene un nombre fijo (por ejemplo `micasa.duckdns.org`) apuntando a tu casa aunque tu proveedor de internet cambie la IP. Funciona con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare. Revisa la IP cada 5 minutos, guarda las claves cifradas y avisa al administrador si algo falla. **Contenedores** muestra los servicios de Sotos que corren en Docker (Office, Diagramas, Cine, Fotos) con su consumo, y permite encenderlos, apagarlos, reiniciarlos y ver su registro.
 
-<p align="center"><img src="docs/capturas/ddns.jpg" alt="DNS dinámico con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare" width="100%"></p>
+<p align="center"><img src="docs/capturas/ddns.webp" alt="DNS dinámico con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare" width="100%"></p>
 
 ### Compartir
 
 Cualquier archivo o carpeta se comparte con un enlace: para cualquiera o solo para cuentas concretas, con permiso de lectura o de edición y con caducidad opcional. Los enlaces activos se pueden copiar o revocar.
 
-<p align="center"><img src="docs/capturas/compartir.jpg" alt="Diálogo para compartir un documento" width="100%"></p>
+<p align="center"><img src="docs/capturas/compartir.webp" alt="Diálogo para compartir un documento" width="100%"></p>
 
 Quien recibe el enlace no necesita cuenta: ve el documento directamente en el navegador (Word, Excel, PDF, imágenes, audio, vídeo y texto) y lo puede descargar.
 
-<p align="center"><img src="docs/capturas/enlace-publico.jpg" alt="Página pública de un documento compartido" width="100%"></p>
+<p align="center"><img src="docs/capturas/enlace-publico.webp" alt="Página pública de un documento compartido" width="100%"></p>
 
 ### Mundos
 
 Un mundo es un espacio compartido entre varias cuentas. Tiene un **muro** para publicar y comentar, una **carpeta en común** a la que se arrastran archivos desde el equipo o desde tus propios archivos de Sotos, y un **chat**. Todo se actualiza en vivo en los navegadores de todos los miembros, sin recargar. Quien crea el mundo elige nombre, icono y color, invita por correo y puede quitar miembros.
 
-<p align="center"><img src="docs/capturas/mundos-muro.jpg" alt="Muro de un mundo con una publicación y un comentario" width="100%"></p>
+<p align="center"><img src="docs/capturas/mundos-muro.webp" alt="Muro de un mundo con una publicación y un comentario" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/mundos-chat.jpg" alt="Chat en vivo dentro de un mundo" width="100%"></p>
+<p align="center"><img src="docs/capturas/mundos-chat.webp" alt="Chat en vivo dentro de un mundo" width="100%"></p>
 
 ### Notificaciones
 
 La campana de la barra superior cuenta lo que no has visto y muestra un aviso en cuanto llega algo nuevo. Al pulsar una notificación se abre directamente el mundo, la pestaña o el documento compartido.
 
-<p align="center"><img src="docs/capturas/notificaciones.jpg" alt="Panel de notificaciones con una invitación a un mundo" width="100%"></p>
+<p align="center"><img src="docs/capturas/notificaciones.webp" alt="Panel de notificaciones con una invitación a un mundo" width="100%"></p>
 
 ### Contactos
 
 Agenda con búsqueda, ficha de cada persona, importación y exportación `.vcf`. Los contactos que ya usan Sotos se marcan y se pueden añadir a un mundo con un clic.
 
-<p align="center"><img src="docs/capturas/contactos.jpg" alt="Ficha de un contacto con cuenta en Sotos" width="100%"></p>
+<p align="center"><img src="docs/capturas/contactos.webp" alt="Ficha de un contacto con cuenta en Sotos" width="100%"></p>
 
 ### Visor de PDF
 
 Visor propio con miniaturas de las páginas, texto que se puede seleccionar y copiar, búsqueda con resaltado, ajuste al ancho o a la página, rotación, impresión, descarga y pantalla completa.
 
-<p align="center"><img src="docs/capturas/visor-pdf.jpg" alt="Visor de PDF con miniaturas y búsqueda" width="100%"></p>
+<p align="center"><img src="docs/capturas/visor-pdf.webp" alt="Visor de PDF con miniaturas y búsqueda" width="100%"></p>
 
 ### Música
 
 La biblioteca lee las etiquetas de cada canción para mostrar título, artista, álbum, año y carátula, también en los controles multimedia del sistema.
 
-<p align="center"><img src="docs/capturas/musica-caratulas.jpg" alt="Biblioteca de Música con la carátula de una canción" width="100%"></p>
+<p align="center"><img src="docs/capturas/musica-caratulas.webp" alt="Biblioteca de Música con la carátula de una canción" width="100%"></p>
 
 ### Tema Grafito
 
@@ -254,37 +326,35 @@ Además de la identidad de papel y tinta, Sotos trae un segundo estilo completo:
 
 Varias cuentas, alias para enviar desde otras direcciones y la elección de remitente al redactar. Los correos en HTML se muestran aislados y sin scripts, y las imágenes externas quedan bloqueadas hasta que las pidas, para que nadie sepa que abriste su mensaje.
 
-<p align="center"><img src="docs/capturas/correo.jpg" alt="Correo con un boletín abierto" width="100%"></p>
+<p align="center"><img src="docs/capturas/correo.webp" alt="Correo con un boletín abierto" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/correo-alias.jpg" alt="Redactar eligiendo la cuenta o el alias de envío" width="100%"></p>
+<p align="center"><img src="docs/capturas/correo-alias.webp" alt="Redactar eligiendo la cuenta o el alias de envío" width="100%"></p>
 
 ### Calendario y Tareas
 
-<p align="center"><img src="docs/capturas/calendario.jpg" alt="Calendario en vista de mes" width="100%"></p>
+<p align="center"><img src="docs/capturas/calendario.webp" alt="Calendario en vista de mes" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/tareas.jpg" alt="Listas de tareas" width="100%"></p>
+<p align="center"><img src="docs/capturas/tareas.webp" alt="Listas de tareas" width="100%"></p>
 
 ### Versiones y Tienda
 
-<p align="center"><img src="docs/capturas/versiones.jpg" alt="Historial de versiones de un documento" width="100%"></p>
+<p align="center"><img src="docs/capturas/versiones.webp" alt="Historial de versiones de un documento" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/tienda.jpg" alt="Tienda de aplicaciones" width="100%"></p>
+<p align="center"><img src="docs/capturas/tienda.webp" alt="Tienda de aplicaciones" width="100%"></p>
 
 ### WhatsApp, correo y video
 
-<p align="center"><img src="docs/capturas/whatsapp.jpg" alt="Vincular WhatsApp en Sotos con aviso del riesgo" width="100%"></p>
+<p align="center"><img src="docs/capturas/correo-html.webp" alt="Redactar un correo nuevo desde el buzón de Sotos" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/correo-html.jpg" alt="Redactar un correo en HTML con firma y remitente principal" width="100%"></p>
-
-<p align="center"><img src="docs/capturas/video-mkv.jpg" alt="Video MKV con subtítulos y selector de audio" width="100%"></p>
+<p align="center"><img src="docs/capturas/video-mkv.webp" alt="Video MKV con subtítulos y selector de audio" width="100%"></p>
 
 ### Paint, Diagramas y avatares
 
-<p align="center"><img src="docs/capturas/paint.jpg" alt="Paint de Sotos" width="100%"></p>
+<p align="center"><img src="docs/capturas/paint.webp" alt="Paint de Sotos" width="100%"></p>
 
 <p align="center"><img src="docs/capturas/diagramas.jpg" alt="Diagramas con draw.io alojado en el propio servidor" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/avatares.jpg" alt="Elegir avatar en Ajustes" width="100%"></p>
+<p align="center"><img src="docs/capturas/avatares.webp" alt="Elegir avatar en Ajustes" width="100%"></p>
 
 ### Euro-Office dentro de Sotos
 
@@ -292,15 +362,15 @@ Varias cuentas, alias para enviar desde otras direcciones y la elección de remi
 
 ### Juegos y widgets
 
-<p align="center"><img src="docs/capturas/juegos.jpg" alt="Sala de juegos" width="100%"></p>
+<p align="center"><img src="docs/capturas/juegos.webp" alt="Sala de juegos" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/widgets.jpg" alt="Widgets del escritorio en el tema Grafito" width="100%"></p>
+<p align="center"><img src="docs/capturas/widgets.webp" alt="Widgets de calendario, monedas, nota adhesiva y almacenamiento en el escritorio Moderno" width="100%"></p>
 
 ### Tema oscuro
 
-<p align="center"><img src="docs/capturas/tema-oscuro.jpg" alt="Música y Galería en tema oscuro sobre el fondo Tatacoa" width="100%"></p>
+<p align="center"><img src="docs/capturas/tema-oscuro.webp" alt="Música y Galería en modo oscuro sobre el fondo Ondas de noche" width="100%"></p>
 
-<p align="center"><img src="docs/capturas/arranque.jpg" alt="Pantalla de arranque" width="60%"></p>
+<p align="center"><img src="docs/capturas/arranque.webp" alt="Pantalla de arranque de Sotos en azul de Moderno" width="60%"></p>
 
 ## Cómo se usa
 
@@ -348,6 +418,8 @@ Varias cuentas, alias para enviar desde otras direcciones y la elección de remi
 ## Almacenamiento (NAS)
 
 Sotos puede administrar los discos del equipo donde corre. Está pensado para un mini PC con Debian 13 (un N100 basta) o una **Raspberry Pi 4 o 5**, con dos discos en espejo y copias a otro lugar (regla 3-2-1).
+
+<p align="center"><img src="docs/capturas/almacenamiento.webp" alt="La app Almacenamiento con alertas de un disco, los volúmenes y los discos del equipo" width="100%"></p>
 
 - **Discos**: salud SMART (sectores reasignados y pendientes, temperatura, desgaste de los NVMe), particionar, formatear en ext4 o Btrfs, montar como volumen.
 - **RAID 1/5/6/10** con mdadm y **pools Btrfs** que crecen con más discos; verificación y reconstrucción.

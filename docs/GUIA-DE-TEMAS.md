@@ -2,7 +2,7 @@
 
 Cómo se arma el aspecto de Sotos y cómo hacer un tema propio: colores, fondos, íconos, dock, transparencias, celular y apps de la Tienda.
 
-<p align="center"><img src="capturas/escritorio.jpg" alt="Escritorio de Sotos con el tema Moderno, el dock flotante de vidrio y el fondo Ondas" width="100%"></p>
+<p align="center"><img src="capturas/escritorio.webp" alt="Escritorio de Sotos con el tema Moderno, el dock flotante de vidrio y el fondo Ondas" width="100%"></p>
 
 ## Contenido
 
