@@ -11,7 +11,8 @@ Wants=smbd.service
 [Service]
 Type=simple
 EnvironmentFile=-/etc/sotos-storage.env
-ExecStart=/usr/bin/node /opt/sotos-os/storage/motor.mjs
+# el instalador cambia /usr/bin/node por la ruta real de Node en este equipo
+ExecStart=/usr/bin/node /opt/sotos-storage/motor.mjs
 Restart=on-failure
 RestartSec=5
 RuntimeDirectory=sotos-storage

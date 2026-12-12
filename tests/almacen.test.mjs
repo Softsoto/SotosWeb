@@ -54,6 +54,23 @@ test("lectores: SMART sano, con desgaste y NVMe", () => {
   assert.equal(L.parseSmbstatus(fs.readFileSync(path.join(MOCK, "smbstatus__-j.txt"), "utf8")).sessions[0].encrypted, true);
 });
 
+test("Raspberry Pi: la tarjeta microSD es el disco del sistema y los discos USB se pueden usar", () => {
+  const dev = (path, type, extra = {}) => ({ path, name: path.slice(5), type, parent: null, children: [], mountpoints: [], fstype: null, uuid: null, removable: false, ...extra });
+  const devs = [
+    dev("/dev/mmcblk0", "disk", { children: ["/dev/mmcblk0p1", "/dev/mmcblk0p2"] }),
+    dev("/dev/mmcblk0p1", "part", { parent: "/dev/mmcblk0", mountpoints: ["/boot/firmware"], fstype: "vfat" }),
+    dev("/dev/mmcblk0p2", "part", { parent: "/dev/mmcblk0", mountpoints: ["/"], fstype: "ext4" }),
+    dev("/dev/sda", "disk"),
+  ];
+  const inv = D.indexar(devs);
+  assert.ok(inv.system.has("/dev/mmcblk0") && inv.system.has("/dev/mmcblk0p1"), "la microSD y su arranque son del sistema");
+  assert.throws(() => D.validarDispositivo(inv, "/dev/mmcblk0", { destructivo: true, tipos: ["disk"] }), e => e.status === 403);
+  assert.equal(D.validarDispositivo(inv, "/dev/sda", { destructivo: true, tipos: ["disk"] }).path, "/dev/sda", "el disco USB sí se puede formatear");
+  // arranque desde un SSD por USB con la partición de arranque aparte: también se protege
+  const solo = D.indexar([dev("/dev/sdb", "disk", { children: ["/dev/sdb1"] }), dev("/dev/sdb1", "part", { parent: "/dev/sdb", mountpoints: ["/boot/firmware"] })]);
+  assert.ok(solo.system.has("/dev/sdb"), "un disco con /boot/firmware es del sistema");
+});
+
 test("validación: sistema, montados, RAID, inyección", () => {
   const inv = D.indexar(L.parseLsblk(fs.readFileSync(path.join(MOCK, "lsblk__-J__-b__-O.txt"), "utf8")));
   const err = (dev, o) => { try { D.validarDispositivo(inv, dev, o); return null; } catch (e) { return e; } };

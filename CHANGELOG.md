@@ -3,6 +3,23 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## En desarrollo
+
+### Nuevo
+- **Raspberry Pi**:
+  - el instalador reconoce el modelo, revisa la memoria, avisa si el sistema es de 32 bits o si los datos quedarían en la microSD, y explica por qué una Pi Zero o 1 no sirve;
+  - guía nueva en `docs/RASPBERRY.md`.
+- **Motor de almacenamiento**:
+  - se instala también cuando Sotos se instaló con `instalar-sotos.sh` (con tu usuario), no solo en modo servidor;
+  - opciones `--usuario` y `--datos`;
+  - el motor vive en `/opt/sotos-storage` y el servicio usa la ruta real de Node.
+- **Documentación del motor**, reescrita en español: arquitectura, primeros pasos, seguridad, alertas, instantáneas y copias, registro, archivos que crea, todas las operaciones de la API y problemas frecuentes.
+
+### Arreglos
+- La partición de arranque de la Raspberry (`/boot/firmware`) cuenta como disco del sistema.
+- `SOTOS_STORAGE_PROTECT` ya no se rompía con rutas de Windows (`C:\…`).
+- La prueba de desmontar ya no dependía del sistema operativo: fallaba en GitHub (Linux).
+
 ## 3.11.0 — 11 de diciembre de 2026
 
 > **Vuelve a ser MIT.** Sotos completo (escritorio, servidor, motor de almacenamiento y SDK) es otra vez software libre con licencia MIT.

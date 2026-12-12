@@ -26,6 +26,22 @@ detener() { pkill -f "$CARPETA/server/index.mjs" 2>/dev/null || true; }
 comprobar() {
   titulo "Comprobando este equipo"; local bien=0
   ok "$(uname -s) $(uname -m)"
+  case "$(uname -m)" in
+    armv6l) falla "Este procesador (Raspberry Pi Zero / 1) es muy viejo: Node.js 22 no existe para él. Usa una Raspberry Pi 3, 4 o 5."; bien=1 ;;
+    armv7l) aviso "Sistema de 32 bits: puede funcionar, pero instala Raspberry Pi OS de 64 bits si puedes (Node.js y Docker van mejor)." ;;
+  esac
+  local modelo; modelo=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || true)
+  if [[ "$modelo" == *Raspberry* ]]; then
+    ok "Equipo: $modelo"
+    local ram; ram=$(awk '/MemTotal/ {printf "%d", $2/1048576 + 0.5}' /proc/meminfo 2>/dev/null || echo 0)
+    (( ram >= 4 )) && ok "${ram} GB de RAM" || aviso "${ram} GB de RAM: Sotos funciona, pero Office en línea, Fotos y Cine necesitan 4 GB o más"
+    local p="$DATOS"; while [[ ! -e "$p" && "$p" != / ]]; do p=$(dirname "$p"); done
+    local dev; dev=$(df -P "$p" 2>/dev/null | awk 'NR==2 {print $1}')
+    [[ "$dev" == /dev/root ]] && grep -q 'root=[^ ]*mmcblk' /proc/cmdline 2>/dev/null && dev=/dev/mmcblk0
+    if [[ "$dev" == /dev/mmcblk* ]]; then
+      aviso "Tus archivos quedarían en la tarjeta microSD (lenta y se gasta). Mejor: --datos /ruta/en/tu/disco-usb"
+    fi
+  fi
   if [[ -f /etc/synoinfo.conf || -f /etc.defaults/synoinfo.conf ]]; then aviso "Esto parece un Synology: lo más cómodo es Container Manager con docker-compose.nas.yml (ver README)"; fi
   local n=0; command -v node >/dev/null && n="$(node -v | sed 's/^v//; s/\..*//')"
   if (( n >= 22 )); then ok "Node.js $(node -v)"; else

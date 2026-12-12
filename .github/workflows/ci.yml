@@ -23,6 +23,8 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=6144 # el compilado pasa del límite por defecto de Node (~2 GB)
       - name: Comprobar la sintaxis del servidor
-        run: for f in server/*.mjs scripts/*.mjs sdk/*.mjs; do node --check "$f"; done
+        run: for f in server/*.mjs scripts/*.mjs sdk/*.mjs storage/*.mjs; do node --check "$f"; done
+      - name: Comprobar la sintaxis de los instaladores
+        run: for f in instalar.sh instalar-sotos.sh storage/instalar.sh; do bash -n "$f"; done
       - name: Pruebas (unitarias e integración)
         run: npm test

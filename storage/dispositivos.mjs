@@ -13,7 +13,8 @@ import path from "node:path";
 
 export const DEV_RE = /^\/dev\/(sd[a-z]{1,2}|vd[a-z]{1,2}|xvd[a-z]{1,2}|nvme\d{1,2}n\d{1,2}|mmcblk\d{1,2}|md\d{1,3})(p?\d{1,3})?$/;
 export const NAME_RE = /^[a-z][a-z0-9_]{0,31}$/; // volúmenes, pools, carpetas compartidas, usuarios
-const SYSTEM_MOUNTS = new Set(["/", "/boot", "/boot/efi", "/usr", "/var", "/home", "[SWAP]"]);
+// /boot/firmware: partición de arranque de Raspberry Pi OS (y de Ubuntu para Raspberry)
+const SYSTEM_MOUNTS = new Set(["/", "/boot", "/boot/efi", "/boot/firmware", "/usr", "/var", "/home", "[SWAP]"]);
 
 export class Rechazo extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const no = (m, s) => { throw new Rechazo(m, s); };

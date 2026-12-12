@@ -374,7 +374,7 @@ export function AlmacenApp() {
       {!info ? <p className="faint alm-pad">Conectando con el motor…</p> : !info.ok ? <div className="alm-pad alm-off">
         <Ic name="hard_drive" size={40} /><h3>El motor de almacenamiento no está activo</h3>
         <p>{info.error || "No se encontró el motor en este servidor."}</p>
-        <p className="faint">Se instala en Debian 13 con <code>sudo storage/instalar.sh</code>. Corre aparte, con sus propios permisos, y Sotos le habla por un socket local.</p>
+        <p className="faint">Se instala en Debian 13 o en una Raspberry Pi (Raspberry Pi OS de 64 bits) con <code>sudo storage/instalar.sh</code>. Corre aparte, con sus propios permisos, y Sotos le habla por un socket local.</p>
       </div> : <Body go={setTab} />}
     </main>
     {conf && <Modal title="Confirma la operación" icon="warning" onClose={() => close(null)} width={440} actions={<><button className="tb-btn" onClick={() => close(null)}>Cancelar</button>

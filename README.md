@@ -9,7 +9,7 @@
 | **Autor** | Sebastian Sotomontes |
 | **Tipo** | Escritorio web · ordenador en la nube |
 | **Plataforma** | Cualquier navegador moderno (Chrome, Edge, Firefox, Safari), en computador, tableta o celular |
-| **Servidor** | Este equipo (Windows, Linux, macOS), servidor Linux o Docker |
+| **Servidor** | Este equipo (Windows, Linux, macOS), servidor Linux, Raspberry Pi 4/5, NAS o Docker |
 | **Versión** | 3.11.0 |
 | **Estado** | Funcional |
 | **Stack** | React 18 · Vite · Node.js 24 · SQLite · IndexedDB · Docker · Caddy · ONLYOFFICE / Euro-Office |
@@ -315,7 +315,7 @@ Varias cuentas, alias para enviar desde otras direcciones y la elección de remi
 
 ## Almacenamiento (NAS)
 
-Sotos puede administrar los discos del equipo donde corre. Está pensado para un mini PC con Debian 13 (un N100 basta) con dos discos en espejo y copias a otro lugar (regla 3-2-1).
+Sotos puede administrar los discos del equipo donde corre. Está pensado para un mini PC con Debian 13 (un N100 basta) o una **Raspberry Pi 4 o 5**, con dos discos en espejo y copias a otro lugar (regla 3-2-1).
 
 - **Discos**: salud SMART (sectores reasignados y pendientes, temperatura, desgaste de los NVMe), particionar, formatear en ext4 o Btrfs, montar como volumen.
 - **RAID 1/5/6/10** con mdadm y **pools Btrfs** que crecen con más discos; verificación y reconstrucción.
@@ -325,7 +325,13 @@ Sotos puede administrar los discos del equipo donde corre. Está pensado para un
 - **Copias** con fecha a otro disco o a otro NAS por SSH.
 - **Alertas** en la campana: disco fallando o caliente, RAID degradado, volumen casi lleno, copia fallida.
 
-El motor corre **aparte** de Sotos y con permisos mínimos, y solo escucha en un socket local. Únicamente ejecuta las operaciones de su lista y nunca toca el disco del sistema. Lo que borra datos pide escribir el nombre del disco, y cada operación queda en un registro encadenado: si alguien lo edita, se nota. Para instalarlo: `sudo storage/instalar.sh`. Los detalles están en [storage/README.md](storage/README.md).
+El motor corre **aparte** de Sotos y con permisos mínimos, y solo escucha en un socket local. Únicamente ejecuta las operaciones de su lista y nunca toca el disco del sistema. Lo que borra datos pide escribir el nombre del disco, y cada operación queda en un registro encadenado: si alguien lo edita, se nota. Para instalarlo: `sudo storage/instalar.sh`.
+
+La **[guía completa del motor](storage/README.md)** explica cómo está armado, la instalación paso a paso, cómo pasar de discos nuevos a una carpeta compartida, la seguridad, las alertas, las instantáneas y copias, el registro, cada archivo que crea en el sistema, la lista completa de operaciones de la API y los problemas frecuentes.
+
+### En una Raspberry Pi
+
+Sotos funciona en una **Raspberry Pi 4 o 5 con Raspberry Pi OS de 64 bits**: el servidor es JavaScript, sin piezas compiladas para un procesador, así que el mismo paquete sirve para Intel, AMD y ARM. El instalador reconoce el modelo, revisa la memoria y avisa si los datos quedarían en la microSD. Con el motor de almacenamiento, la Raspberry también es tu NAS. Guía: **[docs/RASPBERRY.md](docs/RASPBERRY.md)**.
 
 ## Temas de época
 
