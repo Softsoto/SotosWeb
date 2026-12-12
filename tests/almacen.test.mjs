@@ -15,7 +15,7 @@ for (const d of ["datos/familia", "fotos/album", "fotos/.instantaneas/2026-12-01
 fs.writeFileSync(path.join(VOL, "fotos/album/playa.jpg"), "nueva");
 fs.writeFileSync(path.join(VOL, "fotos/.instantaneas/2026-12-01T03-00-00/album/playa.jpg"), "vieja");
 Object.assign(process.env, { SOTOS_STORAGE_MOCK: MOCK, SOTOS_STORAGE_VOLUMES: VOL, SOTOS_STORAGE_ETC: path.join(MOCK, "etc"), SOTOS_STORAGE_PROC: path.join(MOCK, "proc"),
-  SOTOS_STORAGE_STATE: path.join(TMP, "estado"), SOTOS_STORAGE_SYS: path.join(TMP, "sys"), SOTOS_STORAGE_PROTECT: path.join(VOL, "datos", "sotos") });
+  SOTOS_STORAGE_STATE: path.join(TMP, "estado"), SOTOS_STORAGE_SYS: path.join(TMP, "sys"), SOTOS_STORAGE_PROTECT: path.join(VOL, "fotos", "sotos") });
 
 const L = await import("../storage/lectores.mjs");
 const D = await import("../storage/dispositivos.mjs");
@@ -145,6 +145,7 @@ test("motor: restaurar desde una instantánea nunca sobrescribe", async () => {
   assert.equal(fs.readFileSync(path.join(VOL, "fotos/album/playa.jpg"), "utf8"), "nueva");
   assert.equal((await op("instantanea.crear", { volumen: "datos" })).status, 409, "datos es ext4: sin instantáneas");
   assert.equal((await confirmar("volumen.desmontar", { nombre: "datos" })).status, 409, "tiene carpetas compartidas");
+  assert.equal((await confirmar("volumen.desmontar", { nombre: "fotos" })).status, 403, "guarda los datos de Sotos");
 });
 
 test("registro: cadena de hashes detecta cambios", async () => {

@@ -17,7 +17,7 @@ export const VOL = path.resolve(process.env.SOTOS_STORAGE_VOLUMES || "/srv/sotos
 export const ETC = path.resolve(process.env.SOTOS_STORAGE_ETC || "/etc");
 export const STATE_DIR = path.resolve(process.env.SOTOS_STORAGE_STATE || "/var/lib/sotos-storage");
 const SYS = path.resolve(process.env.SOTOS_STORAGE_SYS || "/sys");
-const PROTECT = (process.env.SOTOS_STORAGE_PROTECT || "").split(":").filter(Boolean).map(p => path.resolve(p)); // p. ej. los datos de Sotos
+const PROTECT = (process.env.SOTOS_STORAGE_PROTECT || "").split(path.delimiter).filter(Boolean).map(p => path.resolve(p)); // p. ej. los datos de Sotos
 export const NAS_GROUP = "sotos-nas", SFTP_GROUP = "sotos-sftp";
 const RESERVED = new Set(["root", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp", "proxy", "www_data", "backup", "list", "irc", "nobody", "systemd", "sshd", "sotos", "sotos_nas", "sotos_sftp", "messagebus", "_apt"]);
 const no = (m, s) => { throw new Rechazo(m, s); };
