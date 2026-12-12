@@ -1,12 +1,12 @@
 ﻿/* ============================================================
-   Sotos â€” mapa mundial para las apps de la casa (sin bibliotecas)
-   Descarga el contorno de los paÃ­ses (Natural Earth 1:110m, dominio pÃºblico, paquete world-atlas)
-   por sotos.net.fetch, decodifica el TopoJSON y lo dibuja en un <canvas> con proyecciÃ³n
+   Sotos — mapa mundial para las apps de la casa (sin bibliotecas)
+   Descarga el contorno de los países (Natural Earth 1:110m, dominio público, paquete world-atlas)
+   por sotos.net.fetch, decodifica el TopoJSON y lo dibuja en un <canvas> con proyección
    equirectangular. Se arrastra, se acerca con la rueda o con dos dedos y da la vuelta al mundo.
      const m = await SotosMapa(canvas, { onDraw(ctx, m) { m.dot(lon, lat, 4, "#c00") } });
-     m.proj(lon, lat) â†’ [x, y] Â· m.unproj(x, y) â†’ [lon, lat] Â· m.center(lon, lat, zoom) Â· m.draw()
-   La app debe declarar Â«cdn.jsdelivr.netÂ» en sus hosts.
-   Â© 2026 Sebastian Sotomontes
+     m.proj(lon, lat) → [x, y] · m.unproj(x, y) → [lon, lat] · m.center(lon, lat, zoom) · m.draw()
+   La app debe declarar «cdn.jsdelivr.net» en sus hosts.
+   © 2026 Sebastian Sotomontes
    ============================================================ */
 (function () {
   "use strict";
@@ -18,7 +18,7 @@
     cache.catch(function () { cache = null; });
     return cache;
   }
-  /* TopoJSON: arcos cuantizados con deltas â†’ anillos de [lon, lat] */
+  /* TopoJSON: arcos cuantizados con deltas → anillos de [lon, lat] */
   function decode(t) {
     var sx = t.transform.scale[0], sy = t.transform.scale[1], tx = t.transform.translate[0], ty = t.transform.translate[1];
     var arcs = t.arcs.map(function (a) { var x = 0, y = 0; return a.map(function (p) { x += p[0]; y += p[1]; return [x * sx + tx, y * sy + ty]; }); });
@@ -32,7 +32,7 @@
   }
   var css = function (n, d) { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || d; };
   var dark = function () { return document.documentElement.getAttribute("data-sotos-theme") === "dark"; };
-  /* punto dentro de un polÃ­gono (par-impar), para saber sobre quÃ© paÃ­s estÃ¡ algo */
+  /* punto dentro de un polígono (par-impar), para saber sobre qué país está algo */
   function inside(lon, lat, poly) {
     var hit = false; poly.forEach(function (r, k) { var c = false; for (var i = 0, j = r.length - 1; i < r.length; j = i++) { var a = r[i], b = r[j]; if ((a[1] > lat) !== (b[1] > lat) && lon < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } if (k === 0) hit = c; else if (c) hit = false; });
     return hit;
@@ -43,8 +43,8 @@
     var ctx = canvas.getContext("2d"), world = null, dpr = 1, W = 0, H = 0;
     var view = { lon: opts.lon || 0, lat: opts.lat || 10, z: opts.zoom || 1 }; // z = 1: el mundo entero cabe a lo ancho
     var m = { view: view, world: null, ctx: ctx };
-    var k = function () { return W / 360 * view.z; }; // pÃ­xeles por grado
-    var minZ = function () { return Math.max(1, H * 2 / W * 0.98); }; // el mapa siempre llena el alto (sin franjas vacÃ­as)
+    var k = function () { return W / 360 * view.z; }; // píxeles por grado
+    var minZ = function () { return Math.max(1, H * 2 / W * 0.98); }; // el mapa siempre llena el alto (sin franjas vacías)
     var clampLat = function () { if (view.z < minZ()) view.z = minZ(); var half = H / 2 / k(); view.lat = Math.max(-90 + half, Math.min(90 - half, view.lat)); if (half >= 90) view.lat = 0; };
     m.proj = function (lon, lat) { var d = lon - view.lon; d = ((d + 540) % 360) - 180; return [W / 2 + d * k(), H / 2 - (lat - view.lat) * k()]; };
     m.unproj = function (x, y) { var lon = view.lon + (x - W / 2) / k(); return [((lon + 540) % 360) - 180, view.lat - (y - H / 2) / k()]; };
@@ -55,13 +55,13 @@
     }
     m.path = function (pts) { ctx.beginPath(); trace(pts); };
     m.dot = function (lon, lat, r, fill, stroke) { var p = m.proj(lon, lat); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } return p; };
-    /* cÃ­rculo sobre la Tierra (radio en km) como polÃ­gono de lon/lat */
+    /* círculo sobre la Tierra (radio en km) como polígono de lon/lat */
     m.circle = function (lon, lat, km) {
       var R = 6371, d = km / R, la = lat * Math.PI / 180, lo = lon * Math.PI / 180, out = [];
       for (var i = 0; i <= 72; i++) { var b = i / 72 * 2 * Math.PI, la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b)), lo2 = lo + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2)); out.push([((lo2 * 180 / Math.PI + 540) % 360) - 180, la2 * 180 / Math.PI]); }
       return out;
     };
-    /* sombra de la noche, dado el punto donde el Sol estÃ¡ en el cÃ©nit */
+    /* sombra de la noche, dado el punto donde el Sol está en el cénit */
     m.night = function (sunLon, sunLat, fill) {
       var s = sunLat * Math.PI / 180; if (Math.abs(s) < 1e-4) s = 1e-4; var pts = [];
       for (var x = -180; x <= 180; x += 2) { var h = (x - sunLon) * Math.PI / 180; pts.push([x, Math.atan(-Math.cos(h) / Math.tan(s)) * 180 / Math.PI]); }
@@ -83,12 +83,12 @@
       for (var g = -180; g < 180; g += 30) { var p = m.proj(g, 0); ctx.moveTo(p[0], 0); ctx.lineTo(p[0], H); }
       for (var la = -60; la <= 60; la += 30) { var q = m.proj(0, la); ctx.moveTo(0, q[1]); ctx.lineTo(W, q[1]); } ctx.stroke();
       if (world) {
-        // el mundo en tres copias (âˆ’360Â°, 0, +360Â°): los polÃ­gonos ya vienen cortados en el antimeridiano
+        // el mundo en tres copias (−360°, 0, +360°): los polígonos ya vienen cortados en el antimeridiano
         var copies = function (fn) { [-360, 0, 360].forEach(function (off) { var x0 = W / 2 + (off - view.lon - 210) * k(); if (x0 > W || x0 + 420 * k() < 0) return; fn(off); }); };
-        // algunos polÃ­gonos (Fiyi, Chukotka) cruzan los 180Â°: se desenvuelve la longitud para que el trazo no salte de un lado al otro
+        // algunos polígonos (Fiyi, Chukotka) cruzan los 180°: se desenvuelve la longitud para que el trazo no salte de un lado al otro
         var flat = function (r, off) { var prev = null; for (var i = 0; i < r.length; i++) { var lon = r[i][0]; if (prev !== null) { while (lon - prev > 180) lon -= 360; while (lon - prev < -180) lon += 360; } prev = lon;
           var x = W / 2 + (lon + off - view.lon) * k(), y = H / 2 - (r[i][1] - view.lat) * k(); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-          if (r.length && Math.abs(prev - r[0][0]) > 300) { var py = H / 2 - ((r[0][1] < 0 ? -90 : 90) - view.lat) * k(); ctx.lineTo(W / 2 + (prev + off - view.lon) * k(), py); ctx.lineTo(W / 2 + (r[0][0] + off - view.lon) * k(), py); } // la AntÃ¡rtida da la vuelta entera: se cierra por el polo
+          if (r.length && Math.abs(prev - r[0][0]) > 300) { var py = H / 2 - ((r[0][1] < 0 ? -90 : 90) - view.lat) * k(); ctx.lineTo(W / 2 + (prev + off - view.lon) * k(), py); ctx.lineTo(W / 2 + (r[0][0] + off - view.lon) * k(), py); } // la Antártida da la vuelta entera: se cierra por el polo
           ctx.closePath(); };
         ctx.beginPath(); copies(function (off) { world.land.forEach(function (poly) { poly.forEach(function (r) { flat(r, off); }); }); }); ctx.fillStyle = landC; ctx.fill("evenodd");
         ctx.beginPath(); copies(function (off) { world.countries.forEach(function (c) { c.polys.forEach(function (poly) { poly.forEach(function (r) { flat(r, off); }); }); }); }); ctx.strokeStyle = border; ctx.lineWidth = .7; ctx.stroke();

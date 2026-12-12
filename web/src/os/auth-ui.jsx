@@ -42,7 +42,7 @@ export function LoginScreen({ wallpaper, server, registration, canRecover, reset
       <button className="login-lang no-translate" onClick={() => setLang(getLang() === "es" ? "en" : "es")} title="Idioma · Language">{getLang() === "es" ? "English" : "Español"}</button>
       <div className="login-clock">
         <div className="lc-time">{now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</div>
-        <div className="lc-date" style={{ textTransform: "capitalize" }}>{now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</div>
+        <div className="lc-date cap1">{now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</div>
       </div>
       <div className="login-card">
         {mode === "choose" && <>

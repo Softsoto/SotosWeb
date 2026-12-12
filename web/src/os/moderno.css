@@ -117,7 +117,7 @@
 @keyframes qs-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .qs-clock { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 4px; }
 .qs-clock b { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.qs-clock span { color: var(--mo-dim); text-transform: capitalize; font-size: 13px; }
+.qs-clock span { color: var(--mo-dim); font-size: 13px; display: inline-block; } .qs-clock span::first-letter { text-transform: uppercase; }
 .qs-card { background: var(--mo-chrome-2); border: 1px solid var(--mo-line); border-radius: 10px; padding: 11px 12px; display: grid; gap: 6px; }
 .qs-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .qs-row b { font-weight: 600; }
@@ -215,7 +215,7 @@
 .menubar.tray-bottom .tray .material-symbols-rounded { font-size: 20px; }
 .clk-stack { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
 .clk-stack b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.clk-stack small { font-size: 11.5px; color: var(--mo-dim); text-transform: capitalize; }
+.clk-stack small { font-size: 11.5px; color: var(--mo-dim); display: inline-block; } .clk-stack small::first-letter { text-transform: uppercase; }
 /* los paneles de la bandeja se abren hacia arriba */
 .menubar.tray-bottom :is(.notif-panel, .cal-pop, [class$="-pop"], [class*="-pop "]) { top: auto !important; bottom: 50px !important; right: 0; }
 .acct-panel.bottom-right { right: 12px; bottom: 76px; }

@@ -705,7 +705,7 @@
 .mt.desk { background-size: cover; background-position: center; }
 .tile-live { position: absolute; inset: 0; padding: 14px; display: flex; flex-direction: column; justify-content: center; }
 .tile-live b { font-weight: 300; font-size: 46px; line-height: 1; }
-.tile-live span { margin-top: 6px; font-size: 14px; text-transform: capitalize; }
+.tile-live span { margin-top: 6px; font-size: 14px; display: inline-block; } .tile-live span::first-letter { text-transform: uppercase; }
 .tile-live.cal b { font-size: 54px; }
 .tile-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mt:has(.tile-photo) .mt-ic { display: none; }

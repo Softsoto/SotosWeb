@@ -48,6 +48,10 @@ export const PHOTO_WALLS = [
   { id: "foto-cielo",   file: "cielo-bogota",  name: "Atardecer",      hint: "El cielo sobre Bogotá",              author: "Cristian Baron",   link: C + "El_cielo_del_atardecer_sobre_Bogot%C3%A1,_Colombia,_2015,_por_Cristian_Baron_(Unsplash).jpg" },
   { id: "foto-cocora",  file: "cocora",        name: "Cocora",         hint: "Palmas de cera al anochecer",        author: "Deivid Sáenz",     link: C + "Valle_Del_Cocora_silhouette_(Unsplash).jpg" },
   { id: "foto-salento", file: "salento",       name: "Salento",        hint: "Camino entre montañas del Quindío",  author: "Maifiredragon",    link: C + "Salento_tierra_quindiense.jpg" },
+  // 4K (3840 px), arte propio de Sotos: ondas de capas suaves (el principal de Moderno)
+  { id: "foto-ondas", file: "ondas", name: "Ondas", hint: "Capas de azul con luz de la mañana" },
+  { id: "foto-ondas-noche", file: "ondas-noche", name: "Ondas de noche", hint: "Las mismas ondas en azul profundo" },
+  { id: "foto-laguna", file: "laguna", name: "Laguna", hint: "Ondas del turquesa al azul petróleo" },
   // 4K (3840 px), CC0 de Wikimedia Commons
   { id: "foto-paramo-frailejones", file: "paramo-frailejones", name: "Páramo", hint: "Frailejones en la niebla", author: "SergioM01", link: C + "Paisaje_de_Frailejones.jpg" },
   { id: "foto-tatacoa-roja", file: "tatacoa-roja", name: "Tatacoa", hint: "El desierto rojo del Huila", author: "CesarRincon", link: C + "Paisaje_del_Desierto_de_La_Tatacoa_en_el_Huila_Colombia.jpg" },
@@ -58,7 +62,7 @@ export const PHOTO_WALLS = [
   { id: "foto-andes-azules", file: "andes-azules", name: "Andes azules", hint: "Cordillera al atardecer", author: "Miguel A. Amutio", link: C + "Blue_Andes_(Unsplash).jpg" },
   { id: "foto-valle-andino", file: "valle-andino", name: "Valle andino", hint: "Montañas y nubes bajas", author: "Anna Goncharova", link: C + "Mountain_valley_in_the_Andes_(Unsplash).jpg" },
   { id: "foto-annapurna", file: "annapurna", name: "Cordillera", hint: "Cumbres nevadas en panorámica", author: "Ali", link: C + "Snowy_Annapurna_Range_-_panorama.jpg" },
-  { id: "foto-valle-san-juan", file: "valle-san-juan", name: "Valle verde", hint: "Montañas y bosque", author: "Wilfredo RodrÃ­guez (Wilfredor)", link: C + "San_Juan_Valley.jpg" },
+  { id: "foto-valle-san-juan", file: "valle-san-juan", name: "Valle verde", hint: "Montañas y bosque", author: "Wilfredo Rodríguez (Wilfredor)", link: C + "San_Juan_Valley.jpg" },
   { id: "foto-llanura-messara", file: "llanura-messara", name: "Llanura", hint: "Campos al pie de la sierra", author: "Jebulon", link: C + "Mount_Ida_chain_Messara_plain_from_Phaistos_Crete_Greece.jpg" },
   { id: "foto-bahia-murlough", file: "bahia-murlough", name: "Bahía", hint: "Acantilados verdes sobre el mar", author: "Salvatore", link: C + "Murlough_bay_(48770060832).jpg" },
   { id: "foto-cayo-atardecer", file: "cayo-atardecer", name: "Cayo", hint: "Veleros al atardecer", author: "Julian", link: C + "Sunset_Key_and_Sailboats%2C_Florida%2C_2025.jpg" },

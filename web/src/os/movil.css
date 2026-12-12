@@ -29,7 +29,7 @@
 .mh-w-clock .mh-bar { background: color-mix(in srgb, var(--text) 14%, transparent); } .mh-w-clock .mh-bar i { background: var(--accent); }
 .mh-w-clock { display: grid; gap: 2px; margin-bottom: 20px; padding: 16px 18px; border-radius: 22px; background: var(--m-panel); color: var(--text); font-size: 13px; }
 .mh-w-clock b { font-size: 46px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; }
-.mh-w-clock > span:nth-child(2) { text-transform: capitalize; font-size: 15px; margin-bottom: 6px; }
+.mh-w-clock > span:nth-child(2) { font-size: 15px; margin-bottom: 6px; } .mh-w-clock > span:nth-child(2)::first-letter { text-transform: uppercase; }
 .mh-dots { display: flex; justify-content: center; gap: 7px; padding: 6px 0; }
 .mh-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--surface) 55%, transparent); }
 .mh-dots i.on { background: var(--surface); }
@@ -54,8 +54,8 @@
 .mt-name { position: absolute; left: 8px; right: 8px; bottom: 6px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mt-clock { justify-content: center; padding: 14px 16px; }
 .mt-clock b { font-size: 52px; font-weight: 300; line-height: 1; }
-.mt-clock span { font-size: 15px; text-transform: capitalize; }
-.mt-live { position: absolute; inset: 8px 8px 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font-size: 13px; text-transform: capitalize; }
+.mt-clock span { font-size: 15px; display: inline-block; } .mt-clock span::first-letter { text-transform: uppercase; }
+.mt-live { position: absolute; inset: 8px 8px 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font-size: 13px; } .mt-live::first-letter { text-transform: uppercase; }
 .mt-big { font-size: 50px; font-weight: 300; line-height: 1; }
 .mt-live .mh-bar i { background: #fff; }
 .mt-count { position: absolute; right: 8px; bottom: 6px; font-style: normal; font-size: 17px; }
@@ -69,7 +69,7 @@
 .mh-cajon { gap: 14px; padding: 22px 16px 0; }
 .mc-clock { display: grid; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .mc-clock b { font-size: 66px; font-weight: 300; line-height: 1; }
-.mc-clock span { font-size: 15px; text-transform: capitalize; }
+.mc-clock span { font-size: 15px; display: inline-block; } .mc-clock span::first-letter { text-transform: uppercase; }
 .mc-search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--m-panel); color: var(--text-dim); font: inherit; font-size: 15px; }
 .mc-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 22px; background: var(--m-panel); color: var(--text); font-size: 13px; }
 .mc-card > div { flex: 1; display: grid; }

@@ -187,7 +187,7 @@ function CalendarWidget() {
   const cells = []; for (let i = 0; i < startDow; i++) cells.push(null); for (let d = 1; d <= days; d++) cells.push(d);
   return (
     <div className="wg-body">
-      <div style={{ fontWeight: 700, fontSize: 13, textTransform: "capitalize", marginBottom: 6 }}>{now.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</div>
+      <div className="cap1" style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>{now.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</div>
       <div className="wg-cal">
         {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => <span key={i} className="wg-dow">{d}</span>)}
         {cells.map((d, i) => <span key={i} className={"wg-day" + (d === now.getDate() ? " today" : "")}>{d || ""}</span>)}

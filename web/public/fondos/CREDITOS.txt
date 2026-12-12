@@ -17,7 +17,7 @@ tayrona.jpg              Faby4521                     https://commons.wikimedia.
 andes-azules.jpg         Miguel A. Amutio             https://commons.wikimedia.org/wiki/File:Blue_Andes_(Unsplash).jpg
 valle-andino.jpg         Anna Goncharova              https://commons.wikimedia.org/wiki/File:Mountain_valley_in_the_Andes_(Unsplash).jpg
 annapurna.jpg            Ali                          https://commons.wikimedia.org/wiki/File:Snowy_Annapurna_Range_-_panorama.jpg
-valle-san-juan.jpg       Wilfredo RodrÃ­guez (Wilfredor) https://commons.wikimedia.org/wiki/File:San_Juan_Valley.jpg
+valle-san-juan.jpg       Wilfredo Rodríguez (Wilfredor) https://commons.wikimedia.org/wiki/File:San_Juan_Valley.jpg
 llanura-messara.jpg      Jebulon                      https://commons.wikimedia.org/wiki/File:Mount_Ida_chain_Messara_plain_from_Phaistos_Crete_Greece.jpg
 bahia-murlough.jpg       Salvatore                    https://commons.wikimedia.org/wiki/File:Murlough_bay_(48770060832).jpg
 cayo-atardecer.jpg       Julian                       https://commons.wikimedia.org/wiki/File:Sunset_Key_and_Sailboats,_Florida,_2025.jpg
@@ -28,3 +28,4 @@ aurora-nieve.jpg         Vincent Guth                 https://commons.wikimedia.
 aurora-bosque.jpg        Vincent Guth                 https://commons.wikimedia.org/wiki/File:Polar_lights_over_dark_trees_(Unsplash).jpg
 
 Las seis primeras, redimensionadas a 2560 px de ancho; las demás a 3840 px (4K). Todas con miniatura de 480 px. Sotos © 2026 Sebastian Sotomontes.
+ondas.jpg, ondas-noche.jpg, laguna.jpg   Arte propio de Sotos, dibujado por código (© 2026 Sebastian Sotomontes, MIT)

@@ -2,7 +2,7 @@
 
 <p align="center">Un ordenador completo dentro del navegador: archivos en la nube, Word, Excel y PowerPoint, correo real, calendario, tareas, WhatsApp, terminal y una identidad visual propia. También es un homenaje a inevio.</p>
 
-<p align="center"><a href="https://sotomontes.com/#sotos-web">Ver en sotomontes.com</a> · <a href="docs/README.en.md">English</a> · <a href="#recorrido">Recorrido</a> · <a href="#instalación">Instalación</a> · <a href="#cómo-funciona-por-dentro">Cómo funciona</a> · <a href="#para-desarrolladores">Para desarrolladores</a> · <a href="#novedades">Novedades</a> · <a href="CHANGELOG.md">Historial de cambios</a> · <a href="docs/LINEA-DE-TIEMPO.md">Línea de tiempo</a> · <a href="#un-homenaje-a-inevio">Homenaje a inevio</a></p>
+<p align="center"><a href="https://sotomontes.com/#sotos-web">Ver en sotomontes.com</a> · <a href="docs/README.en.md">English</a> · <a href="#recorrido">Recorrido</a> · <a href="#instalación">Instalación</a> · <a href="#cómo-funciona-por-dentro">Cómo funciona</a> · <a href="#para-desarrolladores">Para desarrolladores</a> · <a href="#novedades">Novedades</a> · <a href="CHANGELOG.md">Historial de cambios</a> · <a href="docs/LINEA-DE-TIEMPO.md">Línea de tiempo</a> · <a href="docs/GUIA-DE-TEMAS.md">Guía de temas</a> · <a href="#un-homenaje-a-inevio">Homenaje a inevio</a></p>
 
 | Ficha técnica | |
 |---|---|
@@ -24,7 +24,7 @@ Sotos es un sistema operativo de escritorio que vive en una pestaña del navegad
 
 Los documentos se abren y se guardan en sus formatos de siempre (`.docx`, `.xlsx`, `.pptx`, `.pdf`), así que cualquier archivo creado en Sotos se puede descargar y seguir editando en otro programa, y al revés.
 
-<p align="center"><img src="docs/capturas/escritorio.jpg" alt="Escritorio de Sotos con el tema Moderno y transparencias: la ventana de Archivos sobre la foto 4K Valle andino" width="100%"></p>
+<p align="center"><img src="docs/capturas/escritorio.jpg" alt="Escritorio de Sotos con el tema Moderno y transparencias: la ventana de Archivos sobre el fondo Ondas" width="100%"></p>
 
 ## Un homenaje a inevio
 
@@ -36,13 +36,13 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 ## Novedades
 
-**En desarrollo** (12 de diciembre de 2026): **Moderno con fotos en 4K pasa a ser el tema principal** para todos, cinco apps nuevas (**Convertidor**, **Autenticador**, **Grabadora**, **Prueba de velocidad** y **Contenedores**), **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare, Word y Excel que abren el editor propio cuando Euro-Office no está encendido, y el celular con el tema y las transparencias que elegiste. Mira cómo cambió el diseño desde el primer día en la [línea de tiempo](docs/LINEA-DE-TIEMPO.md).
+**En desarrollo** (12 de diciembre de 2026): **Moderno pasa a ser el tema principal** para todos, con **Ondas**, un fondo 4K hecho para Sotos, cinco apps nuevas (**Convertidor**, **Autenticador**, **Grabadora**, **Prueba de velocidad** y **Contenedores**), **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare, Word y Excel que abren el editor propio cuando Euro-Office no está encendido, y el celular con el tema y las transparencias que elegiste. Mira cómo cambió el diseño desde el primer día en la [línea de tiempo](docs/LINEA-DE-TIEMPO.md).
 
 **Versión 3.11** (11 de diciembre de 2026):
 
 - **Vuelve a ser MIT.** Todo Sotos es otra vez software libre.
 - **Almacenamiento (NAS).** Un motor aparte convierte un mini PC con Debian 13 en un NAS: salud de los discos, RAID, pools Btrfs, carpetas compartidas por SMB y SFTP, instantáneas, copias a otro NAS y alertas. Ver [Almacenamiento](#almacenamiento-nas).
-- **Transparencias y fondos en 4K.** En Moderno y Studio, la barra, el dock y los paneles son de vidrio esmerilado que toma el color del fondo (se puede apagar). Además hay fotos de dominio público en 4K e íconos con volumen.
+- **Transparencias y fondos en 4K.** En Moderno y Studio, la barra, el dock y los paneles son de vidrio esmerilado que toma el color del fondo (se puede apagar). Además hay fondos 4K propios (Ondas, Ondas de noche y Laguna), fotos de dominio público en 4K e íconos con volumen.
 - **Cada app en el celular.** Las barras de herramientas se deslizan con el dedo; Mensajes muestra la lista o la conversación, y Música y Calendario se reorganizan. El SDK avisa a las apps cuando están en un celular.
 - **WhatsApp personal integrado.** El servidor lo instala, lo enciende y lo vigila desde Administración → Servicios, sin Docker.
 - **Terminal con tuberías, redirecciones y comodines.**
@@ -126,7 +126,7 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 Al abrir Sotos se elige entre iniciar sesión, crear una cuenta o probarlo como invitado. La hora y el fondo del sistema acompañan la pantalla de bienvenida.
 
-<p align="center"><img src="docs/capturas/acceso.jpg" alt="Pantalla de acceso de Sotos con el tema Moderno sobre la foto 4K Valle andino" width="100%"></p>
+<p align="center"><img src="docs/capturas/acceso.jpg" alt="Pantalla de acceso de Sotos con el tema Moderno sobre el fondo Ondas" width="100%"></p>
 
 ### Archivos
 

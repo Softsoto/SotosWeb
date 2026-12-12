@@ -33,7 +33,7 @@ function DemoWelcome({ onClose, onApp }) {
     ["folder", "Arrastra archivos o carpetas de tu PC a Archivos o al escritorio."],
     ["description", "Abre Plan de negocio.docx o Presupuesto marketing.xlsx: son archivos de Office reales."],
     ["terminal", "En la Terminal escribe help, ls o neofetch."],
-    ["wallpaper", "Cambia el fondo en Ajustes: nueve paisajes ilustrados."],
+    ["wallpaper", "Cambia el fondo en Ajustes: Ondas, Laguna y fotos en 4K."],
     ["mouse", "Clic derecho en cualquier parte y Ctrl + K para buscar."],
   ];
   return (
@@ -41,7 +41,7 @@ function DemoWelcome({ onClose, onApp }) {
       <div className="share-card demo-card" onMouseDown={e => e.stopPropagation()}>
         <BrandMark size={64} variant="tile" />
         <div className="demo-title">Bienvenido al demo de Sotos</div>
-        <div className="muted" style={{ fontSize: 13.5, lineHeight: 1.55 }}>Un ordenador completo dentro del navegador. En el demo no hay servidor: todo lo que hagas se guarda <b>solo en este navegador</b>. Con Sotos instalado tendrás cuentas, nube, compartir y el navegador con proxy.</div>
+        <div className="muted" style={{ fontSize: 13.5, lineHeight: 1.55 }}>Un ordenador completo dentro del navegador. En el demo no hay servidor: todo lo que hagas se guarda <b>solo en este navegador</b>. Con Sotos instalado tendrás cuentas, nube, compartir, correo y Office.</div>
         <div className="demo-tips">{tips.map(([i, t]) => <div key={i}><Ic name={i} size={18} /><span>{t}</span></div>)}</div>
         <div className="wl-btns">
           <button className="tb-btn primary" onClick={() => { onClose(); setTimeout(() => window.dispatchEvent(new Event("sotos-tour")), 250); }}><Ic name="arrow_forward" /> Empezar</button>
@@ -194,7 +194,7 @@ function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout,
           : <div className="ti" title="Cerrar sesión" onClick={onLogout}><Ic name="power_settings_new" /></div>}
         <div className="ti acct-trigger" title="Tu cuenta" role="button" tabIndex={0} onClick={onAccount} onKeyDown={e => e.key === "Enter" && onAccount()} style={{ padding: "0 4px" }}><Avatar profile={profile} size={20} /></div>
         <div className="ti clock" onMouseDown={e => e.stopPropagation()} onClick={() => { setCal(c => !c); setMenu(null); }}>
-          {trayBottom ? <span className="clk-stack"><b>{time}</b><small>{date}</small></span> : <><span style={{ textTransform: "capitalize" }}>{date}</span> &nbsp;{time}</>}
+          {trayBottom ? <span className="clk-stack"><b>{time}</b><small>{date}</small></span> : <><span className="cap1">{date}</span> &nbsp;{time}</>}
         </div>
         {cal && <CalendarPopover now={now} month={calMonth} setMonth={setCalMonth} clock24={settings.clock24} />}
       </div>
@@ -272,11 +272,11 @@ function CalendarPopover({ now, month, setMonth, clock24 }) {
     <div className="cal-pop" onMouseDown={e => e.stopPropagation()}>
       <div className="cal-clock">
         <div className="cal-time">{t}</div>
-        <div className="cal-date" style={{ textTransform: "capitalize" }}>{now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</div>
+        <div className="cal-date cap1">{now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</div>
       </div>
       <div className="cal-head">
         <button onClick={() => setMonth(m => { const n = m.m - 1; return n < 0 ? { y: m.y - 1, m: 11 } : { y: m.y, m: n }; })}><Ic name="chevron_left" size={18} /></button>
-        <span style={{ textTransform: "capitalize" }}>{monthName}</span>
+        <span className="cap1">{monthName}</span>
         <button onClick={() => setMonth(m => { const n = m.m + 1; return n > 11 ? { y: m.y + 1, m: 0 } : { y: m.y, m: n }; })}><Ic name="chevron_right" size={18} /></button>
       </div>
       <div className="cal-grid">

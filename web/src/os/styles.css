@@ -1,5 +1,5 @@
 /* ============================================================
-   Sotos OS â€” base styles & theme tokens
+   Sotos OS — base styles & theme tokens
    ============================================================ */
 
 :root {
@@ -857,7 +857,7 @@ button { font-family: inherit; cursor: pointer; }
 .trash-actions .tb-btn.icon { width: 28px; height: 28px; }
 
 /* ============================================================
-   v2 â€” archivos reales, editores, terminal (Â© 2026 Sebastian Sotomontes)
+   v2 — archivos reales, editores, terminal (© 2026 Sebastian Sotomontes)
    ============================================================ */
 .desk-icon.sel { background: color-mix(in srgb, var(--accent) 45%, rgba(255,255,255,.12)); }
 .desk-icon.cut, .file-cell.cut, .file-row.cut { opacity: .45; }
@@ -903,7 +903,7 @@ button { font-family: inherit; cursor: pointer; }
 .field input { height: 32px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); padding: 0 10px; font: inherit; }
 .save-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; margin: 0 8px; }
 
-/* editor de texto/cÃ³digo */
+/* editor de texto/código */
 .editor-wrap { display: flex; position: relative; background: var(--surface); }
 .editor-ta { flex: 1; border: none; outline: none; resize: none; background: var(--surface); color: var(--text); font: 15px/1.65 var(--ui); padding: 22px 28px; user-select: text; tab-size: 2; }
 .editor-ta.code { font: 13px/1.6 var(--mono); padding: 12px 14px; white-space: pre; overflow-wrap: normal; overflow: auto; }
@@ -927,7 +927,7 @@ button { font-family: inherit; cursor: pointer; }
 .rb-btn.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .rb-btn:disabled { opacity: .35; }
 
-/* galerÃ­a */
+/* galería */
 .gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .gal-thumb { aspect-ratio: 4/3; border-radius: 10px; overflow: hidden; position: relative; cursor: pointer; background: var(--surface-3); box-shadow: var(--shadow-card); }
 .gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
@@ -946,7 +946,7 @@ button { font-family: inherit; cursor: pointer; }
 .gal-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; }
 .gal-nav.l { left: 10px; } .gal-nav.r { right: 10px; }
 
-/* mÃºsica / vÃ­deo */
+/* música / vídeo */
 .music-cover { width: 120px; height: 120px; border-radius: 14px; box-shadow: var(--shadow-card); display: grid; place-items: center; color: rgba(255,255,255,.9); flex: 0 0 120px; }
 .music-title-input { font: inherit; font-size: 26px; font-weight: 800; letter-spacing: -.02em; border: none; background: none; color: var(--text); outline: none; width: 100%; border-bottom: 1px dashed transparent; }
 .music-title-input:focus { border-bottom-color: var(--border-strong); }
@@ -993,7 +993,7 @@ button { font-family: inherit; cursor: pointer; }
 .wg-opt { border: none; background: none; text-align: left; padding: 5px 4px; border-radius: 6px; font: inherit; font-size: 12.5px; color: var(--text); }
 .wg-opt:hover { background: var(--hover); }
 
-/* login y bÃºsqueda */
+/* login y búsqueda */
 .login-enter { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 22px; border-radius: 10px; border: none; background: rgba(255,255,255,.92); color: #1b1f24; font: inherit; font-weight: 700; font-size: 14.5px; }
 .login-enter:hover, .login-enter:focus-visible { background: #fff; outline: none; }
 .spot-row.hi { background: var(--accent); color: var(--accent-ink); }
@@ -1136,16 +1136,24 @@ body { background: var(--wall-fallback); }
 .wall-name { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 5px; margin-top: 4px; }
 .wall-hint { font-size: 12px; color: var(--text-faint); }
 
-/* arranque: hoja de papel con la marca */
-.boot { background: #efe7d8 !important; }
-.boot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background:
-  linear-gradient(transparent, transparent), radial-gradient(120% 140% at 50% 140%, #c4532f 0 34%, transparent 34.2%), radial-gradient(130% 150% at 20% 160%, #4f7a3a 0 38%, transparent 38.2%); opacity: .95; pointer-events: none; }
-.boot-logo { filter: drop-shadow(4px 4px 0 rgba(31,29,26,.18)); z-index: 1; }
-.boot-name { color: #1f1d1a; font-family: var(--brand); text-transform: lowercase; font-size: 40px; letter-spacing: -.04em; z-index: 1; }
-.boot-bar { background: rgba(31,29,26,.12); width: 200px; height: 6px; border-radius: 0; border: 1.5px solid #1f1d1a; z-index: 1; }
-.boot-fill { background: #1f1d1a; border-radius: 0; }
-.boot-tag { color: #5d574d; letter-spacing: .12em; text-transform: uppercase; font-size: 11.5px; font-weight: 600; z-index: 1; }
+/* arranque: azul noche de Moderno, el tema principal (el papel queda para Clásico) */
+.boot { background: radial-gradient(90% 70% at 72% 18%, #3d6fe0 0, transparent 62%), radial-gradient(80% 60% at 15% 100%, #1d4fb8 0, transparent 60%), linear-gradient(165deg, #0c1838 0%, #14306f 55%, #1f4aa8 100%) !important; }
+.boot-logo { filter: drop-shadow(0 14px 34px rgba(4,10,30,.45)); z-index: 1; }
+.boot-name { color: #f4f7ff; font-family: var(--ui); font-weight: 700; text-transform: lowercase; font-size: 38px; letter-spacing: -.03em; z-index: 1; }
+.boot-bar { background: rgba(255,255,255,.18); width: 180px; height: 4px; border-radius: 4px; border: 0; z-index: 1; }
+.boot-fill { background: #fff; border-radius: 4px; }
+.boot-tag { color: rgba(236,242,255,.72); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; z-index: 1; }
 .boot .tb-btn { z-index: 1; }
+/* Clásico: hoja de papel con la marca */
+[data-skin="sotos"] .boot { background: #efe7d8 !important; }
+[data-skin="sotos"] .boot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background:
+  linear-gradient(transparent, transparent), radial-gradient(120% 140% at 50% 140%, #c4532f 0 34%, transparent 34.2%), radial-gradient(130% 150% at 20% 160%, #4f7a3a 0 38%, transparent 38.2%); opacity: .95; pointer-events: none; }
+[data-skin="sotos"] .boot-logo { filter: drop-shadow(4px 4px 0 rgba(31,29,26,.18)); z-index: 1; }
+[data-skin="sotos"] .boot-name { color: #1f1d1a; font-family: var(--brand); text-transform: lowercase; font-size: 40px; letter-spacing: -.04em; z-index: 1; }
+[data-skin="sotos"] .boot-bar { background: rgba(31,29,26,.12); width: 200px; height: 6px; border-radius: 0; border: 1.5px solid #1f1d1a; z-index: 1; }
+[data-skin="sotos"] .boot-fill { background: #1f1d1a; border-radius: 0; }
+[data-skin="sotos"] .boot-tag { color: #5d574d; letter-spacing: .12em; text-transform: uppercase; font-size: 11.5px; font-weight: 600; z-index: 1; }
+[data-skin="sotos"] .boot .tb-btn { z-index: 1; }
 
 /* acceso: el fondo sin desenfoque y una ficha de papel */
 .login-veil { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(31,29,26,.1), rgba(31,29,26,.35)); }
@@ -1870,7 +1878,7 @@ select.wg-input { padding: 0 4px; }
 .cal-agenda { flex: 1; padding: 8px 16px; }
 .cal-aday { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .cal-adate { width: 70px; display: flex; flex-direction: column; align-items: center; }
-.cal-adate b { font-size: 22px; } .cal-adate span { font-size: 11px; color: var(--text-faint); text-transform: capitalize; }
+.cal-adate b { font-size: 22px; } .cal-adate span { font-size: 11px; color: var(--text-faint); display: inline-block; } .cal-adate span::first-letter { text-transform: uppercase; }
 .cal-adate.today b { color: var(--accent); }
 .cal-arow { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none; color: var(--text); font: 13px var(--ui); padding: 5px 6px; border-radius: 6px; cursor: pointer; }
 .cal-arow:hover { background: var(--hover); }
@@ -2055,7 +2063,7 @@ select.wg-input { padding: 0 4px; }
 .wa-msgs { flex: 1; overflow-y: auto; padding: 12px 18px; display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); user-select: text; }
 .wa-older { align-self: center; margin-bottom: 8px; }
 .wa-day { align-self: center; margin: 10px 0 6px; font-size: 11.5px; color: var(--text-dim); }
-.wa-day span { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; text-transform: capitalize; }
+.wa-day span { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; display: inline-block; } .wa-day span::first-letter { text-transform: uppercase; }
 .wa-msg { display: flex; }
 .wa-msg.me { justify-content: flex-end; }
 .wa-bubble { max-width: min(72%, 560px); background: var(--surface); border: 1px solid var(--border); border-radius: 4px 12px 12px 12px; padding: 6px 10px 4px; font-size: 13.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
@@ -2703,7 +2711,7 @@ select.wg-input { padding: 0 4px; }
 .cp-cam { width: 100%; border-radius: 6px; background: var(--surface-3); transform: scaleX(-1); }
 .cp-time { display: flex; align-items: center; gap: 24px; padding: 10px 0 14px; border-bottom: 1px solid var(--border); }
 .cp-big { font: 600 34px var(--ui); font-variant-numeric: tabular-nums; }
-.cp-date { font-size: 15px; margin: 2px 0 6px; text-transform: capitalize; }
+.cp-date { font-size: 15px; margin: 2px 0 6px; } .cp-date::first-letter { text-transform: uppercase; }
 .cp-time .cp-link { display: inline; }
 .cp-clock .face { fill: var(--surface); stroke: var(--border-strong); stroke-width: 3; }
 .cp-clock .tick { stroke: var(--text-dim); }
@@ -2840,3 +2848,6 @@ html[data-a11y-motion="off"] .recorrido-hueco, html[data-a11y-motion="off"] .rec
 .dns-guide ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.55; }
 .dns-foot { padding: 6px 12px; font-size: 12px; border-top: 1px solid var(--border); }
 @media (prefers-reduced-motion: reduce) { .dns-bar-track i { transition: none; } }
+/* fechas en español: solo la primera letra en mayúscula («Sábado, 12 de diciembre») */
+.cap1::first-letter { text-transform: uppercase; }
+span.cap1 { display: inline-block; }
