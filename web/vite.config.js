@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   base: "./",
+  // además del escritorio, se compila la página de pruebas de la mascota (/mascota-pruebas.html)
+  build: { rollupOptions: { input: { main: "index.html", "mascota-pruebas": "mascota-pruebas.html" } } },
   server: {
     port: 5173,
     // el backend (proxy, cuentas, archivos) corre en :8787 durante el desarrollo

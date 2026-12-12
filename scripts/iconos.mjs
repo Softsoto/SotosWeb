@@ -12,8 +12,8 @@ const files = [...walk(path.join(ROOT, "web/src")), ...walk(path.join(ROOT, "ser
 const IGNORE = new Set(["attachment", "cookie", "upgrade", "drafts", "gif", "hardware", "sdk", "av1", "hevc", "2d", "eyebrow", "javascript", "php", "sql", "css", "html", "http", "iframe", "markdown", "toast", "uppercase", "lists", "csv", "api", "host", "domain", "script", "window", "input", "join", "post", "start", "step", "steps", "toolbar", "web",
   // nombres de apps, campos y palabras sueltas del código que nunca se dibujan como ícono.
   // OJO: antes de agregar una, buscarla en listas de íconos (Paint, Juegos, Mundos, Contactos…): si se usa, sale como texto.
-  "abc", "artist", "chips", "details", "diamond", "face", "flip", "height", "label", "light", "move", "orbit",
-  "reminder", "resize", "reviews", "scan", "score", "signature", "spa", "stars", // "square" sí se usa: Ajustes › Transparencias › Sólido
+  "abc", "artist", "chips", "details", "diamond", "flip", "height", "label", "light", "move", "orbit",
+  "reminder", "resize", "reviews", "scan", "score", "signature", "spa", "stars", // "square" sí se usa: Ajustes › Transparencias › Sólido · "face" también: widget Mascota
  
   "sticker", "store", "sweep", "target", "task", "tour", "unsubscribe", "upcoming", "wc",
   "box", "update", "menu", "radio", "navigation", "pending",

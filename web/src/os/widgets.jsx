@@ -22,7 +22,20 @@ const WIDGET_TYPES = [
   { id: "world",   name: "Reloj mundial", icon: "public" },
   { id: "fx",      name: "Monedas",       icon: "currency_exchange" },
   { id: "system",  name: "Sistema",       icon: "memory" },
+  { id: "mascot",  name: "Mascota",       icon: "face" },
 ];
+/* Mascota animada: el código y las imágenes solo se cargan si alguien agrega el widget */
+const SotoMascotPortrait = React.lazy(() => import("./mascota/SotoMascotPortrait.tsx"));
+function MascotWidget() {
+  const [atenta, setAtenta] = useSw(false);
+  return (
+    <div className="wg-body wg-mascota" onPointerEnter={() => setAtenta(true)} onPointerLeave={() => setAtenta(false)}>
+      <React.Suspense fallback={<div className="wg-mascota-espera" />}>
+        <SotoMascotPortrait tamano={196} interaccion={atenta ? "attentive" : "idle"} />
+      </React.Suspense>
+    </div>
+  );
+}
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 
 /* Temporizador: pomodoro 25/5, cuenta atrás libre y cronómetro */
@@ -293,6 +306,7 @@ function Widget({ w, shifted, onMove, onClose, note, onNote, onOpen }) {
       {w.type === "world" && <WorldWidget />}
       {w.type === "fx" && <FxWidget />}
       {w.type === "system" && <SystemWidget />}
+      {w.type === "mascot" && <MascotWidget />}
     </div>
   );
 }

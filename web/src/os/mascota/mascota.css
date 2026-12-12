@@ -1,0 +1,23 @@
+/* Sotos — mascota animada. Solo transform y opacity; las capas comparten el mismo lienzo de 2048 × 2048.
+   © 2026 Sebastian Sotomontes */
+.soto-mascota { position: relative; flex: none; overflow: hidden; contain: layout paint; user-select: none; }
+.soto-mascota .sm-cabeza, .soto-mascota .sm-ojos { position: absolute; inset: 0; }
+/* el retrato se dibuja un 7 % más grande desde arriba: el torso viene cortado en el borde del lienzo,
+   y así ese corte queda fuera del cuadro aunque la cabeza se incline 6° */
+.soto-mascota .sm-escenario { position: absolute; left: -3.5%; top: 0; width: 107%; height: 107%; }
+.soto-mascota .sm-cabeza { will-change: transform; }
+.soto-mascota .sm-capa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+.soto-mascota .sm-coletaIzq, .soto-mascota .sm-coletaDer, .soto-mascota .sm-flequillo { will-change: transform; }
+.soto-mascota .sm-ojos { -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+/* el fotograma "open" siempre está debajo; half y closed aparecen encima con un fundido muy corto */
+.soto-mascota .sm-ojo { opacity: 0; transition: opacity 40ms linear; }
+.soto-mascota .sm-ojo[data-visible="1"] { opacity: 1; }
+.soto-mascota .sm-sin { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--text-faint, #667); text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .soto-mascota .sm-ojo { transition: none; }
+}
+
+/* widget de escritorio "Mascota" */
+.widget[data-type="mascot"] { width: 212px; }
+.widget[data-type="mascot"] .wg-mascota { padding: 4px 8px 0; min-height: 0; align-items: center; }
+.wg-mascota-espera { width: 196px; height: 196px; }

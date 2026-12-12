@@ -6,6 +6,11 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 ## En desarrollo
 
 ### Nuevo
+- **Mascota de Sotos (vista previa)**:
+  - widget nuevo **Mascota** (clic derecho en el escritorio → Añadir widget);
+  - parpadeo natural, cabello con física de resorte y saludo de bienvenida una vez por arranque;
+  - se pausa con la pestaña oculta y respeta el movimiento reducido;
+  - página de pruebas en `/mascota-pruebas.html`; recursos pendientes del saludo con la mano en `docs/mascota/RECURSOS-SALUDO.md`.
 - **Moderno es el tema principal.**
   - Las cuentas nuevas, los invitados y el demo arrancan en Moderno, con acento azul y transparencias.
   - Fondo nuevo **Ondas**, en 4K y hecho para Sotos, con dos variantes: **Ondas de noche** y **Laguna**.

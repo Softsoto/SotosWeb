@@ -192,6 +192,20 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 - **Menú contextual** en todo el sistema, también dentro de las páginas web.
 - **Instalador** para tres escenarios: tu propio equipo, un servidor o Docker.
 
+## Próximamente: la mascota de Sotos
+
+<p align="center"><img src="docs/capturas/mascota-teaser.gif" width="400" alt="La mascota de Sotos en el escritorio: aparece, saluda, parpadea y mueve el cabello"></p>
+
+Estamos creando la mascota oficial de Sotos. Esto es lo que ya funciona en esta vista previa:
+
+- **Parpadeo natural**, con un parpadeo doble de vez en cuando.
+- **Cabello con física**: las coletas se balancean por separado y el flequillo las acompaña.
+- **Saludo de bienvenida** al abrir el escritorio, una sola vez.
+- Se pausa cuando la pestaña está oculta y respeta el movimiento reducido.
+
+Ya se puede probar como widget: clic derecho en el escritorio → Añadir widget → Mascota.
+Vienen más animaciones: saludar con la mano, pensar y celebrar.
+
 ## Recorrido
 
 ### Acceso
