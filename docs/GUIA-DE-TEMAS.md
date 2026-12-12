@@ -129,6 +129,8 @@ Un campo que falte o que no sea válido toma el valor por defecto. El archivo nu
 
 ## 4. Íconos
 
+> La lista completa de íconos, con la lámina y el color de cada uno, está en [iconos/LISTA-DE-ICONOS.md](iconos/LISTA-DE-ICONOS.md).
+
 Sotos maneja cuatro familias de íconos, todas de dibujo propio o de licencia libre:
 
 | Familia | Cantidad | Dónde se ven | Archivo |
