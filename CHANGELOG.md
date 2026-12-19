@@ -6,6 +6,22 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 ## En desarrollo
 
 ### Nuevo
+- **Otras nubes en Archivos** (vía rclone):
+  - Google Drive, OneDrive, Dropbox, Box y pCloud con autorización (OAuth); MEGA, WebDAV/Nextcloud, S3, SFTP y FTP con formulario;
+  - abrir, descargar, traer a Sotos (respeta la cuota y las carpetas con contraseña), enviar desde Sotos, crear carpetas, borrar y desconectar;
+  - cada cuenta tiene su propia configuración; una cuenta normal no puede conectar servidores de la red interna;
+  - MediaFire no tiene una forma abierta de conectar aplicaciones.
+- **Búsqueda dentro de documentos** (SQLite FTS5): Word, Excel, PowerPoint, OpenDocument, PDF, texto, código y HTML; sin tildes ni mayúsculas, con fragmento resaltado.
+- **Árbol de archivos en tabla** (`fs_nodes`): cada cambio escribe solo las filas que cambiaron; las cuentas viejas se migran solas al arrancar.
+- **IA opcional**: Ollama u OpenAI compatible; resumir y preguntar sobre un archivo, redactar correos, explicar código; apagada por defecto, la clave se guarda cifrada.
+- **OpenID Connect (SSO)** con PKCE, creación de cuentas, unión por correo verificado, grupo con acceso y grupo de administradores.
+- **Passkeys (WebAuthn)**: crear, renombrar y borrar en Ajustes → Cuenta; entrar sin contraseña.
+
+### Arreglado
+- Crear 20.000 archivos de una vez tardaba 24 s por una búsqueda repetida; ahora unos 3 s.
+- Escape cerraba todas las ventanas emergentes abiertas; ahora solo la de arriba.
+
+### Nuevo (antes)
 - **Mascota de Sotos (vista previa)**:
   - widget nuevo **Mascota** (clic derecho en el escritorio → Añadir widget);
   - parpadeo natural, cabello con física de resorte y saludo de bienvenida una vez por arranque;

@@ -13,6 +13,8 @@ import { fmtSize, fmtDate, useVfs } from "./vfs.js";
 import { APPS } from "./data.jsx";
 import { loadInstalled } from "./installed.js";
 import { PersonAvatar } from "./contacts.jsx";
+import { IaSettings } from "./ia.jsx";
+import { OidcSettings } from "./identidad.jsx";
 const { useState, useEffect } = React;
 
 const dur = (s) => s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} días`;
@@ -38,7 +40,7 @@ export function AdminApp({ tab: openTab, nonce }) {
     <div className="app admin-app">
       <div className="app-side">
         <div className="side-label">Administración</div>
-        {[["resumen", "monitoring", "Resumen"], ["usuarios", "group", "Usuarios"], ["registro", "history", "Registro"], ["copias", "backup", "Copias"], ["apps", "extension", "Apps"], ["servicios", "widgets", "Servicios"], ["whatsapp", "work", "WhatsApp Business"], ["servidor", "dns", "Servidor"]].map(([id, icon, label]) =>
+        {[["resumen", "monitoring", "Resumen"], ["usuarios", "group", "Usuarios"], ["registro", "history", "Registro"], ["copias", "backup", "Copias"], ["apps", "extension", "Apps"], ["servicios", "widgets", "Servicios"], ["whatsapp", "work", "WhatsApp Business"], ["ia", "wand_stars", "IA"], ["identidad", "badge", "Inicio de sesión"], ["servidor", "dns", "Servidor"]].map(([id, icon, label]) =>
           <div key={id} className={"side-item" + (tab === id ? " active" : "")} onClick={() => setTab(id)}><Ic name={icon} /><span>{label}</span></div>)}
       </div>
       <div className="app-main scroll" style={{ padding: "18px 22px", display: "block" }}>
@@ -79,6 +81,8 @@ export function AdminApp({ tab: openTab, nonce }) {
         {tab === "apps" && <ServerApps />}
         {tab === "servicios" && <ServerServices />}
         {tab === "whatsapp" && <WaBusiness users={users || []} />}
+        {tab === "ia" && <IaSettings />}
+        {tab === "identidad" && <OidcSettings />}
       </div>
 
       {files && <UserFiles u={files} onClose={() => setFiles(null)} onChanged={() => { loadUsers(); loadStats(); }} />}

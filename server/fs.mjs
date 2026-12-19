@@ -20,17 +20,99 @@ const MEDIA_TYPES = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mk
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif" };
 
 const emptyState = () => ({ root: { id: ROOT, name: "Sotos Drive", type: "folder", children: [{ id: DESKTOP, name: "Escritorio", type: "folder", children: [], ctime: Date.now(), mtime: Date.now() }], ctime: Date.now(), mtime: Date.now() }, trash: [] });
+
+/* ---------------- almacenamiento del árbol: una fila por archivo o carpeta ----------------
+   Antes todo el árbol iba en un solo JSON (fs_state.json) que se reescribía entero en cada cambio.
+   Ahora cada nodo es una fila de fs_nodes y un cambio solo escribe las filas que cambiaron.
+   area 0 = el Drive; area 1 = la papelera (sus elementos de primer nivel tienen parent "#trash").
+   El árbol de las cuentas activas queda en memoria, así leerlo no cuesta nada. */
+db.exec(`CREATE TABLE IF NOT EXISTS fs_nodes (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  area INTEGER NOT NULL, id TEXT NOT NULL, parent TEXT, pos INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL,
+  PRIMARY KEY (user_id, area, id)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_fs_nodes_parent ON fs_nodes(user_id, area, parent, pos);`);
+const TRASH = "#trash";
+const cache = new Map(); // userId -> { version, state, rows: Map(clave -> fila tal como está en la base) }
+const CACHE_MAX = 64;
+const remember = (userId, entry) => { cache.delete(userId); cache.set(userId, entry); while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value); return entry; };
+/** filas de un estado: clave "area:id" -> { parent, pos, node, extra } (sin convertir a texto: eso solo se hace con lo que cambió) */
+function flatten(state) {
+  const rows = new Map();
+  const put = (area, n, parent, pos, extra) => {
+    const key = area + ":" + n.id; if (rows.has(key)) return; // un id repetido en la misma zona: gana el primero
+    rows.set(key, { parent, pos, node: n, extra });
+    (n.children || []).forEach((c, i) => put(area, c, n.id, i));
+  };
+  put(0, state.root, null, 0, null);
+  state.trash.forEach((t, i) => put(1, t.node, TRASH, i, { _from: t.from ?? null, _at: t.at ?? null }));
+  return rows;
+}
+const rowData = (r) => { const { children, ...meta } = r.node; return JSON.stringify(children ? { ...meta, ...r.extra, _f: 1 } : { ...meta, ...r.extra }); };
+const sameVal = (a, b) => a === b || (a && b && typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
+/** ¿la fila cambió? comparación superficial de los campos del nodo (sin sus hijos) */
+function sameRow(a, b) {
+  if (!a || a.parent !== b.parent || a.pos !== b.pos || !!a.node.children !== !!b.node.children || !sameVal(a.extra, b.extra)) return false;
+  if (a.node === b.node) return true;
+  let n = 0;
+  for (const k in b.node) { if (k === "children") continue; n++; if (!sameVal(a.node[k], b.node[k])) return false; }
+  for (const k in a.node) if (k !== "children") n--;
+  return n === 0;
+}
+function unflatten(list) {
+  const byArea = [new Map(), new Map()], kids = [new Map(), new Map()];
+  for (const r of list) {
+    const d = JSON.parse(r.data), { _f, _from, _at, ...meta } = d, node = _f ? { ...meta, children: [] } : meta;
+    byArea[r.area].set(r.id, { node, parent: r.parent, pos: r.pos, from: _from, at: _at });
+    if (!kids[r.area].has(r.parent)) kids[r.area].set(r.parent, []);
+    kids[r.area].get(r.parent).push(r.id);
+  }
+  for (const a of [0, 1]) for (const [pid, ids] of kids[a]) {
+    const p = byArea[a].get(pid)?.node; if (!p || !p.children) continue;
+    p.children = ids.map(id => byArea[a].get(id)).sort((x, y) => x.pos - y.pos).map(e => e.node);
+  }
+  const rootE = [...byArea[0].values()].find(e => e.parent === null);
+  const trash = (kids[1].get(TRASH) || []).map(id => byArea[1].get(id)).sort((x, y) => x.pos - y.pos).map(e => ({ node: e.node, from: e.from, at: e.at }));
+  return { root: rootE ? rootE.node : emptyState().root, trash };
+}
+/** escribe solo las filas nuevas o cambiadas y borra las que ya no están; devuelve las filas actuales */
+function writeRows(userId, prev, rows) {
+  const up = db.prepare("INSERT INTO fs_nodes(user_id,area,id,parent,pos,data) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,area,id) DO UPDATE SET parent=excluded.parent, pos=excluded.pos, data=excluded.data");
+  const del = db.prepare("DELETE FROM fs_nodes WHERE user_id = ? AND area = ? AND id = ?");
+  for (const [k, r] of rows) if (!sameRow(prev.get(k), r)) { const i = k.indexOf(":"); up.run(userId, Number(k.slice(0, i)), k.slice(i + 1), r.parent, r.pos, rowData(r)); }
+  for (const k of prev.keys()) if (!rows.has(k)) { const i = k.indexOf(":"); del.run(userId, Number(k.slice(0, i)), k.slice(i + 1)); }
+  // se guarda una copia superficial de cada nodo: si alguien cambia un nodo del árbol en memoria, la próxima comparación lo nota
+  const snap = new Map(); for (const [k, r] of rows) snap.set(k, { ...r, node: { ...r.node } });
+  return snap;
+}function inTx(fn) { db.exec("BEGIN IMMEDIATE"); try { const r = fn(); db.exec("COMMIT"); return r; } catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; } }
+
 export function loadState(userId) {
+  const hit = cache.get(userId);
+  if (hit) { remember(userId, hit); return { version: hit.version, state: hit.state, fresh: false }; }
   const row = db.prepare("SELECT version, json FROM fs_state WHERE user_id = ?").get(userId);
   if (!row) return { version: 0, state: emptyState(), fresh: true };
-  return { version: row.version, state: JSON.parse(row.json), fresh: false };
+  if (row.json) { // cuenta todavía en el formato antiguo: se pasa a filas una sola vez
+    const state = JSON.parse(row.json);
+    const rows = inTx(() => { db.prepare("DELETE FROM fs_nodes WHERE user_id = ?").run(userId); const r = writeRows(userId, new Map(), flatten(state)); db.prepare("UPDATE fs_state SET json = '' WHERE user_id = ?").run(userId); return r; });
+    remember(userId, { version: row.version, state, rows });
+    return { version: row.version, state, fresh: false };
+  }
+  const list = db.prepare("SELECT area, id, parent, pos, data FROM fs_nodes WHERE user_id = ?").all(userId);
+  const state = unflatten(list);
+  const snap = new Map(); for (const [k, r] of flatten(state)) snap.set(k, { ...r, node: { ...r.node } });
+  remember(userId, { version: row.version, state, rows: snap });
+  return { version: row.version, state, fresh: false };
 }
 const usedOf = (state) => folderSize(state.root) + state.trash.reduce((s, t) => s + folderSize(t.node), 0);
 function saveState(userId, version, state) {
-  const used = usedOf(state);
-  db.prepare("INSERT INTO fs_state(user_id,version,json,used) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET version=excluded.version, json=excluded.json, used=excluded.used")
-    .run(userId, version, JSON.stringify(state), used);
+  const used = usedOf(state), prev = cache.get(userId)?.rows || new Map(db.prepare("SELECT area, id FROM fs_nodes WHERE user_id = ?").all(userId).map(r => [r.area + ":" + r.id, null]));
+  const rows = inTx(() => {
+    db.prepare("INSERT INTO fs_state(user_id,version,json,used) VALUES(?,?,'',?) ON CONFLICT(user_id) DO UPDATE SET version=excluded.version, json='', used=excluded.used").run(userId, version, used);
+    return writeRows(userId, prev, flatten(state));
+  });
+  remember(userId, { version, state, rows });
 }
+/** olvida el árbol en memoria (pruebas, o si otro proceso tocó la base) */
+export const forgetState = (userId) => { if (userId) cache.delete(userId); else cache.clear(); };
 
 /* ---------------- versiones (como getVersions de inevio) ----------------
    Antes de sobrescribir un contenido se guarda el anterior en versions/<usuario>/<id>/<marca>.
@@ -100,11 +182,14 @@ export function applyOps(userId, ops, origin, opts = {}) {
     if (op.t === "create" && op.node) fileIds(op.node).forEach(id => touched.add(id));
     if (op.t === "replace") { fileIds(state.root).forEach(id => touched.add(id)); state.trash.forEach(t => fileIds(t.node).forEach(id => touched.add(id))); }
   }
+  // índice de todos los nodos (Drive y papelera) una sola vez: buscarlos uno por uno recorría el árbol entero por cada archivo
+  const all = new Map(); const idx = (n) => { if (!all.has(n.id)) all.set(n.id, n); (n.children || []).forEach(idx); };
+  idx(state.root); state.trash.forEach(t => idx(t.node));
   for (const { from, to } of copies) { // una copia mide lo que mide su original en el disco (no lo que diga el navegador)
-    try { const n = nodeAnywhere(state, to), sz = SAFE_ID.test(from) ? diskSize(userId, from) : null; if (n && !n.children && sz != null) n.size = sz; } catch {}
+    try { const n = all.get(to), sz = SAFE_ID.test(from) ? diskSize(userId, from) : null; if (n && !n.children && sz != null) n.size = sz; } catch {}
   }
   for (const id of touched) { // el contenido real manda
-    try { if (!SAFE_ID.test(id)) continue; cuota.rescue(userId, id); const n = nodeAnywhere(state, id), sz = diskSize(userId, id); if (n && !n.children && sz != null) n.size = sz; } catch {}
+    try { if (!SAFE_ID.test(id)) continue; cuota.rescue(userId, id); const n = all.get(id), sz = diskSize(userId, id); if (n && !n.children && sz != null) n.size = sz; } catch {}
   }
   if (opts.quota != null) {
     const after = usedOf(state);
@@ -116,7 +201,7 @@ export function applyOps(userId, ops, origin, opts = {}) {
   for (const id of deletes) { try { fs.rmSync(blobPath(userId, id), { force: true }); } catch {} }
   version++;
   saveState(userId, version, state);
-  cuota.release(userId, [...touched].filter(id => nodeAnywhere(state, id))); // ya cuentan en el árbol
+  cuota.release(userId, [...touched].filter(id => all.has(id))); // ya cuentan en el árbol
   notify(userId, "fs", { version, origin });
   for (const fn of fsChange) try { fn(userId, ops); } catch {}
   return version;

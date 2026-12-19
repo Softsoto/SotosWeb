@@ -305,9 +305,11 @@ function Toasts() {
 
 /* -------------------- Modal simple -------------------- */
 function Modal({ title, icon, onClose, children, actions, width = 380 }) {
-  useEffect(() => { const esc = e => e.key === "Escape" && onClose(); document.addEventListener("keydown", esc); return () => document.removeEventListener("keydown", esc); }, [onClose]);
+  const box = useRef(null);
+  // con una ventana encima de otra (p. ej. «Redactar con IA» dentro de un correo), Escape cierra solo la de arriba
+  useEffect(() => { const esc = e => { if (e.key !== "Escape") return; const all = document.querySelectorAll(".share-modal"); if (!box.current || all[all.length - 1] === box.current) onClose(); }; document.addEventListener("keydown", esc); return () => document.removeEventListener("keydown", esc); }, [onClose]);
   return (
-    <div className="share-modal" onMouseDown={onClose}>
+    <div className="share-modal" ref={box} onMouseDown={onClose}>
       <div className="share-card" style={{ width, textAlign: "left", alignItems: "stretch" }} onMouseDown={e => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
           {icon && <Ic name={icon} size={26} style={{ color: "var(--accent)" }} />}

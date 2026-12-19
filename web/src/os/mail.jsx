@@ -11,6 +11,7 @@ import { api } from "./api.js";
 import * as vfs from "./vfs.js";
 import { fmtSize } from "./vfs.js";
 import { PersonAvatar } from "./contacts.jsx";
+import { useIa, IaWriteDialog } from "./ia.jsx";
 const { useState, useEffect, useRef } = React;
 
 const BOX_ICON = { inbox: "inbox", sent: "send", drafts: "draft", trash: "delete", junk: "report", archive: "archive" };
@@ -152,9 +153,15 @@ function Compose({ init, onClose, onSent, account, accounts }) {
     const text = (tmp.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
     await api("POST", "mail/send", { to: f.to, cc: f.cc, subject: f.subject, inReplyTo: f.inReplyTo, text, html: wrapHtml(html), from: who.email, account: who.acc, attachments: att.map(n => n.id) }); toast("Correo enviado", { icon: "send" }); onSent(); } catch (e) { toast(e.message, { error: true }); setBusy(false); } };
   const files = []; vfs.walk(n => { if (!n.children && n.size > 0 && n.size < 20e6) files.push(n); });
+  // IA opcional: el texto que escribe se pone al principio del mensaje (sobre la firma y la cita)
+  const ia = useIa(), [iaOpen, setIaOpen] = useState(false), [edKey, setEdKey] = useState(0);
+  const quoted = () => { const d = document.createElement("div"); d.innerHTML = init?.html || ""; return (init?.text || d.textContent || "").trim(); };
+  const useIaText = (txt) => { const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const html = txt.split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+    setBody(b => html + (b.replace(/^(<p><br><\/p>)+/, "") ? "<p><br></p>" + b.replace(/^(<p><br><\/p>)+/, "") : "")); setEdKey(k => k + 1); };
   return (
     <Modal title={init?.subject ? f.subject : "Correo nuevo"} icon="edit" onClose={onClose} width={820}
-      actions={<><button className="tb-btn" onClick={attachPick}><Ic name="attach_file" /> Adjuntar</button><div style={{ flex: 1 }} /><button className="tb-btn" onClick={onClose}>Descartar</button>
+      actions={<><button className="tb-btn" onClick={attachPick}><Ic name="attach_file" /> Adjuntar</button>{ia.enabled && <button className="tb-btn" onClick={() => setIaOpen(true)}><Ic name="wand_stars" /> Redactar con IA</button>}<div style={{ flex: 1 }} /><button className="tb-btn" onClick={onClose}>Descartar</button>
         <button className="tb-btn primary" disabled={busy || !f.to.trim()} onClick={send}><Ic name="send" /> {busy ? "Enviando…" : "Enviar"}</button></>}>
       <div className="mail-compose">
         {idents.length > 1 ? <label className="compose-row"><span>De</span><select className="compose-from" value={f.ident} onChange={e => setF({ ...f, ident: e.target.value })}>
@@ -163,7 +170,8 @@ function Compose({ init, onClose, onSent, account, accounts }) {
         <label className="compose-row"><span>Para</span><input autoFocus value={f.to} onChange={e => setF({ ...f, to: e.target.value })} placeholder="correo@ejemplo.com, otro@ejemplo.com" /></label>
         <label className="compose-row"><span>Cc</span><input value={f.cc} onChange={e => setF({ ...f, cc: e.target.value })} /></label>
         <label className="compose-row"><span>Asunto</span><input value={f.subject} onChange={e => setF({ ...f, subject: e.target.value })} /></label>
-        <RichEditor html={body} onChange={setBody} placeholder="Escribe tu mensaje…" minHeight={260} />
+        <RichEditor key={edKey} html={body} onChange={setBody} placeholder="Escribe tu mensaje…" minHeight={260} />
+        {iaOpen && <IaWriteDialog context={[f.subject && "Asunto: " + f.subject, quoted() && "Correo al que respondo:\n" + quoted()].filter(Boolean).join("\n\n")} onUse={useIaText} onClose={() => setIaOpen(false)} />}
         {att.length > 0 && <div className="compose-atts">{att.map(n => <span key={n.id} className="chip on" style={{ "--chip": "#5a5689" }}><Ic name="attach_file" size={14} /> {n.name} · {fmtSize(n.size)} <Ic name="close" size={14} style={{ cursor: "pointer" }} onClick={() => setAtt(a => a.filter(x => x.id !== n.id))} /></span>)}</div>}
         {pick && <div className="compose-pick">{files.slice(0, 200).map(n => <button key={n.id} onClick={() => { setAtt(a => a.some(x => x.id === n.id) ? a : [...a, n]); setPick(false); }}><Ic name="description" size={16} /> {n.name} <span className="faint">{fmtSize(n.size)}</span></button>)}</div>}
       </div>

@@ -10,8 +10,10 @@ import os from "node:os";
 import { db, now, rid, BLOB_DIR, DATA_DIR, getSetting, setSetting } from "./db.mjs";
 import { fail, json, readJson, rateLimit } from "./http.mjs";
 import { requireUser, hashPassword, registration, defaultQuota, verifyPassword, AVATARS, accountEdit } from "./auth.mjs";
-import { loadState, applyOps, blobPath } from "./fs.mjs";
+import { loadState, applyOps, blobPath, forgetState } from "./fs.mjs";
 import { addNotification } from "./social.mjs";
+import { purgeUser } from "./busqueda.mjs";
+import { purgeClouds } from "./nubes.mjs";
 import { VAULT_DIR, vaultForAdmin, vaultAdminFile } from "./vault.mjs";
 import { backupStatus, runBackup } from "./backup.mjs";
 import { totpDisable } from "./totp.mjs";
@@ -196,7 +198,7 @@ export async function handleAdmin(req, res, parts) {
     if (!sub && req.method === "DELETE") {
       if (u.id === me.id) fail(409, "No puedes eliminar tu propia cuenta desde aquí");
       if (u.role === "admin" && admins() <= 1) fail(409, "Debe quedar al menos un administrador");
-      db.prepare("DELETE FROM users WHERE id = ?").run(u.id); // las tablas relacionadas se borran en cascada
+      db.prepare("DELETE FROM users WHERE id = ?").run(u.id); forgetState(u.id); purgeUser(u.id); purgeClouds(u.id); // las tablas relacionadas se borran en cascada
       try { fs.rmSync(path.join(BLOB_DIR, u.id), { recursive: true, force: true }); fs.rmSync(path.join(VAULT_DIR, u.id), { recursive: true, force: true }); } catch {}
       return json(res, 200, { ok: true });
     }

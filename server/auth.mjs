@@ -11,6 +11,7 @@ import { db, now, rid, getSetting, secret } from "./db.mjs";
 import { fail, json, readJson, cookies, clientIp, rateLimit, jwtSign, jwtVerify } from "./http.mjs";
 import { totpEnabled, totpSetup, totpEnable, totpDisable, totpCheck, recoveryLeft } from "./totp.mjs";
 import { sysMailConfig, sendSystemMail, publicUrl } from "./mail.mjs";
+import { handleIdentity } from "./identidad.mjs";
 
 // recuperar contraseña: enlace de un solo uso, 30 minutos; en la BD solo su SHA-256
 db.exec("CREATE TABLE IF NOT EXISTS password_resets (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL, expires INTEGER NOT NULL)");
@@ -50,9 +51,9 @@ export async function checkPassword(pw, stored) {
   return k.length === want.length && crypto.timingSafeEqual(k, want);
 }
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
-const publicUser = (u) => u && ({ id: u.id, email: u.email, name: u.name, quota: u.quota, role: u.role || "user", avatar: u.avatar || null, twoFactor: !!u.totp_on, hiddenApps: (() => { try { return JSON.parse(u.hidden_apps || "[]"); } catch { return []; } })() });
+export const publicUser = (u) => u && ({ id: u.id, email: u.email, name: u.name, quota: u.quota, role: u.role || "user", avatar: u.avatar || null, twoFactor: !!u.totp_on, hiddenApps: (() => { try { return JSON.parse(u.hidden_apps || "[]"); } catch { return []; } })() });
 
-function startSession(req, res, userId) {
+export function startSession(req, res, userId) {
   const token = crypto.randomBytes(32).toString("base64url");
   const exp = now() + SESSION_DAYS * 86400_000;
   db.prepare("INSERT INTO sessions(hash,user_id,created,expires,agent) VALUES(?,?,?,?,?)").run(sha(token), userId, now(), exp, String(req.headers["user-agent"] || "").slice(0, 200));
@@ -71,7 +72,8 @@ export function currentUser(req) {
 export function requireUser(req) { const u = currentUser(req); if (!u) fail(401, "Inicia sesión"); return u; }
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
-export async function handleAuth(req, res, sub) {
+export async function handleAuth(req, res, sub, rest = [sub]) {
+  if (["methods", "oidc", "passkey", "passkeys"].includes(sub)) return handleIdentity(req, res, rest); // OIDC y passkeys (identidad.mjs)
   if (sub === "me" && req.method === "GET") return json(res, 200, { user: publicUser(currentUser(req)), registration: registration(), canRecover: canRecover(), accountEdit: accountEdit() });
   if (sub === "2fa" && req.method === "GET") { const u = requireUser(req); return json(res, 200, { enabled: totpEnabled(u.id), recoveryLeft: totpEnabled(u.id) ? recoveryLeft(u.id) : 0 }); }
   if (sub === "avatar" && req.method === "PUT") {
@@ -220,7 +222,7 @@ export async function handleAuth(req, res, sub) {
   if (sub === "password") {
     const u = requireUser(req); mayEditSelf(u); const { current, next } = await readJson(req, 8192);
     rateLimit("pw:" + u.id, 8, 900_000);
-    if (!(await checkPassword(String(current || ""), u.pass))) fail(401, "La contraseña actual no es correcta");
+    if (u.pass !== "!" && !(await checkPassword(String(current || ""), u.pass))) fail(401, "La contraseña actual no es correcta"); // "!" = cuenta creada al entrar con el proveedor externo, aún sin contraseña
     if (String(next || "").length < 8) fail(400, "La nueva contraseña debe tener al menos 8 caracteres");
     db.prepare("UPDATE users SET pass = ? WHERE id = ?").run(await hashPassword(next), u.id);
     db.prepare("DELETE FROM sessions WHERE user_id = ?").run(u.id); startSession(req, res, u.id); // cierra las demás sesiones

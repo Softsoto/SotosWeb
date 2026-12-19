@@ -13,7 +13,7 @@ RUN npm run build
 # 2) servidor (sin dependencias de npm: solo Node)
 FROM node:24-alpine
 # ffmpeg: películas MKV con audio AC3/DTS y subtítulos · su-exec: dar permisos a /data y seguir como «node»
-RUN apk add --no-cache ffmpeg tzdata su-exec
+RUN apk add --no-cache ffmpeg tzdata su-exec rclone
 ENV NODE_ENV=production SOTOS_DATA=/data PORT=8787 HOST=0.0.0.0 SOTOS_SUPERVISED=1
 WORKDIR /app
 COPY VERSION README.md CHANGELOG.md LICENSE ./

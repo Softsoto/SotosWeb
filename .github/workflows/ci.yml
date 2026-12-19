@@ -26,5 +26,7 @@ jobs:
         run: for f in server/*.mjs scripts/*.mjs sdk/*.mjs storage/*.mjs; do node --check "$f"; done
       - name: Comprobar la sintaxis de los instaladores
         run: for f in instalar.sh instalar-sotos.sh storage/instalar.sh; do bash -n "$f"; done
+      - name: rclone (para la prueba de otras nubes)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone
       - name: Pruebas (unitarias e integración)
         run: npm test

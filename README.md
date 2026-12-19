@@ -36,8 +36,14 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 ## Novedades
 
-**En desarrollo** (12 de diciembre de 2026):
+**En desarrollo** (18 de diciembre de 2026):
 
+- **Otras nubes dentro de Archivos.** Conecta Google Drive, OneDrive, Dropbox, Box, pCloud, MEGA, WebDAV/Nextcloud, S3, SFTP o FTP. Puedes abrir sus archivos, traerlos a Sotos o enviarles los tuyos (usa [rclone](https://rclone.org), que viene en la imagen Docker). MediaFire no aparece porque no ofrece una forma abierta de conectar aplicaciones.
+- **Búsqueda dentro de los documentos.** El buscador (Ctrl + K) encuentra texto dentro de Word, Excel, PowerPoint, OpenDocument, PDF, notas, código y HTML, con el fragmento resaltado.
+- **Archivos sin techo.** El árbol de cada cuenta ahora vive en una tabla de la base de datos. Con 20.000 archivos, cada cambio guarda solo lo que cambió.
+- **IA opcional.** Conecta Ollama en tu servidor o un servicio compatible con OpenAI para resumir un archivo, hacerle preguntas, redactar correos o explicar código. Viene apagada y la enciende el administrador.
+- **Entrar con tu proveedor de identidad (OpenID Connect)**: Authentik, Authelia, Keycloak, Pocket ID, Zitadel… con creación de cuentas y grupos de administradores.
+- **Passkeys.** Entra con la huella, la cara o la llave de seguridad, sin contraseña.
 - **Moderno es el tema principal** para todos, con **Ondas**, un fondo 4K hecho para Sotos (y sus variantes Ondas de noche y Laguna).
 - **Cinco apps nuevas:** Convertidor, Autenticador, Grabadora, Prueba de velocidad y Contenedores.
 - **DNS dinámico** con DuckDNS, No-IP, Dynu, FreeDNS y Cloudflare.
@@ -413,7 +419,9 @@ Varias cuentas, alias para enviar desde otras direcciones y la elección de remi
 ## Funciones
 
 - **Escritorio**: ventanas que se mueven, se redimensionan, se maximizan y se ajustan a media pantalla; dock que se reordena, al que se agregan o quitan apps arrastrando; iconos en el escritorio; widgets de reloj, calendario, clima real, notas y almacenamiento; buscador general de apps, archivos, contactos, eventos, tareas y ajustes.
-- **Archivos**: explorador completo, papelera con restauración a la carpeta original, subida de carpetas, `.zip`.
+- **Archivos**: explorador completo, papelera con restauración a la carpeta original, subida de carpetas, `.zip`, búsqueda dentro de los documentos y otras nubes conectadas (Google Drive, OneDrive, Dropbox, MEGA, WebDAV, S3…).
+- **Inicio de sesión**: contraseña con verificación en dos pasos, passkeys y OpenID Connect (SSO).
+- **IA opcional**: Ollama local o un servicio compatible con OpenAI para resumir, preguntar, redactar y explicar código.
 - **Oficina**: Documentos (`.docx`), Hojas (`.xlsx`, `.csv`), Presentaciones (`.pptx`), visor de PDF con búsqueda y miniaturas, Notas con resaltado de líneas y vista previa de HTML y Markdown.
 - **Multimedia**: Galería con presentación y uso como fondo; Música con carátulas, listas, favoritas, aleatorio, repetición y teclas multimedia del sistema; Vídeo.
 - **Internet**: accesos directos que se abren en una pestaña nueva y servicios con reproductor oficial (YouTube, Spotify, mapas) dentro de Sotos.

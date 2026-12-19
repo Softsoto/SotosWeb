@@ -17,6 +17,7 @@ import { WALLS, PHOTO_WALLS, ERA_WALLS, ANIME_WALLS, wallUrl } from "./wallpaper
 import { PERSONALITIES, personalityOf, MODERN_ACCENT, MODERN_WALL, STUDIO_DEFAULT } from "./personalidades.js";
 import { StudioEditor } from "./estudio.jsx";
 import { MOBILE_STYLES } from "./movil.jsx";
+import { PasskeysPanel } from "./identidad.jsx";
 const { useState: useS4, useRef: useR4, useEffect: useE4 } = React;
 
 function Row({ label, desc, children }) {
@@ -130,6 +131,7 @@ function AccountPanel({ user, env, onLogout }) {
       </div>
     </div>
     <TwoFactorPanel />
+    <PasskeysPanel />
     <PushPanel />
     <DavPanel user={user} />
   </>;

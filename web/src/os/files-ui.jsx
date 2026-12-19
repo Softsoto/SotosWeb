@@ -15,6 +15,7 @@ import { coverOf } from "./cover-art.js";
 import { extract, isArchive, ARCHIVE_RE } from "./decompress.js";
 import { tz as regionTz } from "./region.js";
 import { lockMenuItems, runLockAction } from "./candados.jsx";
+import { iaEnabled, iaCanRead } from "./ia.jsx";
 
 // carpetas del sistema con su símbolo encima (como una carpeta con cámara para Imágenes)
 const SPECIAL = { "Imágenes": "photo_camera", "Música": "music_note", "Vídeos": "movie", "Documentos": "description", "Descargas": "download", "Escritorio": "desktop_windows", "Proyectos": "rocket_launch", "Papelera": "delete" };
@@ -124,6 +125,7 @@ export function itemMenu(nodes, { canPaste } = {}) {
   if (one && one.type === "code") items.push({ id: "with:editor", label: "Abrir en Notas (vista previa)", icon: "edit_note" });
   if (one && one.type !== "folder") for (const a of APPS.filter(a => a.ext && a.opens?.includes(vfs.extOf(one.name)) && isInstalled(a.id))) items.push({ id: "with:" + a.id, label: `Abrir con ${a.name}`, icon: a.icon }); // apps del SDK
   if (one && ["video", "audio", "img"].includes(one.type) && vfs.getState().mode === "cloud") items.push({ id: "with:convertidor", label: "Convertir a…", icon: "autorenew" }); // ffmpeg en el servidor
+  if (one && iaEnabled() && iaCanRead(one)) items.push({ id: "ia", label: "Resumir o preguntar con IA…", icon: "wand_stars" }); // solo si el administrador configuró la IA
   if (one && isArchive(one)) items.push({ id: "unzip", label: "Extraer aquí", icon: "unarchive" });
   items.push({ id: "compress", label: nodes.length > 1 ? `Comprimir ${nodes.length} elementos en .zip` : "Comprimir en .zip", icon: "folder_zip" });
   items.push({ sep: true });
@@ -163,6 +165,7 @@ export async function runItemAction(id, nodes, { openItem, update, startRename, 
     case "moveto": window.dispatchEvent(new CustomEvent("sotos-moveto", { detail: ids })); return true;
     case "sendto": window.dispatchEvent(new CustomEvent("sotos-sendto", { detail: ids })); return true;
     case "versions": window.dispatchEvent(new CustomEvent("sotos-versions", { detail: one.id })); return true;
+    case "ia": window.dispatchEvent(new CustomEvent("sotos-ia", { detail: one.id })); return true;
     case "trash": {
       const n = vfs.trash(ids);
       if (n) toast(`${n} elemento(s) en la papelera`, { icon: "delete", action: { label: "Deshacer", run: () => vfs.restore(ids) } });

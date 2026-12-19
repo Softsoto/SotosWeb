@@ -733,6 +733,9 @@ button { font-family: inherit; cursor: pointer; }
 .spot-row:hover .spot-path, .spot-row:hover .spot-name { color: var(--accent-ink); }
 .spot-name { font-size: 14px; font-weight: 600; }
 .spot-path { font-size: 12px; color: var(--text-faint); }
+.spot-snip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.spot-snip mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+.spot-row.hi .spot-snip mark, .spot-row:hover .spot-snip mark { background: color-mix(in srgb, var(--accent-ink) 28%, transparent); }
 .spot-empty { padding: 22px; text-align: center; color: var(--text-faint); border-top: 1px solid var(--border); }
 
 /* compose mail */
@@ -2861,3 +2864,52 @@ body:has(.share-page) { background: linear-gradient(165deg, #eef3fd 0%, #d6e2fa 
 [data-skin="moderno"] .sp-sheet th { background: #eef2f9; color: #526079; }
 [data-skin="moderno"] .sp-sheet td, [data-skin="moderno"] .sp-sheet th { border-color: rgba(21, 32, 54, .12); }
 [data-skin="moderno"] .sp-foot { color: #526079; }
+
+/* ---- IA opcional ---- */
+.ia-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.ia-ask { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+.ia-out { max-height: 52vh; overflow: auto; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 14px; line-height: 1.55; }
+.ia-text p { margin: 0 0 6px; }
+.ia-text .ia-h { font-weight: 800; margin: 4px 0 6px; }
+.ia-text .ia-li { position: relative; padding-left: 16px; margin: 0 0 4px; }
+.ia-text .ia-li::before { content: ""; position: absolute; left: 4px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.ia-text .ia-gap { height: 6px; }
+.ia-err { display: flex; gap: 8px; align-items: center; color: var(--danger, #b3412c); }
+.ia-foot { font-size: 11.5px; margin-top: 8px; }
+
+/* ---- otras formas de entrar (proveedor de identidad, passkeys) ---- */
+.login-others { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-top: 12px; width: 100%; max-width: 280px; }
+.login-others .login-sso { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; border-radius: 10px; border: 1px solid currentColor; text-decoration: none; opacity: .92; }
+.login-others .login-sso:hover { text-decoration: none; opacity: 1; }
+.login-others .login-sso:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.login-form .login-others { align-self: center; }
+.pk-list { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.pk-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 13.5px; }
+.pk-row + .pk-row { border-top: 1px solid var(--border); }
+.pk-label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; margin-top: 8px; }
+.oidc-uri { font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); user-select: all; word-break: break-all; }
+
+/* ---- otras nubes (Archivos) ---- */
+.cloud-connect { padding: 20px 24px; overflow: auto; flex: 1; max-width: 760px; }
+.cloud-connect h3 { margin: 0 0 6px; font-size: 18px; }
+.cloud-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; }
+.cloud-type { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.cloud-type:hover { background: var(--surface-2); }
+.cloud-type.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cloud-type:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cloud-ic { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #fff; flex: none; }
+.cloud-form { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; max-width: 460px; }
+.cloud-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.cloud-form .sc-input { margin: 0; }
+.cloud-wait { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--surface-2); font-size: 13.5px; }
+.cloud-ok { display: flex; gap: 8px; align-items: center; color: var(--ok, #3c7a3a); font-size: 13.5px; }
+.cloud-err { display: flex; gap: 6px; align-items: center; color: var(--danger, #b3412c); font-size: 13px; }
+.cloud-empty { margin: auto; max-width: 420px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px; }
+.cloud-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.cloud-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.cloud-newdir { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.cloud-list { flex: 1; overflow: auto; padding: 6px; }
+.cloud-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 90px 150px 34px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; font-size: 13.5px; cursor: default; user-select: none; }
+.cloud-row:hover { background: var(--surface-2); }
+.cloud-row.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.cloud-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

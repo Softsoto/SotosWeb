@@ -11,6 +11,7 @@ import * as vfs from "./vfs.js";
 import { useVfs, fmtDate } from "./vfs.js";
 import { NodeGlyph } from "./files-ui.jsx";
 import { useAutosave } from "./apps1.jsx";
+import { useIa, IaExplainDialog } from "./ia.jsx";
 const { useState, useEffect, useRef, useCallback } = React;
 
 const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
@@ -118,7 +119,10 @@ export function CodeApp({ fileId, openItem, openApp }) {
   useVfs(s => s.rev);
   const host = useRef(null), ed = useRef(null), textRef = useRef("");
   const [ready, setReady] = useState(false), [wrap, setWrap] = useState(false), [pos, setPos] = useState("");
+  const ia = useIa(), [iaAsk, setIaAsk] = useState(null); // IA opcional: explicar la selección (o el archivo entero)
   const n = fileId ? vfs.node(fileId) : null; const ext = n ? vfs.extOf(n.name) : "";
+  const explain = () => { const e = ed.current; if (!e) return; const sel = e.getSelection(), part = sel && !sel.isEmpty() ? e.getModel().getValueInRange(sel) : "";
+    setIaAsk({ title: part ? "IA · explicar la selección" : "IA · explicar " + n.name, text: `Archivo «${n.name}» (${LANG[ext] || "texto"}):\n\n${(part || textRef.current).slice(0, 40000)}` }); };
   const { status, touch, flush } = useAutosave(() => vfs.write(fileId, textRef.current), 1000);
   useEffect(() => {
     if (!fileId) return; let alive = true, editor;
@@ -146,9 +150,11 @@ export function CodeApp({ fileId, openItem, openApp }) {
         <Toolbar><span className="tb-title">{n.name}</span><span className="faint" style={{ fontSize: 12 }}>{(LANG[ext] || "texto").replace("plaintext", "texto")}</span><div className="tb-spacer" />
           <span className="faint" style={{ fontSize: 12 }}>{pos}</span>
           <button className={"tb-btn" + (wrap ? " primary" : "")} title="Ajustar líneas largas" onClick={() => setWrap(w => !w)}><Ic name="wrap_text" /></button>
+          {ia.enabled && <button className="tb-btn" title="Explicar con IA la selección o el archivo" disabled={!ready} onClick={explain}><Ic name="wand_stars" /> Explicar</button>}
           {["md", "html", "htm"].includes(ext) && openApp && <button className="tb-btn" title="Vista previa en Notas" onClick={() => { flush(); openApp("editor", { fileId }); }}><Ic name="preview" /> Vista previa</button>}
           <span className="faint" style={{ fontSize: 12, minWidth: 90, textAlign: "right" }}>{status === "saving" ? "Guardando…" : status === "dirty" ? "Sin guardar" : "Guardado"}</span></Toolbar>
         <div ref={host} style={{ flex: 1, minHeight: 0 }}>{!ready && <EmptyState icon="hourglass_empty" text="Abriendo el editor…" />}</div>
+        {iaAsk && <IaExplainDialog title={iaAsk.title} text={iaAsk.text} onClose={() => setIaAsk(null)} />}
       </div>
     </div>
   );

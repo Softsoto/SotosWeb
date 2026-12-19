@@ -24,6 +24,9 @@ process.on("exit", c => { if (c) errLog("exit", "código " + c); });
 import { HttpError, json } from "./http.mjs";
 import { handleAuth, requireUser } from "./auth.mjs";
 import { handleFs } from "./fs.mjs";
+import { handleSearch } from "./busqueda.mjs";
+import { handleIa } from "./ia.mjs";
+import { handleNubes } from "./nubes.mjs";
 import { handleShares, handlePublicShare } from "./shares.mjs";
 import { handleOO } from "./oo.mjs";
 import { handleNotifications, handleContacts, handlePresence } from "./social.mjs";
@@ -111,8 +114,11 @@ async function handleApi(req, res) {
     case "client-config": return json(res, 200, clientConfig());
     case "info": // direcciones para entrar desde otros equipos de la red (solo en el modo "este equipo")
       return json(res, 200, { port: PORT, lan: process.env.SOTOS_SHOW_LAN === "1" ? lanAddresses().map(ip => `http://${ip}:${PORT}`) : [] });
-    case "auth": return handleAuth(req, res, rest[0]);
+    case "auth": return handleAuth(req, res, rest[0], rest);
     case "fs": return handleFs(req, res, rest);
+    case "search": return handleSearch(req, res);
+    case "ia": return handleIa(req, res, rest);
+    case "nubes": return handleNubes(req, res, rest);
     case "shares": return handleShares(req, res, rest);
     case "s": return handlePublicShare(req, res, rest);
     case "apps": return handleApps(req, res, rest);

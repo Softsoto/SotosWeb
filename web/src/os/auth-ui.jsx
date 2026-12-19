@@ -7,6 +7,7 @@ import { Ic, Avatar } from "./ui.jsx";
 import { api } from "./api.js";
 import { SotosMark } from "./logo.jsx";
 import { getLang, setLang } from "./i18n.js";
+import { passkeyLogin, passkeysHere } from "./identidad.jsx";
 const { useState, useEffect } = React;
 
 export function LoginScreen({ wallpaper, server, registration, canRecover, resetToken, lastUser, onAccount, onGuest }) {
@@ -21,6 +22,15 @@ export function LoginScreen({ wallpaper, server, registration, canRecover, reset
   const [err, setErr] = useState(null);
   const [now, setNow] = useState(new Date());
   const [ticket, setTicket] = useState(null), [code, setCode] = useState(""); // verificación en dos pasos
+  // otras formas de entrar: proveedor de identidad (OIDC) y passkeys
+  const [methods, setMethods] = useState({ oidc: null, passkeys: false, password: true });
+  useEffect(() => { if (!server) return; api("GET", "auth/methods").then(setMethods).catch(() => {});
+    const e = new URLSearchParams(location.search).get("acceso_error"); if (e) { setErr(e); setMode(m => m === "choose" ? "login" : m); try { history.replaceState(null, "", location.pathname); } catch {} } }, [server]);
+  const withPasskey = async () => { setErr(null); setBusy(true); try { const r = await passkeyLogin(); await onAccount(r.user); } catch (e) { setErr(e.message); setBusy(false); } };
+  const others = (methods.oidc || (methods.passkeys && passkeysHere())) && <div className="login-others">
+    {methods.oidc && <a className="login-alt login-sso" href="/api/auth/oidc/start"><Ic name="badge" size={18} /> Entrar con {methods.oidc.name}</a>}
+    {methods.passkeys && passkeysHere() && <button type="button" className="login-alt login-sso" disabled={busy} onClick={withPasskey}><Ic name="passkey" size={18} /> Entrar con passkey</button>}
+  </div>;
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(t); }, []);
   const submit = async (e) => {
     e.preventDefault(); setErr(null); setBusy(true);
@@ -49,8 +59,10 @@ export function LoginScreen({ wallpaper, server, registration, canRecover, reset
           <div className="login-logo"><SotosMark size={84} variant="tile" /></div>
           <div className="login-user">Bienvenido a Sotos</div>
           <div className="login-sub">Tu ordenador en la nube</div>
-          <button className="login-enter" onClick={() => setMode("login")}><Ic name="login" size={20} /> Iniciar sesión</button>
-          {registration !== "closed" && <button className="login-alt" onClick={() => setMode("register")}>Crear una cuenta</button>}
+          {methods.password && <button className="login-enter" onClick={() => setMode("login")}><Ic name="login" size={20} /> Iniciar sesión</button>}
+          {others}
+          {err && <div className="login-err"><Ic name="error" size={16} /> {err}</div>}
+          {registration !== "closed" && methods.password && <button className="login-alt" onClick={() => setMode("register")}>Crear una cuenta</button>}
           <button className="login-guest" onClick={guest} disabled={busy}>Probar como invitado · solo en este navegador</button>
         </>}
         {(mode === "login" || mode === "register") && (
@@ -62,6 +74,7 @@ export function LoginScreen({ wallpaper, server, registration, canRecover, reset
               value={pw} onChange={e => setPw(e.target.value)} required minLength={mode === "register" ? 8 : 1} autoFocus={!!lastUser} />
             {err && <div className="login-err"><Ic name="error" size={16} /> {err}</div>}
             <button className="login-enter" type="submit" disabled={busy}>{busy ? <Ic name="progress_activity" size={20} /> : <Ic name="arrow_forward" size={20} />} {mode === "login" ? "Entrar" : "Crear cuenta"}</button>
+            {mode === "login" && others}
             {mode === "login" && <button type="button" className="login-alt" style={{ marginTop: 2, fontWeight: 500 }} onClick={() => { setErr(null); setMode("forgot"); }}>¿Olvidaste tu contraseña?</button>}
             <button type="button" className="login-alt" onClick={() => { setErr(null); setMode(mode === "login" ? (registration !== "closed" ? "register" : "choose") : "login"); }}>
               {mode === "login" ? (registration !== "closed" ? "¿No tienes cuenta? Crea una" : "Volver") : "Ya tengo cuenta"}</button>

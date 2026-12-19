@@ -15,6 +15,7 @@ import { InboxView, useInboxCount } from "./inbox.jsx";
 import { shownName } from "./region.js";
 import { useMarquee } from "./seleccion.jsx";
 import { useLocks, LockGate } from "./candados.jsx";
+import { CloudSide, CloudConnect, CloudView } from "./nubes.jsx"; // otras nubes (rclone en el servidor)
 const { useState: useS1, useRef: useR1, useEffect: useE1, useMemo: useM1, useCallback: useC1 } = React;
 const TOUCH = () => window.matchMedia?.("(pointer: coarse)").matches;
 
@@ -182,7 +183,7 @@ function FilesApp({ openApp, openItem, update, folderId, select, place }) {
       <div className="app-side">
         <div className="side-group">
           <div className="side-label">Favoritos</div>
-          <div {...dropTarget(ROOT, { onSpring: go })}><SideItem icon="cloud" label="Sotos Drive" color="#2f6fed" active={cur === ROOT && !q} onClick={() => go(ROOT)} /></div>
+          <div {...dropTarget(ROOT, { onSpring: go })}><SideItem icon="cloud" label="Sotos Drive" color="#2f6fed" active={cur === ROOT && !q && !special} onClick={() => go(ROOT)} /></div>
           {SIDEBAR.map(f => { const n = vfs.resolve(f.path); if (!n) return null; return (
             <div key={f.path} {...dropTarget(n.id, { onSpring: go })}><SideItem icon={f.icon} label={n.name} color={f.color} active={cur === n.id && !q} onClick={() => go(n.id)} /></div>); })}
         </div>
@@ -192,6 +193,7 @@ function FilesApp({ openApp, openItem, update, folderId, select, place }) {
           <SideItem icon="group" label="Compartido conmigo" color="#34c759" active={special === "shared"} onClick={() => setSpecial("shared")} />
           <SideItem icon="delete" label={`Papelera${trashCount ? ` (${trashCount})` : ""}`} color="#7d8590" onClick={() => openApp("trash")} />
         </div>
+        {mode === "cloud" && <CloudSide special={special} setSpecial={setSpecial} />}
         <div className="side-group">
           <div className="side-label">Almacenamiento</div>
           <div style={{ padding: "4px 10px" }}>
@@ -222,6 +224,7 @@ function FilesApp({ openApp, openItem, update, folderId, select, place }) {
             {q && <Ic name="close" size={15} style={{ cursor: "pointer" }} onClick={() => setQ("")} />}</div>
         </Toolbar>
         {special === "inbox" ? <InboxView openItem={openItem} /> : special === "shared" ? <SharedWithMe openApp={openApp} /> :
+        special === "nubes-add" ? <CloudConnect onDone={(id) => setSpecial("nube:" + id)} /> : special?.startsWith?.("nube:") ? <CloudView key={special} id={special.slice(5)} onGone={() => setSpecial(null)} /> :
         <div className="files-body" ref={bodyRef} {...dropTarget(cur)}
           onMouseDown={e => { if (!e.target.closest(".file-cell,.file-row,input,button")) { rootRef.current?.focus(); mq.start(e); } }}
           onContextMenu={e => { if (e.target.closest(".file-cell,.file-row")) return; e.preventDefault(); setSel([]); setCtx({ x: e.clientX, y: e.clientY, nodes: null }); }}>

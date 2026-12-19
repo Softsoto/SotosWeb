@@ -66,6 +66,7 @@ import { applyA11y } from "./a11y.js";
 import { zf } from "./a11y.js";
 import { Recorrido } from "./recorrido.jsx"; // recorrido de bienvenida
 import { AnunciosLayer } from "./anuncios.jsx"; // banners y avisos del tablón (intranet)
+import { IaFileDialog, loadIa } from "./ia.jsx"; // IA opcional (si el administrador la configuró)
 // nombre del escritorio: si no cabe, corta antes de la extensión («Bienvenido / .txt»), no en una letra suelta
 const breakName = (n) => { const i = String(n).lastIndexOf("."); return i > 0 ? <>{n.slice(0, i)}<wbr />{n.slice(i)}</> : n; };
 
@@ -598,12 +599,19 @@ function Spotlight({ onOpen, onApp, onClose }) {
   useEh(() => { if (vfs.getState().mode !== "cloud") return; const y = 365 * 864e5;
     Promise.all([api("GET", "contacts").catch(() => ({})), api("GET", `calendar?from=${Date.now() - y}&to=${Date.now() + y}`).catch(() => ({})), api("GET", "tasks").catch(() => ({}))])
       .then(([c, e, t]) => setData({ contacts: c.items || [], events: e.events || [], tasks: t.tasks || [] })); }, []);
+  // texto DENTRO de los documentos (índice del servidor); se pide un momento después de dejar de escribir
+  const [inside, setInside] = useSh([]);
+  useEh(() => { const s = q.trim(); if (vfs.getState().mode !== "cloud" || s.length < 3) { setInside([]); return; } let live = true;
+    const t = setTimeout(() => api("GET", "search?limit=8&q=" + encodeURIComponent(s)).then(r => live && setInside(Array.isArray(r?.items) ? r.items : [])).catch(() => live && setInside([])), 280);
+    return () => { live = false; clearTimeout(t); }; }, [q]);
   const ql = norm(q.trim());
   const has = (...v) => v.some(x => norm(x).includes(ql));
+  const byName = ql ? vfs.search(q.trim(), 10) : [];
   const fmtWhen = (ms) => new Date(ms).toLocaleString("es", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const groups = !ql ? [] : [
     ["Aplicaciones", APPS.filter(a => a.id !== "web" && !a.hidden && appAllowed(a.id, vfs.getState().user) && has(a.name)).slice(0, 5).map(a => ({ kind: "app", app: a }))],
-    ["Archivos y carpetas", vfs.search(q.trim(), 10).map(n => ({ kind: "file", node: n }))],
+    ["Archivos y carpetas", byName.map(n => ({ kind: "file", node: n }))],
+    ["Dentro de documentos", inside.filter(h => h.snippet && !byName.some(n => n.id === h.id)).map(h => ({ kind: "inside", h, node: vfs.node(h.id) })).filter(r => r.node).slice(0, 6)],
     ["Contactos", data.contacts.filter(c => has(c.name, c.email, c.phone, c.company)).slice(0, 5).map(c => ({ kind: "contact", c }))],
     ["Calendario", data.events.filter(e => has(e.title, e.location, e.notes)).sort((a, b) => Math.abs(a.start - Date.now()) - Math.abs(b.start - Date.now())).slice(0, 5).map(e => ({ kind: "event", e }))],
     ["Tareas", data.tasks.filter(t => has(t.title, t.notes)).slice(0, 5).map(t => ({ kind: "task", t }))],
@@ -613,7 +621,7 @@ function Spotlight({ onOpen, onApp, onClose }) {
   ].filter(g => g[1].length);
   const results = groups.flatMap(g => g[1]);
   const go = (r) => { if (!r) return;
-    if (r.kind === "app") onApp(r.app.id); else if (r.kind === "file") onOpen(r.node);
+    if (r.kind === "app") onApp(r.app.id); else if (r.kind === "file" || r.kind === "inside") onOpen(r.node);
     else if (r.kind === "contact") onApp("contacts", { contactId: r.c.id }); else if (r.kind === "event") onApp("calendar", { date: r.e.start });
     else if (r.kind === "task") onApp("tasks", { taskId: r.t.id }); else if (r.kind === "setting") onApp("settings", { tab: r.s.tab });
     else if (r.kind === "applet") onApp("control", { applet: r.id, nonce: Date.now() });
@@ -623,6 +631,7 @@ function Spotlight({ onOpen, onApp, onClose }) {
   useEh(() => setHi(0), [q]);
   const row = (r) => r.kind === "app" ? [<Tile icon={r.app.icon} color={r.app.color} size={28} app={r.app.id} />, r.app.name, "Aplicación"]
     : r.kind === "file" ? [<NodeGlyph node={r.node} size={26} />, r.node.name, ["Sotos Drive", ...vfs.pathOf(r.node.id).slice(0, -1).map(p => p.name)].join(" › ")]
+    : r.kind === "inside" ? [<NodeGlyph node={r.node} size={26} />, <>{r.node.name}<span className="faint" style={{ fontWeight: 400, fontSize: "0.85em" }}> — {["Sotos Drive", ...vfs.pathOf(r.node.id).slice(0, -1).map(p => p.name)].join(" › ")}</span></>, <span className="spot-snip">{r.h.snippet.split(/(\[\[.*?\]\])/).map((s, i) => s.startsWith("[[") ? <mark key={i}>{s.slice(2, -2)}</mark> : s)}</span>]
     : r.kind === "contact" ? [<Avatar profile={{ name: r.c.name, avatar: r.c.sotos?.avatar }} size={28} />, r.c.name, [r.c.email, r.c.phone].filter(Boolean).join(" · ") || "Contacto"]
     : r.kind === "event" ? [<span className="spot-ic"><Ic name="event" size={18} /></span>, r.e.title, fmtWhen(r.e.start) + (r.e.location ? " · " + r.e.location : "")]
     : r.kind === "task" ? [<span className="spot-ic"><Ic name={r.t.done ? "task_alt" : "radio_button_unchecked"} size={18} /></span>, r.t.title, r.t.due ? "Vence " + fmtWhen(r.t.due) : "Tarea"]
@@ -634,7 +643,7 @@ function Spotlight({ onOpen, onApp, onClose }) {
     <div className="spot-overlay" onMouseDown={onClose}>
       <div className="spot" onMouseDown={e => e.stopPropagation()}>
         <div className="spot-input"><Ic name="search" size={22} />
-          <input autoFocus placeholder="Buscar en todo Sotos: apps, archivos, contactos, eventos, tareas, ajustes…" value={q} onChange={e => setQ(e.target.value)}
+          <input autoFocus placeholder="Buscar en todo Sotos: apps, archivos y su contenido, contactos, eventos, tareas, ajustes…" value={q} onChange={e => setQ(e.target.value)}
             onKeyDown={e => { if (e.key === "ArrowDown") { e.preventDefault(); setHi(h => Math.min(h + 1, results.length - 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setHi(h => Math.max(h - 1, 0)); } if (e.key === "Enter") go(results[hi]); }} /></div>
         {!!results.length && <div className="spot-results">
           {groups.map(([title, rs]) => <React.Fragment key={title}>
@@ -716,6 +725,8 @@ function OS() {
   const [shareId, setShareId] = useSh(null);
   const [sendId, setSendId] = useSh(null), [versionsId, setVersionsId] = useSh(null);
   useEh(() => { const f = (e) => setVersionsId(e.detail); window.addEventListener("sotos-versions", f); return () => window.removeEventListener("sotos-versions", f); }, []);
+  const [iaId, setIaId] = useSh(null);
+  useEh(() => { loadIa(); const f = (e) => setIaId(e.detail); window.addEventListener("sotos-ia", f); return () => window.removeEventListener("sotos-ia", f); }, []);
   const [moveIds, setMoveIds] = useSh(null);
   useEh(() => { const f = (e) => { setDockCfg(d => d.includes("f:" + e.detail) ? d : [...d, "f:" + e.detail]); toast(`Carpeta «${vfs.node(e.detail)?.name}» agregada al Dock`, { icon: "create_new_folder" }); }; window.addEventListener("sotos-dock-folder", f); return () => window.removeEventListener("sotos-dock-folder", f); }, []);
   useEh(() => { const f = (e) => setMoveIds(e.detail); window.addEventListener("sotos-moveto", f); return () => window.removeEventListener("sotos-moveto", f); }, []);
@@ -1020,6 +1031,7 @@ function OS() {
       {sendId && <SendToDialog nodeId={sendId} onClose={() => setSendId(null)} />}
       {moveIds && <MoveToDialog ids={moveIds} onClose={() => setMoveIds(null)} />}
       {versionsId && <VersionsDialog id={versionsId} onClose={() => setVersionsId(null)} />}
+      {iaId && <IaFileDialog id={iaId} onClose={() => setIaId(null)} />}
       <GlobalContextMenu openApp={openApp} winAction={winAction} />
       {DEMO && demoWelcome && <DemoWelcome onApp={openApp} onClose={() => { setDemoWelcome(false); try { localStorage.setItem("sotos_demo_seen", "1"); } catch {} }} />}
       {updOpen && <UpdateDialog onClose={() => setUpdOpen(false)} />}
