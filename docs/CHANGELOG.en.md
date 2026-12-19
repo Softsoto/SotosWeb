@@ -2,6 +2,13 @@
 
 © 2026 Sebastian Sotomontes · MIT License. The Spanish [CHANGELOG](../CHANGELOG.md) is the reference.
 
+## 3.12 — 2026-12-19
+- Other clouds inside Files (via rclone): Google Drive, OneDrive, Dropbox, Box, pCloud (OAuth), MEGA, WebDAV/Nextcloud, S3, SFTP and FTP. Browse, download, bring into Sotos, send from Sotos, create folders, delete, disconnect. MediaFire has no open API.
+- Full-text search inside documents (SQLite FTS5): Word, Excel, PowerPoint, OpenDocument, PDF, text, code and HTML, with highlighted snippets.
+- File tree stored as rows (fs_nodes): each change writes only what changed; old accounts migrate automatically.
+- Optional AI (Ollama or OpenAI-compatible): summarize and ask about a file, draft emails, explain code. Off by default.
+- Sign in with OpenID Connect (PKCE, groups, admin group) and passkeys (WebAuthn).
+
 ## 3.6 — 2026-11-23
 - Era themes: Prado (2001), Cristal (2007), Vidrio (2009), Mosaico (2012, live tile Start screen) and Aluminio (Mac) — full desktops with taskbar + Start menu or menubar + magnifying dock, era login screens, original wallpapers, illustrated object icons per app, era folders, translucent glass with light streaks, and synthesized era sounds (login, logout, windows, Start, errors, notifications, empty trash). No third-party logos or marks.
 - Account panel on your photo: change email and password, photo and name, 2FA, and open sessions (see and close them). Admin policy "account details: each person / admin only", enforced by the server; admins can now change a user's email.

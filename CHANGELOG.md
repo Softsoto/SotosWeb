@@ -3,7 +3,7 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
-## En desarrollo
+## 3.12.0 (19 de diciembre de 2026)
 
 ### Nuevo
 - **Otras nubes en Archivos** (vía rclone):

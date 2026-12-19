@@ -36,7 +36,7 @@ Sotos no usa código, gráficos ni recursos de inevio: todo está escrito desde 
 
 ## Novedades
 
-**En desarrollo** (18 de diciembre de 2026):
+**Versión 3.12** (19 de diciembre de 2026):
 
 - **Otras nubes dentro de Archivos.** Conecta Google Drive, OneDrive, Dropbox, Box, pCloud, MEGA, WebDAV/Nextcloud, S3, SFTP o FTP. Puedes abrir sus archivos, traerlos a Sotos o enviarles los tuyos (usa [rclone](https://rclone.org), que viene en la imagen Docker). MediaFire no aparece porque no ofrece una forma abierta de conectar aplicaciones.
 - **Búsqueda dentro de los documentos.** El buscador (Ctrl + K) encuentra texto dentro de Word, Excel, PowerPoint, OpenDocument, PDF, notas, código y HTML, con el fragmento resaltado.
