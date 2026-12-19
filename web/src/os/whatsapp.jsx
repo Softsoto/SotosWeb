@@ -22,7 +22,14 @@ const mediaUrl = (m) => `/api/wa/media?jid=${encodeURIComponent(m.jid)}&id=${enc
 /** ¿el servidor tiene WhatsApp nativo? (null = aún no se sabe) */
 export function useNativeWa(enabledMode) {
   const [info, setInfo] = useState(null);
-  useEffect(() => { if (!enabledMode) { setInfo({ enabled: false }); return; } fetch("/api/wa").then(r => r.ok ? r.json() : { enabled: false }).then(setInfo).catch(() => setInfo({ enabled: false })); }, [enabledMode]);
+  useEffect(() => { if (!enabledMode) { setInfo({ enabled: false }); return; }
+    // si el servidor se está reiniciando (red caída o 5xx) se reintenta unos segundos antes de rendirse:
+    // si no, la app se quedaba en «WhatsApp Web en una pestaña aparte» aunque el servicio sí estuviera encendido
+    let stop = false, tries = 0, t = null;
+    const ask = () => fetch("/api/wa").then(r => { if (r.status >= 500) throw new Error(String(r.status)); return r.ok ? r.json() : { enabled: false }; })
+      .then(i => { if (!stop) setInfo(i); })
+      .catch(() => { if (stop) return; if (++tries < 10) t = setTimeout(ask, 3000); else setInfo({ enabled: false }); });
+    ask(); return () => { stop = true; clearTimeout(t); }; }, [enabledMode]);
   return info;
 }
 

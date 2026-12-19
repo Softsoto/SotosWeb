@@ -74,7 +74,11 @@ const okJid = (j) => j && !isJidBroadcast(j) && !isJidStatusBroadcast(j) && !j.e
 
 /* ---------------- sesiones ---------------- */
 const sessions = new Map(); // user → { sock, db, state, qr, me, subs:Set<res> }
-function emit(s, type, data) { const line = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of s.subs) { try { r.write(line); } catch {} } }
+const VENCIDA = "WhatsApp desvinculó esta sesión (desde el celular o por llevar semanas sin conectarse). Tus chats guardados siguen aquí: vuelve a vincular con el código QR.";
+function emit(s, type, data) {
+  // el motivo de un cierre (sesión cerrada desde el celular, dañada, abierta en otro lado) queda guardado para quien abra la app después
+  if (type === "status") s.reason = data.state === "off" ? (data.reason || s.reason || null) : null;
+  const line = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of s.subs) { try { r.write(line); } catch {} } }
 // nombre visible: contacto, nombre del chat, o el del número real si el chat usa un ID interno de WhatsApp (LID)
 function nameOf(s, jid) {
   if (!jid) return "";
@@ -179,7 +183,12 @@ http.createServer(async (req, res) => {
     // al primer uso tras reiniciar el servicio, se reanuda la sesión que ya estaba vinculada
     if (!s && dirExists && route !== "logout") s = await start(user);
 
-    if (route === "status" && req.method === "GET") return send(res, 200, { state: s?.state || "off", qr: s?.state === "qr" ? s.qr : null, me: s?.me || null });
+    if (route === "status" && req.method === "GET") {
+      // ya hubo una sesión (queda su historial) pero WhatsApp la desvinculó: se explica en vez de mostrar la bienvenida como si fuera la primera vez
+      const vencida = !dirExists && fs.existsSync(path.join(DATA, user, "chats.db")) ? VENCIDA : null;
+      const off = !s || s.state === "off";
+      return send(res, 200, { state: s?.state || "off", qr: s?.state === "qr" ? s.qr : null, me: s?.me || null, reason: off ? s?.reason || vencida : null });
+    }
     if (route === "start" && req.method === "POST") { s = await start(user); s.stopping = false; return send(res, 200, { state: s.state, qr: s.qr }); }
     if (route === "logout" && req.method === "POST") {
       if (s?.sock) { s.stopping = true; const k = s.sock; try { await k.logout(); } catch {} try { k.end(undefined); } catch {} }
@@ -190,9 +199,9 @@ http.createServer(async (req, res) => {
     }
     if (route === "events" && req.method === "GET") {
       // escuchar NO vincula: la sesión solo arranca con /start (cuando la persona acepta el aviso)
-      if (!s) { s = { subs: new Set(), state: "off", qr: null, me: null }; sessions.set(user, s); }
+      if (!s) { s = { subs: new Set(), state: "off", qr: null, me: null, reason: !dirExists && fs.existsSync(path.join(DATA, user, "chats.db")) ? VENCIDA : null }; sessions.set(user, s); }
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
-      res.write(`event: status\ndata: ${JSON.stringify({ state: s.state, qr: s.state === "qr" ? s.qr : null, me: s.me })}\n\n`);
+      res.write(`event: status\ndata: ${JSON.stringify({ state: s.state, qr: s.state === "qr" ? s.qr : null, me: s.me, reason: s.state === "off" ? s.reason || null : null })}\n\n`);
       s.subs.add(res); const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 25000);
       const bye = () => { clearInterval(ping); s.subs.delete(res); }; req.on("close", bye); res.on("error", bye); res.on("close", bye);
       return;

@@ -37,7 +37,8 @@ export const waInfo = () => ({
 const hash = (f) => { try { return crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex"); } catch { return ""; } };
 const freePort = () => new Promise((ok, bad) => { const s = net.createServer(); s.unref(); s.on("error", bad); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
 const dataDir = () => { // la sesión ya vinculada con el script de desarrollo se sigue usando (no hay que escanear de nuevo)
-  try { if (fs.readdirSync(LEGACY_DATA).some(d => fs.existsSync(path.join(LEGACY_DATA, d, "auth", "creds.json")))) return LEGACY_DATA; } catch {}
+  // también si WhatsApp desvinculó la sesión (borra auth/ pero queda el historial chats.db): si no, al volver a vincular se perdería de vista
+  try { if (fs.readdirSync(LEGACY_DATA).some(d => fs.existsSync(path.join(LEGACY_DATA, d, "auth", "creds.json")) || fs.existsSync(path.join(LEGACY_DATA, d, "chats.db")))) return LEGACY_DATA; } catch {}
   return path.join(HOME, "datos");
 };
 
