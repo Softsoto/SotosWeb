@@ -10,7 +10,7 @@ const PORT = 19600 + Math.floor(Math.random() * 300), B = `http://127.0.0.1:${PO
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), "sotos-id-"));
 let proc, errores = "";
 const start = async () => {
-  proc = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: DATA, SOTOS_REGISTRATION: "", SOTOS_SUPERVISED: "1", SOTOS_BACKUP_HOUR: "off" }, stdio: ["ignore", "ignore", "pipe"] });
+  proc = spawn(process.execPath, ["index.mjs"], { cwd: path.join(ROOT, "server"), env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NODE_ENV: "production", SOTOS_DATA: DATA, SOTOS_REGISTRATION: "", SOTOS_SUPERVISED: "1", SOTOS_BACKUP_HOUR: "off", TRUST_PROXY: "1" }, stdio: ["ignore", "ignore", "pipe"] });
   proc.stderr.on("data", d => { errores += d; });
   for (let i = 0; i < 60; i++) { try { if ((await fetch(B + "/api/health")).ok) return; } catch {} await new Promise(r => setTimeout(r, 200)); }
   throw new Error("el servidor no arrancó: " + errores.slice(-500));
@@ -39,7 +39,7 @@ const idpServer = http.createServer(async (req, res) => {
     if ((req.headers.authorization || "") !== "Basic " + Buffer.from("sotos-ci:secreto-ci").toString("base64")) return send(401, { error: "invalid_client" });
     if (!c || c.redirect !== f.get("redirect_uri") || b64u(sha(f.get("code_verifier") || "")) !== c.challenge) return send(400, { error: "invalid_grant" });
     const now = Math.floor(Date.now() / 1000);
-    const claims = { iss: IDP, aud: "sotos-ci", sub: c.who.sub, email: c.who.email, email_verified: true, name: c.who.name, groups: c.who.groups || [], nonce: c.nonce, iat: now, exp: now + 300 };
+    const claims = { iss: IDP, aud: "sotos-ci", sub: c.who.sub, email: c.who.email, email_verified: "email_verified" in c.who ? c.who.email_verified : true, name: c.who.name, groups: c.who.groups || [], nonce: c.nonce, iat: now, exp: now + 300 };
     return send(200, { access_token: "at-" + c.who.sub, token_type: "Bearer", id_token: signJwt(claims, idp.signWithEvil ? idp.evil.privateKey : idp.key.privateKey) });
   }
   send(404, { error: "not_found" });
@@ -88,9 +88,9 @@ function makeCredential(a, options, origin) {
   return { id: b64u(a.credId), rawId: b64u(a.credId), type: "public-key", transports: ["internal"], response: {
     clientDataJSON: b64u(JSON.stringify({ type: "webauthn.create", challenge: options.challenge, origin })), attestationObject: b64u(cborEnc(new Map([["fmt", "none"], ["attStmt", new Map()], ["authData", authData]]))) } };
 }
-function getAssertion(a, options, origin, { counter } = {}) {
+function getAssertion(a, options, origin, { counter, flags = 0x05 } = {}) {
   a.counter = counter ?? a.counter + 1; const c = Buffer.alloc(4); c.writeUInt32BE(a.counter);
-  const authData = Buffer.concat([sha(options.rpId), Buffer.from([0x05]), c]), clientData = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge: options.challenge, origin }));
+  const authData = Buffer.concat([sha(options.rpId), Buffer.from([flags]), c]), clientData = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge: options.challenge, origin }));
   const signature = crypto.sign("sha256", Buffer.concat([authData, sha(clientData)]), a.k.privateKey); // DER, como los autenticadores reales
   return { id: b64u(a.credId), type: "public-key", response: { clientDataJSON: b64u(clientData), authenticatorData: b64u(authData), signature: b64u(signature), userHandle: a.userHandle } };
 }
@@ -245,6 +245,67 @@ test("nubes: rclone se conecta por WebDAV (al propio Sotos de Ana), lista, trae,
   assert.ok(!(await ana.call("GET", "fs/state")).j.state.root.children.some(x => x.name === "Desde admin"));
   assert.equal((await admin.call("DELETE", `nubes/${id}`)).s, 200);
   assert.equal((await admin.call("GET", `nubes/${id}/ls?path=`)).s, 404);
+});
+
+test("seguridad 3.12: carpetas con contraseña, nubes, passkeys y OIDC resisten los ataques de la auditoría", async (t) => {
+  // 1) búsqueda e IA no leen lo que hay dentro de una carpeta con contraseña
+  const folder = { id: "anasecreto01", name: "Privado", type: "folder", children: [], ctime: Date.now(), mtime: Date.now() };
+  assert.equal((await ana.call("POST", "fs/ops", { ops: [{ t: "create", parent: "desktop", node: folder }] })).s, 200);
+  await upload(ana, "anasecreto02", "claves.txt", "La combinación de la caja fuerte es zanahoria", folder.id);
+  assert.equal((await ana.call("POST", "fs/locks", { nodeId: folder.id, password: "Candado-2026" })).s, 201);
+  assert.equal((await ana.call("GET", "search?q=zanahoria")).j.items.length, 0, "cerrada: la búsqueda no muestra ni el nombre ni el texto");
+  assert.equal((await ana.call("POST", "ia/archivo", { id: "anasecreto02" })).s, 423, "cerrada: la IA no lee el archivo");
+  const un = await ana.raw("POST", `fs/locks/${folder.id}/unlock`, { password: "Candado-2026" }); assert.equal(un.status, 200);
+  const anaSession = ana.cookie; ana.cookie = anaSession + "; " + un.headers.getSetCookie().map(x => x.split(";")[0]).join("; ");
+  assert.equal((await ana.call("GET", "search?q=zanahoria")).j.items[0]?.id, "anasecreto02", "abierta: sí aparece");
+  await ana.raw("POST", `fs/locks/${folder.id}/lock`); ana.cookie = anaSession;
+
+  // 2) passkeys: un reto no sirve dos veces y sin huella/PIN no se entra
+  const a = authenticator(); const o = await ana.call("POST", "auth/passkey/register-options", { password: "Ana-ci-2026x" });
+  assert.equal(o.j.options.authenticatorSelection.userVerification, "required");
+  assert.equal((await ana.call("POST", "auth/passkey/register", { ticket: o.j.ticket, credential: makeCredential(a, o.j.options, B) })).s, 201);
+  const lo = await jar().call("POST", "auth/passkey/login-options"); assert.equal(lo.j.options.userVerification, "required");
+  assert.equal((await jar().call("POST", "auth/passkey/login", { ticket: lo.j.ticket, credential: getAssertion(a, lo.j.options, B, { counter: 0, flags: 0x01 }) })).s, 401, "solo tocar la llave, sin huella ni PIN, no basta");
+  const lo2 = await jar().call("POST", "auth/passkey/login-options");
+  const captured = getAssertion(a, lo2.j.options, B, { counter: 0 }); // passkey sin contador, como muchas de Apple y Google
+  assert.equal((await jar().call("POST", "auth/passkey/login", { ticket: lo2.j.ticket, credential: captured })).s, 200);
+  assert.equal((await jar().call("POST", "auth/passkey/login", { ticket: lo2.j.ticket, credential: captured })).s, 400, "una respuesta capturada no se puede reenviar");
+  assert.equal((await ana.call("DELETE", "auth/passkeys/" + b64u(a.credId))).s, 200);
+
+  // 3) OIDC: un correo que el proveedor no confirma no une cuentas
+  for (const v of [undefined, false]) {
+    const m = await oidcLogin({ sub: "u-mallory-" + v, email: "ana@ci.test", name: "Mallory", email_verified: v });
+    assert.ok(m.err, "sin correo confirmado no entra a la cuenta de Ana"); assert.equal(m.s.cookie, "");
+  }
+
+  // 4) nubes
+  const info = await admin.call("GET", "nubes"); if (!info.j.available) return t.skip("rclone no está instalado en este equipo");
+  for (const url of ["http://[::ffff:127.0.0.1]:" + PORT + "/dav/", "http://2130706433:" + PORT + "/dav/", "http://0x7f.1:" + PORT + "/dav/", "http://100.64.0.1/dav/"])
+    assert.equal((await ana.call("POST", "nubes", { type: "webdav", fields: { url, vendor: "other", user: "x", pass: "y" } })).s, 403, "red interna disfrazada: " + url);
+  assert.equal((await ana.call("POST", "nubes", { type: "sftp", fields: { host: "[::1]", user: "x", pass: "y" } })).s, 403);
+  const trap = path.join(DATA, "rclone-trampa.txt");
+  const inj = await admin.call("POST", "nubes", { type: "webdav", fields: { url: B + "/dav/", vendor: "other", user: "--log-file=" + trap, pass: "--dump=bodies" } });
+  assert.notEqual(inj.s, 201); assert.ok(!fs.existsSync(trap), "lo que escribe la persona nunca llega a rclone como opción");
+  // la cuota cuenta los bytes reales, no el tamaño que manda el navegador
+  const me = (await admin.call("GET", "auth/me")).j.user;
+  await upload(ana, "anagrande001", "grande.txt", Buffer.alloc(11 * 1048576, 97));
+  const key = await ana.call("POST", "dav-keys", { name: "cuota CI", password: "Ana-ci-2026x" });
+  const c = await admin.call("POST", "nubes", { type: "webdav", name: "Cuota", fields: { url: B + "/dav/", vendor: "other", user: "ana@ci.test", pass: key.j.password } }); assert.equal(c.s, 201, JSON.stringify(c.j));
+  assert.equal((await admin.call("PUT", "admin/users/" + me.id, { quotaMb: 10 })).s, 200);
+  try {
+    const lie = await admin.call("POST", `nubes/${c.j.id}/import`, { items: [{ path: "Escritorio/grande.txt", size: 1 }] });
+    assert.equal(lie.s, 507, JSON.stringify(lie.j));
+    assert.ok(!JSON.stringify((await admin.call("GET", "fs/state")).j.state).includes("grande.txt"), "no queda nada a medias");
+  } finally { await admin.call("PUT", "admin/users/" + me.id, { quotaMb: 10000 }); await admin.call("DELETE", `nubes/${c.j.id}`); }
+});
+
+test("cabeceras: nosniff siempre, HSTS solo por HTTPS y el escritorio con CSP", async () => {
+  const plain = await fetch(B + "/api/health"); assert.equal(plain.headers.get("x-content-type-options"), "nosniff"); assert.equal(plain.headers.get("strict-transport-security"), null, "por HTTP plano no se manda HSTS");
+  const tls = await fetch(B + "/api/health", { headers: { "x-forwarded-proto": "https" } }); assert.match(tls.headers.get("strict-transport-security") || "", /max-age=31536000/);
+  const desk = await fetch(B + "/", { headers: { accept: "text/html" } });
+  if (desk.status === 200 && (desk.headers.get("content-type") || "").includes("html")) {
+    assert.match(desk.headers.get("content-security-policy") || "", /object-src 'none'.*frame-ancestors 'none'/); assert.equal(desk.headers.get("x-frame-options"), "DENY");
+  }
 });
 
 test("sin errores en el registro del servidor", () => { assert.ok(!/TypeError|ReferenceError|SyntaxError/.test(errores), errores.slice(-800)); });

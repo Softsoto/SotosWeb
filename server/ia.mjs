@@ -16,6 +16,7 @@ import { fail, json, readJson, rateLimit } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
 import { seal, unseal, isSealed } from "./secretos.mjs";
 import { userNode, blobPath } from "./fs.mjs";
+import { guardLocked } from "./candados.mjs";
 import { extractText, indexable } from "./busqueda.mjs";
 
 const PURPOSE = "sotos:ia:clave:v1";
@@ -136,6 +137,7 @@ export async function handleIa(req, res, parts) {
   if (a === "archivo" && req.method === "POST") {
     const x = await readJson(req, 64 * 1024);
     const n = userNode(u.id, String(x.id || "")); if (!n || n.children) fail(404, "Archivo no encontrado");
+    guardLocked(u.id, n.id, req); // una carpeta con contraseña no se lee sin abrirla
     if (!indexable(n.name)) fail(415, "La IA puede leer documentos de texto, Word, Excel, PowerPoint, OpenDocument y PDF");
     const p = blobPath(u.id, n.id); if (!fs.existsSync(p)) fail(404, "El archivo aún no está en el servidor");
     if (fs.statSync(p).size > 40 * 1024 * 1024) fail(413, "El archivo es demasiado grande para la IA");

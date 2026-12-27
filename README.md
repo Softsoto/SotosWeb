@@ -2,7 +2,7 @@
 
 <p align="center">Un ordenador completo dentro del navegador: archivos en la nube, Word, Excel y PowerPoint, correo real, calendario, tareas, WhatsApp, terminal y una identidad visual propia. También es un homenaje a inevio.</p>
 
-<p align="center"><a href="https://sotomontes.com/#sotos-web">Ver en sotomontes.com</a> · <a href="docs/README.en.md">English</a> · <a href="#recorrido">Recorrido</a> · <a href="#instalación">Instalación</a> · <a href="#cómo-funciona-por-dentro">Cómo funciona</a> · <a href="#para-desarrolladores">Para desarrolladores</a> · <a href="#novedades">Novedades</a> · <a href="CHANGELOG.md">Historial de cambios</a> · <a href="docs/LINEA-DE-TIEMPO.md">Línea de tiempo</a> · <a href="docs/GUIA-DE-TEMAS.md">Guía de temas</a> · <a href="#un-homenaje-a-inevio">Homenaje a inevio</a></p>
+<p align="center"><a href="https://sotomontes.com/#sotos-web">Ver en sotomontes.com</a> · <a href="docs/README.en.md">English</a> · <a href="#recorrido">Recorrido</a> · <a href="#instalación">Instalación</a> · <a href="#cómo-funciona-por-dentro">Cómo funciona</a> · <a href="#para-desarrolladores">Para desarrolladores</a> · <a href="#novedades">Novedades</a> · <a href="CHANGELOG.md">Historial de cambios</a> · <a href="docs/LINEA-DE-TIEMPO.md">Línea de tiempo</a> · <a href="docs/GUIA-DE-TEMAS.md">Guía de temas</a> · <a href="#seguridad">Seguridad</a> · <a href="#un-homenaje-a-inevio">Homenaje a inevio</a></p>
 
 | Ficha técnica | |
 |---|---|
@@ -468,6 +468,15 @@ Además de *Sotos* y *Grafito*, cinco escritorios completos que recuerdan otras 
 | ![Prado, 2001](docs/capturas/tema-prado.jpg) | ![Cristal, 2007](docs/capturas/tema-cristal.jpg) |
 | ![Vidrio, 2009](docs/capturas/tema-vidrio.jpg) | ![Mosaico, 2012](docs/capturas/tema-mosaico.jpg) |
 | ![Aluminio](docs/capturas/tema-aluminio.jpg) | |
+
+## Seguridad
+
+- **Cuentas:** contraseñas con scrypt, verificación en dos pasos, passkeys que exigen huella o PIN, inicio de sesión con tu proveedor (OIDC) y límite de intentos.
+- **Archivos:** Bóveda cifrada en el navegador, que ni el administrador puede leer; carpetas con contraseña que no salen por ningún lado; copias cifradas fuera del servidor.
+- **Servidor:** ninguna función llega a la red interna, apps aisladas, Docker y NAS con lista cerrada, y actualizaciones firmadas que vuelven atrás solas si fallan.
+- **Revisado y probado:** dos auditorías escritas ([diciembre](docs/AUDITORIA-2026-12.md) y [noviembre](docs/AUDITORIA-2026-11.md)), con cada ataque convertido en una prueba automática. Las librerías se revisan contra fallos conocidos en cada cambio.
+
+Lo que Sotos protege y lo que depende de ti: [docs/SEGURIDAD.md](docs/SEGURIDAD.md). Para avisar de un fallo, en privado: [SECURITY.md](SECURITY.md).
 
 ## Apoyar y contribuir
 

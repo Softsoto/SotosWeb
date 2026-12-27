@@ -97,7 +97,8 @@ export function accountFromClaims(claims, c) {
   const email = String(claims.email || "").trim().toLowerCase();
   let link = db.prepare("SELECT user_id FROM user_identities WHERE provider = ? AND subject = ?").get(provider, String(claims.sub));
   let u = link && db.prepare("SELECT * FROM users WHERE id = ?").get(link.user_id);
-  if (!u && email && c.linkByEmail && claims.email_verified !== false) {
+  // solo si el proveedor CONFIRMA el correo: si no lo dice, alguien podría poner el correo de otra persona en su perfil
+  if (!u && email && c.linkByEmail && (claims.email_verified === true || claims.email_verified === "true")) {
     u = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
     if (u && db.prepare("SELECT 1 FROM user_identities WHERE provider = ? AND user_id = ?").get(provider, u.id)) u = null; // esa cuenta ya va unida a otro usuario del mismo proveedor
   }
@@ -209,6 +210,13 @@ function checkClient(req, clientDataB64, type, challenge) {
   return cd;
 }
 const PK_TTL = 300;
+/* cada reto sirve una sola vez: una respuesta capturada no se puede reenviar (muchas passkeys no llevan contador) */
+const usedChallenges = new Map();
+function spendChallenge(c) {
+  const t = Date.now(); for (const [k, exp] of usedChallenges) if (exp < t) usedChallenges.delete(k);
+  if (usedChallenges.has(c)) fail(400, "Ese pedido ya se usó. Vuelve a intentarlo.");
+  usedChallenges.set(c, t + (PK_TTL + 60) * 1000);
+}
 const verifySig = (alg, jwk, data, sig) => {
   const key = crypto.createPublicKey({ key: jwk, format: "jwk" });
   if (alg === -7) return crypto.verify("sha256", data, { key, dsaEncoding: "der" }, sig);
@@ -227,14 +235,14 @@ async function passkeys(req, res, rest) {
     return json(res, 200, { ticket: jwtSign({ k: "pkreg", u: u.id, c: challenge }, secret("auth_pk"), PK_TTL), options: {
       challenge, rp: { name: site(), id: rpIdOf(req) }, user: { id: b64u(Buffer.from(u.id)), name: u.email, displayName: u.name },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -8 }, { type: "public-key", alg: -257 }], timeout: PK_TTL * 1000, attestation: "none",
-      authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "preferred" }, excludeCredentials: exclude } });
+      authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "required" }, excludeCredentials: exclude } });
   }
   if (action === "register" && req.method === "POST") {
     const u = requireUser(req); const { ticket, credential, name } = await readJson(req, 64 * 1024); rateLimit("pk:" + u.id, 20, 900_000);
     let t; try { t = jwtVerify(ticket, secret("auth_pk")); } catch { fail(400, "Se acabó el tiempo. Vuelve a empezar."); }
     if (t.k !== "pkreg" || t.u !== u.id) fail(400, "Pedido no válido");
     const r = credential?.response || {};
-    checkClient(req, r.clientDataJSON, "webauthn.create", t.c);
+    checkClient(req, r.clientDataJSON, "webauthn.create", t.c); spendChallenge(t.c);
     let att; try { att = cbor(Buffer.from(String(r.attestationObject || ""), "base64url")).value; } catch { fail(400, "Respuesta de la passkey no válida"); }
     const ad = parseAuthData(att.get("authData"));
     if (!ad.rpIdHash.equals(sha256(rpIdOf(req)))) fail(400, "La passkey es para otro sitio");
@@ -253,7 +261,7 @@ async function passkeys(req, res, rest) {
   if (action === "login-options" && req.method === "POST") {
     rateLimit("pklogin:" + clientIp(req), 60, 900_000);
     const challenge = b64u(crypto.randomBytes(32));
-    return json(res, 200, { ticket: jwtSign({ k: "pklogin", c: challenge }, secret("auth_pk"), PK_TTL), options: { challenge, rpId: rpIdOf(req), timeout: PK_TTL * 1000, userVerification: "preferred", allowCredentials: [] } });
+    return json(res, 200, { ticket: jwtSign({ k: "pklogin", c: challenge }, secret("auth_pk"), PK_TTL), options: { challenge, rpId: rpIdOf(req), timeout: PK_TTL * 1000, userVerification: "required", allowCredentials: [] } });
   }
   if (action === "login" && req.method === "POST") {
     const { ticket, credential } = await readJson(req, 64 * 1024); rateLimit("pklogin:" + clientIp(req), 60, 900_000);
@@ -262,10 +270,12 @@ async function passkeys(req, res, rest) {
     const pk = db.prepare("SELECT * FROM passkeys WHERE id = ?").get(String(credential?.id || ""));
     if (!pk) fail(401, "Esa passkey no está registrada en este servidor");
     const r = credential.response || {};
-    checkClient(req, r.clientDataJSON, "webauthn.get", t.c);
+    checkClient(req, r.clientDataJSON, "webauthn.get", t.c); spendChallenge(t.c);
     const authData = Buffer.from(String(r.authenticatorData || ""), "base64url"), ad = parseAuthData(authData);
     if (!ad.rpIdHash.equals(sha256(rpIdOf(req)))) fail(401, "La passkey es para otro sitio");
     if (!(ad.flags & 0x01)) fail(401, "La passkey no confirmó que estabas presente");
+    // la passkey reemplaza contraseña y código de 2 pasos: tiene que haber pedido huella, cara o PIN
+    if (!(ad.flags & 0x04)) fail(401, "La passkey no pidió tu huella, cara o PIN. Configúrale un PIN e inténtalo de nuevo.");
     if (r.userHandle && Buffer.from(r.userHandle, "base64url").toString() !== pk.user_id) fail(401, "La passkey no corresponde a la cuenta");
     const data = Buffer.concat([authData, sha256(Buffer.from(r.clientDataJSON, "base64url"))]);
     if (!verifySig(pk.alg, JSON.parse(pk.jwk), data, Buffer.from(String(r.signature || ""), "base64url"))) fail(401, "La firma de la passkey no es válida");

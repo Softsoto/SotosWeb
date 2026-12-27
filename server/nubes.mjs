@@ -21,8 +21,9 @@ import os from "node:os";
 import crypto from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { db, now, DATA_DIR } from "./db.mjs";
-import { fail, json, readJson, rateLimit } from "./http.mjs";
+import { fail, json, readJson, rateLimit, HttpError } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
+import { buscarSeguro } from "./red.mjs";
 import { loadState, applyOps, blobPath, userNode, notify } from "./fs.mjs";
 import { guardLocked } from "./candados.mjs";
 import { typeOf, newId, quotaOf, MAX_FILE } from "./dav.mjs";
@@ -72,13 +73,14 @@ function rc(uid, args, { timeout = 120_000, input, onStdout } = {}) {
   return new Promise((ok, bad) => {
     const p = spawn(bin, ["--config", confOf(uid), "--low-level-retries", "3", "--retries", "1", ...args], { stdio: [input ? "pipe" : "ignore", "pipe", "pipe"], env: { ...process.env, RCLONE_CONFIG_PASS: "" } });
     const out = [], err = []; let size = 0;
-    p.stdout.on("data", d => { if (onStdout) return onStdout(d); size += d.length; if (size < 64 * 1024 * 1024) out.push(d); });
+    let stopped = null;
+    p.stdout.on("data", d => { if (stopped) return; if (onStdout) { const r = onStdout(d); if (r instanceof Error) { stopped = r; p.kill(); } return; } size += d.length; if (size < 64 * 1024 * 1024) out.push(d); });
     p.stderr.on("data", d => err.push(d));
-    const t = setTimeout(() => { p.kill(); bad(Object.assign(new Error("La nube tardó demasiado en responder"), { status: 504 })); }, timeout);
+    const t = setTimeout(() => { p.kill(); bad(new HttpError(504, "La nube tardó demasiado en responder")); }, timeout);
     p.on("error", e => { clearTimeout(t); bad(e); });
-    p.on("close", code => { clearTimeout(t); if (code === 0) return ok({ out: Buffer.concat(out) });
+    p.on("close", code => { clearTimeout(t); if (stopped) return bad(stopped); if (code === 0) return ok({ out: Buffer.concat(out) });
       const msg = Buffer.concat(err).toString("utf8").split("\n").filter(l => /ERROR|Failed|error/i.test(l)).pop() || Buffer.concat(err).toString("utf8").trim().split("\n").pop() || "rclone falló";
-      bad(Object.assign(new Error(niceRcErr(msg)), { status: 502 })); });
+      bad(new HttpError(502, niceRcErr(msg))); });
     if (input) { input.pipe(p.stdin); p.stdin.on("error", () => {}); }
   });
 }
@@ -92,8 +94,11 @@ const niceRcErr = (raw) => {
 const cleanPath = (p) => { const segs = String(p || "").replace(/\\/g, "/").split("/").filter(s => s && s !== "."); if (segs.some(s => s === "..")) fail(400, "Ruta no válida"); return segs.join("/"); };
 const target = (id, p) => `${rname(id)}:${cleanPath(p)}`;
 const remoteOf = (uid, id) => { const r = db.prepare("SELECT * FROM cloud_remotes WHERE id = ? AND user_id = ?").get(String(id || ""), uid); if (!r) fail(404, "Esa nube no está conectada"); return r; };
-const privateHost = (h) => { h = String(h || "").trim().toLowerCase(); try { if (/^[a-z]+:\/\//.test(h)) h = new URL(h).hostname; } catch {} h = h.replace(/^\[|\]$/g, "").split(":")[0];
-  return !h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h === "::1" || /^f[cd]/.test(h) || /^fe80/.test(h); };
+/** ¿el servidor indicado es de la red interna? Usa el mismo filtro que el resto de Sotos (IPv6 que esconden IPv4,
+ *  CGNAT, IP en decimal…) y además pregunta al DNS: un nombre público que apunta a 127.0.0.1 también cuenta como interno */
+const hostOf = (h) => { h = String(h || "").trim(); try { if (/^[a-z][a-z0-9+.-]*:\/\//i.test(h)) return new URL(h).hostname.replace(/^\[|\]$/g, ""); } catch { return ""; }
+  if (/^\[[^\]]+\]/.test(h)) return h.slice(1, h.indexOf("]")); return (h.match(/:/g) || []).length > 1 ? h : h.split(":")[0]; };
+const privateHost = async (h) => { const host = hostOf(h); if (!host) return true; try { await buscarSeguro(host); return false; } catch (e) { return e.code !== "dns"; } };
 
 /* ---------- autorización OAuth con «rclone authorize» (un solo pedido a la vez: usa el puerto 53682) ---------- */
 const jobs = new Map(); let slot = null;
@@ -147,11 +152,12 @@ async function createRemote(u, body) {
       if (v.length > 2000 || /[\r\n]/.test(v)) fail(400, "Valor no válido");
       kv[k] = v;
     }
-    if (t.host && kv[t.host] && privateHost(kv[t.host]) && u.role !== "admin") fail(403, "Solo el administrador puede conectar servidores de la red interna");
+    if (t.host && kv[t.host] && u.role !== "admin" && await privateHost(kv[t.host])) fail(403, "Solo el administrador puede conectar servidores de la red interna");
     if (type === "webdav" && !/^https?:\/\//.test(kv.url)) fail(400, "La dirección debe empezar por https://");
   }
   const id = crypto.randomBytes(8).toString("hex");
-  const args = ["config", "create", rname(id), type, ...Object.entries(kv).flatMap(([k, v]) => [k, v]), "--non-interactive", "--obscure"];
+  // «--» corta las opciones: nada de lo que escriba la persona (p. ej. «--log-file=…») llega a rclone como opción
+  const args = ["config", "create", "--non-interactive", "--obscure", "--", rname(id), type, ...Object.entries(kv).flatMap(([k, v]) => [k, v])];
   const r = await rc(u.id, args, { timeout: 60_000 }).catch(e => fail(502, "No se pudo crear la conexión: " + e.message));
   try { const st = JSON.parse(r.out.toString() || "{}"); if (st.State && st.Option) { await rc(u.id, ["config", "delete", rname(id)]).catch(() => {}); fail(400, "La nube pidió más datos: " + (st.Option.Help || st.Option.Name || "").split("\n")[0]); } } catch (e) { if (e.status) throw e; }
   // comprobar que de verdad entra
@@ -178,7 +184,7 @@ async function importItems(u, r, items, destId, req) {
     if (files.length > 5000) fail(413, "Son demasiados archivos de una vez (máximo 5000)");
   }
   const total = files.reduce((s, f) => s + (f.size > 0 ? f.size : 0), 0);
-  const { quota, used } = quotaOf(u.id); if (quota && used + total > quota) fail(507, `No queda espacio en tu cuenta: hacen falta ${Math.ceil(total / 1048576)} MB`);
+  const { quota, used } = quotaOf(u.id); let room = quota ? quota - used : Infinity; if (quota && used + total > quota) fail(507, `No queda espacio en tu cuenta: hacen falta ${Math.ceil(total / 1048576)} MB`);
   if (files.some(f => f.size > MAX_FILE)) fail(413, `Hay archivos de más de ${MAX_FILE / 1048576} MB`);
   const done = [], t = now(), roots = [], dirs = new Map();
   const dirFor = (rel) => { // carpetas intermedias
@@ -191,7 +197,14 @@ async function importItems(u, r, items, destId, req) {
     for (const f of files) {
       const id = newId(), dst = blobPath(u.id, id); fs.mkdirSync(path.dirname(dst), { recursive: true });
       const ws = fs.createWriteStream(dst + ".part");
-      await rc(u.id, ["cat", target(r.id, f.src)], { timeout: 3600_000, onStdout: (d) => ws.write(d) });
+      let got = 0; // se cuentan los bytes que llegan de verdad: el tamaño anunciado (por el navegador o por la nube) no basta
+      try {
+        await rc(u.id, ["cat", target(r.id, f.src)], { timeout: 3600_000, onStdout: (d) => { got += d.length;
+          if (got > MAX_FILE) return new HttpError(413, `«${f.rel[f.rel.length - 1]}» pasa de ${MAX_FILE / 1048576} MB`);
+          if (got > room) return new HttpError(507, "No queda espacio en tu cuenta");
+          ws.write(d); } });
+      } catch (e) { ws.destroy(); fs.rmSync(dst + ".part", { force: true }); throw e; }
+      room -= got;
       await new Promise((ok, bad) => ws.end(e => e ? bad(e) : ok()));
       fs.renameSync(dst + ".part", dst); done.push(dst);
       const size = fs.statSync(dst).size, name = f.rel[f.rel.length - 1];

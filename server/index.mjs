@@ -95,6 +95,8 @@ function serveStatic(req, res) {
   const am = /^\/apps\/([a-z0-9-]+)\//.exec(rel); if (am && am[1] !== "comun") { headers["content-security-policy"] = casaCsp(am[1]); headers["referrer-policy"] = "no-referrer"; }
   if (rel.startsWith("/apps/")) headers["access-control-allow-origin"] = "*"; // las apps aisladas leen sus propios archivos (y los comunes) con fetch
   if (path.basename(file) === "index.html") {
+    // el escritorio: sin plugins, sin <base> ajeno y nunca dentro de otro sitio
+    if (file === path.join(WEB_DIR, "index.html") && !headers["content-security-policy"]) headers["content-security-policy"] = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
     const cfg = JSON.stringify(clientConfig()).replace(/</g, "\\u003c");
     const html = fs.readFileSync(file, "utf8").replace("<head>", `<head><script>window.__SOTOS__=${cfg}</script>`);
     res.writeHead(200, headers); return res.end(html);
@@ -159,6 +161,10 @@ async function handleApi(req, res) {
 
 const server = http.createServer(async (req, res) => {
   try {
+    // cabeceras de seguridad para todas las respuestas (API, WebDAV, CalDAV, apps)
+    res.setHeader("x-content-type-options", "nosniff");
+    // HSTS solo cuando de verdad llega por HTTPS: así el navegador nunca vuelve a intentar HTTP plano
+    if (req.socket.encrypted || (process.env.TRUST_PROXY && req.headers["x-forwarded-proto"] === "https")) res.setHeader("strict-transport-security", "max-age=31536000");
     // instalador web: mientras Sotos no esté instalado, todo lleva al asistente
     if (req.url === "/instalar" || req.url.startsWith("/instalar?")) return serveInstaller(req, res);
     if (req.url.startsWith("/instalar/tour/")) return serveTourImage(req, res);

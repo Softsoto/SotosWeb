@@ -11,6 +11,7 @@ import { db } from "./db.mjs";
 import { fail, json } from "./http.mjs";
 import { requireUser } from "./auth.mjs";
 import { loadState, blobPath, onFsChange } from "./fs.mjs";
+import { lockedFolder } from "./candados.mjs";
 
 db.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS fs_text USING fts5(user_id UNINDEXED, id UNINDEXED, name, body, tokenize = 'unicode61 remove_diacritics 2');
 CREATE TABLE IF NOT EXISTS fs_text_meta (user_id TEXT NOT NULL, id TEXT NOT NULL, sig TEXT NOT NULL, PRIMARY KEY (user_id, id)) WITHOUT ROWID;`);
@@ -153,7 +154,7 @@ export const purgeUser = (userId) => { db.prepare("DELETE FROM fs_text WHERE use
 /* ---------- consulta ---------- */
 /** convierte lo que escribe la persona en una consulta FTS5 segura: cada palabra como prefijo */
 export const toMatch = (q) => String(q || "").normalize("NFC").split(/[^\p{L}\p{N}_]+/u).filter(Boolean).slice(0, 12).map(w => `"${w.replace(/"/g, "")}"*`).join(" ");
-export function searchText(userId, q, limit = 30) {
+export function searchText(userId, q, limit = 30, req = null) {
   const m = toMatch(q); if (!m) return [];
   const st = loadState(userId).state, where = new Map();
   for (const { node, path } of walk(st.root, "", [])) where.set(node.id, { node, path });
@@ -162,6 +163,7 @@ export function searchText(userId, q, limit = 30) {
   const out = [];
   for (const r of rows) {
     const w = where.get(r.id); if (!w) continue; // ya no está o está en la papelera
+    if (lockedFolder(userId, r.id, req)) continue; // dentro de una carpeta con contraseña que no se ha abierto: ni el nombre ni el texto
     out.push({ id: r.id, name: w.node.name, type: w.node.type, path: w.path, size: w.node.size || 0, mtime: w.node.mtime || 0, snippet: r.snip && r.snip.includes("[[") ? r.snip : "" });
     if (out.length >= limit) break;
   }
@@ -174,5 +176,5 @@ export async function handleSearch(req, res) {
   const url = new URL(req.url, "http://x"), q = url.searchParams.get("q") || "";
   if (q.length > 200) fail(400, "Búsqueda demasiado larga");
   if (pending.has(u.id) || busy.has(u.id)) { clearTimeout(pending.get(u.id)); pending.delete(u.id); await syncUser(u.id).catch(() => {}); } // lo recién guardado también aparece
-  return json(res, 200, { items: searchText(u.id, q, Math.min(50, Number(url.searchParams.get("limit")) || 30)) });
+  return json(res, 200, { items: searchText(u.id, q, Math.min(50, Number(url.searchParams.get("limit")) || 30), req) });
 }

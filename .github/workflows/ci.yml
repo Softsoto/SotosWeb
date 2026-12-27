@@ -22,6 +22,8 @@ jobs:
         run: npm --prefix web ci && npm --prefix web run build
         env:
           NODE_OPTIONS: --max-old-space-size=6144 # el compilado pasa del límite por defecto de Node (~2 GB)
+      - name: Librerías sin fallos de seguridad conocidos (altos o críticos)
+        run: npm --prefix web audit --audit-level=high && npm --prefix services/whatsapp audit --audit-level=high
       - name: Comprobar la sintaxis del servidor
         run: for f in server/*.mjs scripts/*.mjs sdk/*.mjs storage/*.mjs; do node --check "$f"; done
       - name: Comprobar la sintaxis de los instaladores

@@ -5,6 +5,21 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 
 ## Sin publicar
 
+### Seguridad ([auditoría de diciembre](docs/AUDITORIA-2026-12.md))
+- **Nubes:**
+  - lo que se escribe en el formulario ya no puede llegar a rclone como opción (antes permitía crear archivos en el servidor);
+  - el filtro de red interna es el mismo del resto de Sotos y además revisa el DNS;
+  - la cuota cuenta los bytes reales al traer archivos.
+- **Carpetas con contraseña:** la búsqueda y la IA ya no muestran ni leen su contenido sin abrirlas.
+- **Passkeys:** exigen huella, cara o PIN, y cada respuesta sirve una sola vez.
+- **OIDC:** solo une cuentas por un correo que el proveedor confirma.
+- **Librerías del escritorio:** de 20 avisos conocidos a 0, entre ellos DOMPurify y lodash. GitHub Actions falla si aparece uno alto o crítico, y Dependabot avisa cada semana.
+- **Cabeceras:** HSTS con HTTPS, `nosniff` en todas las respuestas y CSP básica en el escritorio.
+- **Cómo avisar de un fallo:** nuevo [SECURITY.md](SECURITY.md), y una página con lo que Sotos protege y lo que no ([docs/SEGURIDAD.md](docs/SEGURIDAD.md)).
+
+### Arreglado
+- Los errores de una nube conectada mostraban «Error interno» en lugar del motivo.
+
 ### Nuevo
 - **Enlaces desde otras apps**: con una contraseña de aplicación, `POST /dav/<archivo>` (cabecera `X-Sotos: 1`) crea un enlace de solo lectura. Lo usa SotoShot para copiar el enlace al subir una captura. Los enlaces se ven y se quitan en Sotos como los demás.
 
