@@ -15,6 +15,7 @@ import { rateLimit, clientIp, json, readJson, fail } from "./http.mjs";
 import { requireUser, verifyPassword } from "./auth.mjs";
 import { loadState, applyOps, blobPath, snapshotVersion } from "./fs.mjs";
 import { lockedFolder } from "./candados.mjs";
+import { publicUrl } from "./mail.mjs";
 import { index, ROOT, DESKTOP, folderSize } from "../web/src/os/tree-ops.js";
 
 db.exec(`CREATE TABLE IF NOT EXISTS app_passwords (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, last_used INTEGER);
@@ -222,6 +223,16 @@ export async function handleDav(req, res) {
       const token = "opaquelocktoken:" + crypto.randomUUID();
       return send(res, 200, `<?xml version="1.0" encoding="utf-8"?>\n<d:prop xmlns:d="DAV:"><d:lockdiscovery><d:activelock><d:locktype><d:write/></d:locktype><d:lockscope><d:exclusive/></d:lockscope><d:depth>infinity</d:depth><d:owner>${xml(u.name)}</d:owner><d:timeout>Second-3600</d:timeout><d:locktoken><d:href>${token}</d:href></d:locktoken><d:lockroot><d:href>${xml(hrefOf(parts, !!at.node?.children))}</d:href></d:lockroot></d:activelock></d:lockdiscovery></d:prop>`,
         { ...base, "content-type": "application/xml; charset=utf-8", "Lock-Token": `<${token}>` });
+    }
+    case "POST": { // enlace de solo lectura para un archivo: lo usan apps como SotoShot, que no tienen sesión web
+      await drain(req);
+      if (req.headers["x-sotos"] !== "1") return send(res, 403, "Petición no permitida", base); // el navegador recuerda la clave Basic: un formulario ajeno no puede poner esta cabecera
+      if (!at.node) return send(res, 404, "", base);
+      if (at.node.children) return send(res, 405, "Solo se crean enlaces de archivos", base);
+      rateLimit("dav-link:" + u.id, 300, 3600_000);
+      const token = rid(16), hash = `/#/s/${token}`;
+      db.prepare("INSERT INTO shares(token,user_id,node_id,perm,created) VALUES(?,?,?,?,?)").run(token, u.id, at.node.id, "view", now());
+      return json(res, 201, { token, path: hash, url: publicUrl() ? publicUrl() + hash : null }, base);
     }
     case "UNLOCK": await drain(req); return send(res, 204, "", base);
     default: await drain(req); return send(res, 405, "", base);

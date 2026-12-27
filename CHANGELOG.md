@@ -3,6 +3,11 @@
 Todas las versiones de Sotos, de la más reciente a la más antigua.
 © 2026 Sebastian Sotomontes · Licencia MIT
 
+## Sin publicar
+
+### Nuevo
+- **Enlaces desde otras apps**: con una contraseña de aplicación, `POST /dav/<archivo>` (cabecera `X-Sotos: 1`) crea un enlace de solo lectura. Lo usa SotoShot para copiar el enlace al subir una captura. Los enlaces se ven y se quitan en Sotos como los demás.
+
 ## 3.12.0 (19 de diciembre de 2026)
 
 ### Nuevo
