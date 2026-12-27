@@ -2,7 +2,7 @@
 
 Cómo pasó Sotos de un prototipo de una sola página a un escritorio en la nube con servidor propio, en un mes. Cada etapa tiene una captura real de esa época, tomada de la versión de ese día.
 
-© 2026 Sebastian Sotomontes · [Volver al README](../README.md) · [Historial de cambios completo](../CHANGELOG.md)
+© 2026 Sebastian Sotomontes · [Volver al README](../README.es.md) · [Historial de cambios completo](../CHANGELOG.md)
 
 ---
 

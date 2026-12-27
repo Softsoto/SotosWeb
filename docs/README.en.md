@@ -4,7 +4,7 @@
 
 A complete desktop that runs in the browser: windows, dock, real cloud files, Word/Excel/PowerPoint editing on genuine Office files (built-in editors, or ONLYOFFICE / Euro-Office), real e-mail over IMAP/SMTP with several accounts and aliases, calendar, tasks, file versions, an app store, a terminal, link sharing, and its own visual identity.
 
-© 2026 Sebastian Sotomontes. Released under the [MIT License](../LICENSE). This is the English technical guide; the main README (in Spanish) is [here](../README.md).
+© 2026 Sebastian Sotomontes. Released under the [MIT License](../LICENSE). This is the technical guide; the main README is [here](../README.md), also in [Spanish](../README.es.md).
 
 ### A tribute to inevio
 
