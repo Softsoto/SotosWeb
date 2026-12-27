@@ -8,7 +8,8 @@ const leer = (ruta) => fs.readFileSync(new URL("../" + ruta, import.meta.url), "
 const version = leer("VERSION").trim();
 
 for (const [ruta, fila] of [
-  ["README.md", /^\| \*\*Versión\*\* \| (\d+\.\d+\.\d+)/m],
+  ["README.md", /^\| \*\*Version\*\* \| (\d+\.\d+\.\d+)/m],
+  ["README.es.md", /^\| \*\*Versión\*\* \| (\d+\.\d+\.\d+)/m],
   ["docs/README.en.md", /^\| Version \| (\d+\.\d+\.\d+)/m],
 ]) {
   test(`${ruta} anuncia la versión actual`, () => {
