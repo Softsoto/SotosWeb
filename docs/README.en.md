@@ -2,7 +2,7 @@
 
 # Sotos — your computer in the cloud
 
-A complete desktop that runs in the browser: windows, dock, real cloud files, Word/Excel/PowerPoint editing on genuine Office files (built-in editors, or ONLYOFFICE / Euro-Office), real e-mail over IMAP/SMTP with several accounts and aliases, calendar, tasks, file versions, an app store, a web browser with an isolated proxy and a virtual browser, a terminal, link sharing, and its own visual identity.
+A complete desktop that runs in the browser: windows, dock, real cloud files, Word/Excel/PowerPoint editing on genuine Office files (built-in editors, or ONLYOFFICE / Euro-Office), real e-mail over IMAP/SMTP with several accounts and aliases, calendar, tasks, file versions, an app store, a terminal, link sharing, and its own visual identity.
 
 © 2026 Sebastian Sotomontes. Released under the [MIT License](../LICENSE). This is the English technical guide; the main README (in Spanish) is [here](../README.md).
 
@@ -12,7 +12,7 @@ Sotos is also a tribute to **inevio**, the web desktop that showed, years ago, t
 
 | | |
 |---|---|
-| Version | 3.0 (official release) · see [CHANGELOG](CHANGELOG.en.md) |
+| Version | 3.12.0 · see [CHANGELOG](CHANGELOG.en.md) |
 | Desktop | React 18 + Vite 6 (`web/`) |
 | Server | Node.js ≥ 22, zero npm dependencies (`server/`) |
 | Data | SQLite built into Node (`node:sqlite`) + one file per blob; IndexedDB in the browser |
