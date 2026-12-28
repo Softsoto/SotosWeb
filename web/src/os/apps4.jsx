@@ -13,7 +13,7 @@ import { getLang, setLang, LANGS } from "./i18n.js";
 import { ERAS } from "./epocas.js";
 import { playEra, eraSoundsOn, setEraSounds, soundOf } from "./sonidos.js";
 import { api, sotosVersion } from "./api.js";
-import { WALLS, PHOTO_WALLS, ERA_WALLS, ANIME_WALLS, wallUrl } from "./wallpapers.js";
+import { WALLS, PHOTO_WALLS, ERA_WALLS, ANIME_WALLS, NIGHT_WALLS, wallUrl } from "./wallpapers.js";
 import { PERSONALITIES, personalityOf, MODERN_ACCENT, MODERN_WALL, STUDIO_DEFAULT } from "./personalidades.js";
 import { StudioEditor } from "./estudio.jsx";
 import { MOBILE_STYLES } from "./movil.jsx";
@@ -68,7 +68,7 @@ function WallThumb({ w, on, onPick }) {
       <span className="wall-img" style={{ backgroundImage: src ? `url("${src}")` : undefined }} />
       <span className="wall-name">{w.name}{on && <Ic name="check" size={15} />}</span>
       <span className="wall-hint">{w.hint}</span>
-      {w.author && <a className="wall-credit" href={w.link} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>Foto: {w.author} · CC0</a>}
+      {w.author && <a className="wall-credit" href={w.link} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>Foto: {w.author} · {w.lic || "CC0"}</a>}
     </button>
   );
 }
@@ -387,9 +387,18 @@ function SettingsApp({ settings, update, profile, setProfile, user, env, onLogou
             </div>
             <div className="wall-group">Cielos <span className="faint">· nubes, atardeceres y noches, dibujados por código</span></div>
             <div className="wall-grid">{ANIME_WALLS.map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}</div>
-            <div className="wall-group">Fotos <span className="faint">· de Colombia, libres de derechos (CC0). En el tema Grafito se ven en blanco y negro.</span></div>
+            <div className="wall-group">Paisajes de noche <span className="faint">· fotos libres en 4K que pueden cambiar solas</span></div>
+            <label className="wall-cycle"><Ic name="autorenew" size={17} /> Cambiar solo
+              <select className="st-input" aria-label="Cambiar el fondo solo" value={String(settings.wallCycle || 0)} onChange={e => { const m = +e.target.value; update("wallCycle", m); if (m && !NIGHT_WALLS.includes(settings.wallpaper)) update("wallpaper", NIGHT_WALLS[0]); }}>
+                {[[0, "Nunca"], [0.5, "Cada 30 segundos"], [1, "Cada minuto"], [5, "Cada 5 minutos"], [15, "Cada 15 minutos"], [60, "Cada hora"]].map(([v, l]) => <option key={v} value={String(v)}>{l}</option>)}
+              </select>
+            </label>
             <div className="wall-grid">
-              {PHOTO_WALLS.map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}
+              {PHOTO_WALLS.filter(w => NIGHT_WALLS.includes(w.id)).map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => update("wallpaper", w.id)} />)}
+            </div>
+            <div className="wall-group">Fotos <span className="faint">· paisajes libres de derechos. En el tema Grafito se ven en blanco y negro.</span></div>
+            <div className="wall-grid">
+              {PHOTO_WALLS.filter(w => !NIGHT_WALLS.includes(w.id)).map(w => <WallThumb key={w.id} w={w} on={settings.wallpaper === w.id} onPick={() => { update("wallpaper", w.id); update("wallCycle", 0); }} />)}
             </div>
             {String(settings.wallpaper).startsWith("file:") && <div className="faint" style={{ fontSize: 12.5, marginTop: 12 }}><Ic name="image" size={15} /> Ahora usas una imagen propia como fondo.</div>}
           </>}

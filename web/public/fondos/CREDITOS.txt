@@ -1,5 +1,5 @@
-Fotos de fondo de Sotos — todas con licencia CC0 1.0 (dominio público), tomadas de Wikimedia Commons.
-CC0 no exige atribución; se acredita igualmente a sus autores.
+Fotos de fondo de Sotos, tomadas de Wikimedia Commons. Las de las dos primeras listas tienen licencia CC0 1.0 (dominio público):
+CC0 no exige atribución; se acredita igualmente a sus autores. Los paisajes de noche (al final) indican su licencia.
 
 usaquen.jpg        Alejandro Turola   https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_de_Usaquen,_Bogot%C3%A1_D.C.jpg
 centro-bogota.jpg  Apphiron           https://commons.wikimedia.org/wiki/File:Centro_de_Bogota_desde_el_Ricaurte.jpg
@@ -29,3 +29,16 @@ aurora-bosque.jpg        Vincent Guth                 https://commons.wikimedia.
 
 Las seis primeras, redimensionadas a 2560 px de ancho; las demás a 3840 px (4K). Todas con miniatura de 480 px. Sotos © 2026 Sebastian Sotomontes.
 ondas.jpg, ondas-noche.jpg, laguna.jpg   Arte propio de Sotos, dibujado por código (© 2026 Sebastian Sotomontes, MIT)
+
+Paisajes de noche (rotan solos en el demo). Recortados a 3840 x 2160, sin otros cambios. Las licencias CC BY y CC BY-SA exigen nombrar al autor y la licencia.
+noche-luna-dunas.jpg           NPS / Great Sand Dunes        Dominio público  https://commons.wikimedia.org/wiki/File:Beaver_Moon_over_the_Dunes_and_Mt_Zwischen_(54144865454).jpg
+noche-desierto-estrellado.jpg  Jared Evans                   CC0              https://commons.wikimedia.org/wiki/File:Clear_Desert_Night_Sky_(Unsplash).jpg
+noche-montanas-azules.jpg      Janusz Sobolewski             CC BY 2.0        https://commons.wikimedia.org/wiki/File:Crazy_Mountains,_Montana_(31907528007).jpg
+noche-crepusculo.jpg           BLM Oregon and Washington     CC BY 2.0        https://commons.wikimedia.org/wiki/File:Dusk_(11519145815).jpg
+noche-dunas-anochecer.jpg      Z3lvs                         CC0              https://commons.wikimedia.org/wiki/File:Dusk_over_the_sand_and_scattered_shrubs,_Mesquite_Flat_Sand_Dunes,_Death_Valley_National_Park.jpg
+noche-dunas-luz.jpg            BLM Utah                      Dominio público  https://commons.wikimedia.org/wiki/File:LSRA_Dunes_Landscape_(49991871846).jpg
+noche-dunas-noche.jpg          NPS / Great Sand Dunes        Dominio público  https://commons.wikimedia.org/wiki/File:Mars_Over_Dunes_(49179272651).jpg
+noche-pirineos.jpg             Krzysztof Golik               CC BY-SA 4.0     https://commons.wikimedia.org/wiki/File:Pyrenees_in_Andorra_(10).jpg
+noche-rio-atardecer.jpg        Luke Price                    CC BY 2.0        https://commons.wikimedia.org/wiki/File:Sand_Dunes,_Dusk_(8335106890).jpg
+noche-dunas-costa.jpg          Sergei Gussev                 CC BY 2.0        https://commons.wikimedia.org/wiki/File:Sunset_over_the_sand_dunes_in_the_Parque_Natural_do_Litoral_Norte_near_Esposende,_Braga,_Portugal,_January_2024_(53523488756).jpg
+noche-hora-azul.jpg            P. Horálek / ESO              CC BY 4.0        https://commons.wikimedia.org/wiki/File:The_blue_hour_(potw1853a).jpg

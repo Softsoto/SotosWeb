@@ -5,6 +5,11 @@ Todas las versiones de Sotos, de la más reciente a la más antigua.
 
 ## Sin publicar
 
+### Nuevo
+- 11 paisajes de noche en 4K (fotos libres de Wikimedia Commons, con su crédito) en Ajustes → Fondo.
+- Fondo que cambia solo: Ajustes → Fondo → Cambiar solo (cada 30 s, 1, 5, 15 o 60 min), con fundido suave. El demo arranca con los paisajes de noche rotando cada 30 segundos.
+- Clic derecho en el escritorio → Personalizar abre Ajustes → Apariencia; Cambiar fondo abre directamente la pestaña Fondo.
+
 ### Seguridad ([auditoría de diciembre](docs/AUDITORIA-2026-12.md))
 - **Nubes:**
   - lo que se escribe en el formulario ya no puede llegar a rclone como opción (antes permitía crear archivos en el servidor);

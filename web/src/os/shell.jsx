@@ -23,7 +23,7 @@ import { playEra, playUi, soundOf, setStudioSound } from "./sonidos.js";
 import { personalityOf, cleanStudio, studioVars, MODERN_ACCENT, MODERN_WALL } from "./personalidades.js";
 import { ModernLauncher, QuickSettings } from "./moderno.jsx";
 import { MobileHome, useNarrow } from "./movil.jsx";
-import { wallUrl, isWall } from "./wallpapers.js";
+import { wallUrl, isWall, NIGHT_WALLS } from "./wallpapers.js";
 import { GlobalContextMenu } from "./context-menu.jsx";
 import { DEMO, SHOWCASE_URL, openExternal } from "./config.js";
 
@@ -157,7 +157,8 @@ function MenuBar({ activeApp, settings, update, profile, onApp, onNew, onLogout,
     ],
     Ver: [
       { label: settings.theme === "dark" ? "Modo claro" : "Modo oscuro", icon: settings.theme === "dark" ? "light_mode" : "dark_mode", act: () => update("theme", settings.theme === "dark" ? "light" : "dark") },
-      { label: "Cambiar fondo…", icon: "wallpaper", act: () => onApp("settings") },
+      { label: "Personalizar…", icon: "palette", act: () => onApp("settings", { tab: "apariencia" }) },
+      { label: "Cambiar fondo…", icon: "wallpaper", act: () => onApp("settings", { tab: "fondo" }) },
       { label: "Dock " + (settings.dock === "left" ? "abajo" : "a la izquierda"), icon: "dock_to_bottom", act: () => update("dock", settings.dock === "left" ? "bottom" : "left") },
     ],
     Ayuda: [
@@ -396,6 +397,7 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
     { sep: true },
     { id: "widget", label: "Añadir widget", icon: "widgets" },
     ...(settings.iconPos && Object.keys(settings.iconPos).length ? [{ id: "arrange", label: "Ordenar iconos", icon: "grid_view" }] : []),
+    { id: "personalize", label: "Personalizar", icon: "palette" },
     { id: "wall", label: "Cambiar fondo", icon: "wallpaper" },
     { id: "theme", label: settings.theme === "dark" ? "Modo claro" : "Modo oscuro", icon: settings.theme === "dark" ? "light_mode" : "dark_mode" },
     { sep: true },
@@ -410,7 +412,8 @@ function Desktop({ shifted, openApp, openItem, settings, update, widgetApi }) {
     else if (id === "paste") { const n = await vfs.paste(DESKTOP); if (n) toast(`${n} elemento(s) pegado(s) en el escritorio`); }
     else if (id === "widget") setWmenu({ x, y });
     else if (id === "arrange") update("iconPos", {});
-    else if (id === "wall") openApp("settings");
+    else if (id === "personalize") openApp("settings", { tab: "apariencia" });
+    else if (id === "wall") openApp("settings", { tab: "fondo" });
     else if (id === "theme") update("theme", settings.theme === "dark" ? "light" : "dark");
     else if (id === "emptytrash") vfs.emptyTrash();
   };
@@ -664,8 +667,11 @@ function OS() {
   const [settings, setSettings] = useSh(() => {
     try {
       // el demo público abre en oscuro con acento azul y el fondo Noche, como la página del proyecto
-      const base = DEFAULTS;
-      const s = { ...base, ...JSON.parse(localStorage.getItem("sotos") || "{}") };
+      // el demo público abre con los paisajes de noche, que cambian solos cada 30 segundos
+      const base = DEMO ? { ...DEFAULTS, wallpaper: "foto-noche-dunas-noche", wallCycle: 0.5 } : DEFAULTS;
+      const saved = JSON.parse(localStorage.getItem("sotos") || "{}");
+      const s = { ...base, ...saved };
+      if (DEMO && saved.wallCycle === undefined && saved.wallpaper === DEFAULTS.wallpaper) { s.wallpaper = base.wallpaper; s.wallCycle = base.wallCycle; } // quien ya había visitado el demo
       // migrar la paleta anterior a la de identidad
       if (["#2f6fed", "#34c759", "#8e5cf6", "#ff375f", "#ff8a00", "#0aa5b5"].includes(s.accent)) s.accent = DEFAULTS.accent;
       // enlaces directos: ?tema=grafito|sotos y ?modo=oscuro|claro (útil para mostrar el demo)
@@ -783,11 +789,27 @@ function OS() {
   // fondo: degradado de la lista o imagen del usuario ("file:<id>")
   const wallFileId = String(settings.wallpaper).startsWith("file:") ? settings.wallpaper.slice(5) : null;
   const fileWall = useObjectUrl(stage !== "boot" ? wallFileId : null);
-  const wallId = wallFileId ? null : (isWall(settings.wallpaper) ? settings.wallpaper : "paramo");
+  // rotación: con "Cambiar solo" activo y un paisaje de noche elegido, pasa al siguiente sin guardar cada cambio
+  const cycleMs = NIGHT_WALLS.includes(settings.wallpaper) ? (+settings.wallCycle || 0) * 60000 : 0;
+  const [cycleWall, setCycleWall] = useSh(null);
+  useEh(() => {
+    setCycleWall(null); if (!cycleMs) return;
+    let i = NIGHT_WALLS.indexOf(settings.wallpaper), live = true;
+    const t = setInterval(() => {
+      if (document.hidden) return;
+      const next = NIGHT_WALLS[(i + 1) % NIGHT_WALLS.length];
+      wallUrl(next).then(u => { const im = new Image(); im.onload = () => { if (live) { i = (i + 1) % NIGHT_WALLS.length; setCycleWall(next); } }; im.src = u; });
+    }, Math.max(15000, cycleMs));
+    return () => { live = false; clearInterval(t); };
+  }, [cycleMs, settings.wallpaper]);
+  const wallId = wallFileId ? null : (cycleWall || (isWall(settings.wallpaper) ? settings.wallpaper : "paramo"));
   const [artWall, setArtWall] = useSh(null);
   useEh(() => { let live = true; if (wallId) wallUrl(wallId).then(u => live && setArtWall(u)); return () => { live = false; }; }, [wallId]);
   const wallSrc = wallFileId ? fileWall : artWall;
   const wallpaper = { css: wallSrc ? `center / cover no-repeat url("${wallSrc}"), var(--wall-fallback)` : "var(--wall-fallback)" };
+  // fundido entre fondos: el anterior queda debajo mientras el nuevo aparece
+  const [prevWall, setPrevWall] = useSh(null); const lastWall = useRh(wallpaper.css);
+  useEh(() => { if (lastWall.current === wallpaper.css) return; setPrevWall(lastWall.current); lastWall.current = wallpaper.css; const t = setTimeout(() => setPrevWall(null), 1400); return () => clearTimeout(t); }, [wallpaper.css]);
 
   const dockApi = {
     remove: (id) => setDockCfg(d => d.filter(x => x !== id)),
@@ -989,7 +1011,7 @@ function OS() {
 
   return (
     <div id="os" data-screen-label="Escritorio">
-      <div className="wallpaper" style={{ background: wallpaper.css }} />
+      {prevWall && <div className="wallpaper" style={{ background: prevWall }} />}<div key={wallpaper.css} className={"wallpaper" + (prevWall ? " wall-in" : "")} style={{ background: wallpaper.css }} />
       <Desktop shifted={dockPos.includes("left")} openApp={openApp} openItem={openItem} settings={settings} update={update} widgetApi={widgetApi} />
       {mobileStyle && <MobileHome style={mobileStyle} settings={settings} wins={wins} badges={badges} dockCfg={dockCfg} onApp={openApp} onSearch={() => setSpot(true)}
         onHome={() => setWins(ws => ws.map(w => ({ ...w, minimized: true })))} onBack={() => top && close(top.id)} onFocus={focus} onCloseWin={close} />}

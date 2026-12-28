@@ -71,7 +71,21 @@ export const PHOTO_WALLS = [
   { id: "foto-aurora-lofoten", file: "aurora-lofoten", name: "Aurora", hint: "Luces del norte en el fiordo", author: "Johannes Groll", link: C + "Lofoten%2C_Norway_(Unsplash).jpg" },
   { id: "foto-aurora-nieve", file: "aurora-nieve", name: "Aurora en la nieve", hint: "Bosque nevado bajo la aurora", author: "Vincent Guth", link: C + "Aurora_borealis_over_Lapland_(Unsplash).jpg" },
   { id: "foto-aurora-bosque", file: "aurora-bosque", name: "Aurora verde", hint: "Pinos bajo la aurora", author: "Vincent Guth", link: C + "Polar_lights_over_dark_trees_(Unsplash).jpg" },
+  // 4K (3840 px), paisajes de noche libres de Wikimedia Commons: rotan solos en el demo
+  { id: "foto-noche-luna-dunas", file: "noche-luna-dunas", name: "Luna llena", hint: "Luna sobre la sierra y las dunas", author: "NPS / Great Sand Dunes", lic: "Dominio público", link: C + "Beaver_Moon_over_the_Dunes_and_Mt_Zwischen_(54144865454).jpg" },
+  { id: "foto-noche-desierto-estrellado", file: "noche-desierto-estrellado", name: "Desierto estrellado", hint: "Cielo azul de noche sobre las dunas", author: "Jared Evans", lic: "CC0", link: C + "Clear_Desert_Night_Sky_(Unsplash).jpg" },
+  { id: "foto-noche-montanas-azules", file: "noche-montanas-azules", name: "Montañas azules", hint: "Cumbres nevadas a la hora azul", author: "Janusz Sobolewski", lic: "CC BY 2.0", link: C + "Crazy_Mountains,_Montana_(31907528007).jpg" },
+  { id: "foto-noche-crepusculo", file: "noche-crepusculo", name: "Crepúsculo", hint: "Nubes al caer la tarde", author: "BLM Oregon and Washington", lic: "CC BY 2.0", link: C + "Dusk_(11519145815).jpg" },
+  { id: "foto-noche-dunas-anochecer", file: "noche-dunas-anochecer", name: "Dunas al anochecer", hint: "Arena y arbustos en el valle", author: "Z3lvs", lic: "CC0", link: C + "Dusk_over_the_sand_and_scattered_shrubs,_Mesquite_Flat_Sand_Dunes,_Death_Valley_National_Park.jpg" },
+  { id: "foto-noche-dunas-luz", file: "noche-dunas-luz", name: "Dunas con luz", hint: "Rayos de sol sobre la arena", author: "BLM Utah", lic: "Dominio público", link: C + "LSRA_Dunes_Landscape_(49991871846).jpg" },
+  { id: "foto-noche-dunas-noche", file: "noche-dunas-noche", name: "Dunas de noche", hint: "Curvas de arena bajo las estrellas", author: "NPS / Great Sand Dunes", lic: "Dominio público", link: C + "Mars_Over_Dunes_(49179272651).jpg" },
+  { id: "foto-noche-pirineos", file: "noche-pirineos", name: "Pirineos", hint: "Montaña nevada a la hora azul", author: "Krzysztof Golik", lic: "CC BY-SA 4.0", link: C + "Pyrenees_in_Andorra_(10).jpg" },
+  { id: "foto-noche-rio-atardecer", file: "noche-rio-atardecer", name: "Río al atardecer", hint: "Nubes encendidas sobre el agua", author: "Luke Price", lic: "CC BY 2.0", link: C + "Sand_Dunes,_Dusk_(8335106890).jpg" },
+  { id: "foto-noche-dunas-costa", file: "noche-dunas-costa", name: "Dunas de la costa", hint: "Siluetas al final del día", author: "Sergei Gussev", lic: "CC BY 2.0", link: C + "Sunset_over_the_sand_dunes_in_the_Parque_Natural_do_Litoral_Norte_near_Esposende,_Braga,_Portugal,_January_2024_(53523488756).jpg" },
+  { id: "foto-noche-hora-azul", file: "noche-hora-azul", name: "Hora azul", hint: "Franja rosada bajo las estrellas", author: "P. Horálek / ESO", lic: "CC BY 4.0", link: C + "The_blue_hour_(potw1853a).jpg" },
 ];
+/* colección que rota sola (Ajustes → Fondo → Cambiar solo) */
+export const NIGHT_WALLS = PHOTO_WALLS.filter(p => p.id.startsWith("foto-noche-")).map(p => p.id);
 const photoOf = (id) => PHOTO_WALLS.find(p => p.id === id);
 const photoSrc = (p, small) => `${import.meta.env.BASE_URL}fondos/${p.file}${small ? "-mini" : ""}.jpg`;
 

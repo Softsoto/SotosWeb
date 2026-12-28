@@ -1387,6 +1387,11 @@ img.track-cover { background: var(--surface-3); }
   --win-shadow: 0 16px 44px -10px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.05);
   --shadow-card: 0 1px 3px rgba(0,0,0,.4); --wall-fallback: #1d2124;
 }
+.wallpaper.wall-in { animation: wall-in 1.2s ease both; }
+@keyframes wall-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wallpaper.wall-in { animation: none; } }
+.wall-cycle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 2px 0 10px; }
+.wall-cycle select { margin-left: 4px; width: auto; }
 [data-wallgray="1"] .wallpaper { filter: grayscale(1) contrast(1.06) brightness(.86); }
 [data-skin="grafito"][data-theme="dark"][data-wallgray="1"] .wallpaper { filter: grayscale(1) contrast(1.05) brightness(.6); }
 

@@ -93,7 +93,8 @@ function buildItems(target, { openApp, winAction }) {
   if (!groups.length) {
     groups.push([
       { label: "Buscar en Sotos…", icon: "search", run: () => window.dispatchEvent(new CustomEvent("sotos-spotlight")) },
-      { label: "Cambiar fondo…", icon: "wallpaper", run: () => openApp("settings") },
+      { label: "Personalizar", icon: "palette", run: () => openApp("settings", { tab: "apariencia" }) },
+      { label: "Cambiar fondo…", icon: "wallpaper", run: () => openApp("settings", { tab: "fondo" }) },
       { label: "Ajustes", icon: "settings", run: () => openApp("settings") },
     ]);
   }
